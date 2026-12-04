@@ -250,14 +250,39 @@ export interface Exploration {
   /** Which links to draw. */
   links: 'surprising' | 'strongest' | 'both';
   colorBy: 'field' | 'change';
+  /** Values pulled in around a node ("search around"), format 4. */
+  expansions?: Expansion[];
+  /** A what-if scenario: changes to the rows of some values, format 4. */
+  whatIf?: Lever[];
+}
+
+/** One value of one field: identifies a node in an Explore graph. */
+export interface ValueRef {
+  field: FieldRef;
+  value: Scalar;
+}
+
+/** The top values of `field` among the rows of `from`, drawn as nodes linked to it. */
+export interface Expansion {
+  id: string;
+  from: ValueRef;
+  field: FieldRef;
+  /** How many values to pull in, largest first. */
+  limit: number;
+}
+
+/** What if every row of `target` changed by `change` (a fraction: 0.1 is +10%, -1 removes it)? */
+export interface Lever {
+  target: ValueRef;
+  change: number;
 }
 
 /**
  * Project file format. 2 added data cleaning steps (TableDef.steps); 3 added Explore graphs
- * (Project.explorations). Older files open unchanged.
+ * (Project.explorations); 4 added expansions and what-if scenarios to them. Older files open unchanged.
  * Older app versions refuse newer files instead of silently ignoring what they do not understand.
  */
-export const FORMAT_VERSION = 3;
+export const FORMAT_VERSION = 4;
 
 export interface Project {
   formatVersion: number;
@@ -265,7 +290,7 @@ export interface Project {
   model: Model;
   worksheets: Worksheet[];
   dashboards: Dashboard[];
-  /** Explore graphs (format 3). */
+  /** Explore graphs (format 3; expansions and what-if in format 4). */
   explorations?: Exploration[];
   theme?: ThemeName;
 }

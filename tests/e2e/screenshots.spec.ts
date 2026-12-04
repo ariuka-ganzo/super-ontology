@@ -33,6 +33,18 @@ test('README screenshots', async () => {
   await settle();
   await page.screenshot({ path: out('explore-value') });
 
+  // Search around Halden Falls for its customers, then ask what if it grew by half.
+  await page.getByTestId('expand-node').click();
+  await page.getByRole('menuitem', { name: /customer_name$/ }).click();
+  await expect(page.getByTestId('expansion')).toHaveCount(1);
+  await page.getByTestId('node-whatif').getByRole('button', { name: '+50%' }).click();
+  await expect(page.getByTestId('node-scenario')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: '← Back' }).click();
+  await expect(page.getByTestId('whatif-total')).toBeVisible();
+  await settle();
+  await page.screenshot({ path: out('explore-whatif') });
+  await page.getByTestId('whatif-bar').getByRole('button', { name: 'Clear' }).click();
+
   await page.getByTestId('nav-model').click();
   await page.getByRole('button', { name: 'Edit' }).nth(1).click();
   await settle();

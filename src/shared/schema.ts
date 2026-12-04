@@ -16,6 +16,7 @@ export const fieldRefSchema = z.discriminatedUnion('kind', [
 ]);
 
 const filterBase = { id, field: fieldRefSchema, context: z.boolean().optional() };
+const valueRef = z.object({ field: fieldRefSchema, value: scalar });
 
 export const filterSchema = z.discriminatedUnion('kind', [
   z.object({ ...filterBase, kind: z.literal('values'), dateLevel: dateLevel.optional(), values: z.array(scalar).max(10_000), exclude: z.boolean().optional() }),
@@ -196,7 +197,15 @@ export const projectSchema = z.object({
         time: fieldRefSchema.optional(),
         topN: z.number().int().min(2).max(200),
         links: z.enum(['surprising', 'strongest', 'both']),
-        colorBy: z.enum(['field', 'change'])
+        colorBy: z.enum(['field', 'change']),
+        expansions: z
+          .array(z.object({ id, from: valueRef, field: fieldRefSchema, limit: z.number().int().min(1).max(200) }))
+          .max(100)
+          .optional(),
+        whatIf: z
+          .array(z.object({ target: valueRef, change: z.number().min(-1).max(100) }))
+          .max(20)
+          .optional()
       })
     )
     .max(200)

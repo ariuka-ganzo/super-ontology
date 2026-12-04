@@ -9,6 +9,7 @@ A free, open-source desktop app for exploring local data and building interactiv
 ## What it does
 
 - **Explore hidden relationships.** The Explore view maps how the values in your data connect, like a network graph in Obsidian but with amounts and time. Each value is a node sized by your measure; values that occur together are linked, and each link shows how much more (blue) or less (red) often they go together than if they were unrelated. Fields from different tables connect through your model, so customers link to the products they bought. A ranked list of **insights** points at what is unusual (hidden links, pairs that avoid each other, movers, shifting links, outliers, spikes, concentration), each explained in plain words; parent-child fields such as city and region are recognised as structure, not surprises. Click a value to see what makes it different, drag the **timeline** to compare any period with the one before, or press play to watch relationships change. It stays fast on large data: on a million rows the first graph takes under half a second and moving the time window about 40 ms. See [docs/EXPLORE.md](docs/EXPLORE.md) for the design.
+- **Search around, ask what if, read the briefing.** **Expand** a value to pull in the largest values of any other field among its rows, such as a city's customers or a customer's orders, down to individual records; a customer shared by two cities is one node linking both. **Rows** lists the records behind a value. **What if** a value changed by +10%, −50% or disappeared? The engine re-weights its rows and rebuilds the graph exactly, then explains what follows ("Furniture rises 5%: 9% of it goes with Halden Falls"). A written **briefing** states what happened in the window, which values drove it and what to look at, worked out on your computer with no AI service, and copies as text. Each takes about 0.2 to 0.3 s on a million rows.
 - **Import from databases.** Copy tables in from SQLite files, or from PostgreSQL and MySQL servers (a whole table or the result of a query you write). **Reload** fetches the latest data. Connections are read-only, and saved passwords are encrypted by your operating system and never stored in the project file.
 - **Import local files.** CSV, TSV, Parquet, JSON and Excel (.xlsx), by file dialog or by dragging files onto the window. For a workbook with several sheets, choose which sheets to import; each becomes a table. Preview the rows, change any column's detected type, and see a profile of each column: nulls, distinct values, min and max, and a histogram. Reload a table from its file; if the file is missing or its columns changed, you get a clear message and a "Locate file" button.
 - **Clean data with steps.** Rename, remove, keep or retype columns; filter rows; replace values; trim or change case; fill blanks; split and merge columns; remove duplicates and blank rows; keep the first rows; and append one table below another. Steps run in order, each shows the data as it was right after it, and they are saved in the project and re-run when the file is reloaded. The file itself is never changed.
@@ -21,9 +22,11 @@ A free, open-source desktop app for exploring local data and building interactiv
 - **Light and dark themes.**
 - A generated, fictional **sample project** opens on first launch so there is something to explore straight away.
 
-| Explore: relationships and insights | A value's own story |
+| Explore: relationships and a written briefing | A value's own story |
 |---|---|
-| ![Explore graph with ranked insights and a timeline](docs/screenshots/explore.png) | ![A selected city with what makes it different](docs/screenshots/explore-value.png) |
+| ![Explore graph with a written briefing and a timeline](docs/screenshots/explore.png) | ![A selected city with what makes it different](docs/screenshots/explore-value.png) |
+| **What-if: a city's sales +50%, with its customers pulled in** | |
+| ![What-if scenario with its effects explained](docs/screenshots/explore-whatif.png) | |
 
 | Worksheet | Data and column profile |
 |---|---|
@@ -206,7 +209,7 @@ A saved calculation is a **calculated column** when it works row by row, or a **
 - **Accessibility:** keyboard navigation works for menus, dialogs and forms, but charts and drag and drop need a mouse.
 - **Cleaning steps** cannot be edited once added; remove the step and add it again. A table with steps keeps a second copy of its data in memory.
 - **Databases:** data is copied in when you import or press Reload, not queried live. PostgreSQL, MySQL and SQLite only (no SQL Server yet). Use an account that can only read.
-- **Explore** shows the top values of each field (up to 100 per field and 6 fields), not every row as its own node. Its graph needs WebGL; on a computer whose graphics driver offers none, insights and value details still work but the graph is replaced by a message. Projects with explorations use project format 3, which v0.2 and earlier refuse to open.
+- **Explore** shows the top values of each field (up to 100 per field and 6 fields), and an expansion pulls in the top 15 values around one value, not every row as its own node. What-if works when nodes are sized by a sum or a count, and changes whole values' rows, not individual links. Its graph needs WebGL; on a computer whose graphics driver offers none, insights and value details still work but the graph is replaced by a message. Projects saved by v0.4 use project format 4, which v0.3 and earlier refuse to open.
 - Not yet: live database queries, SQL Server, maps, importing other tools' files, sharing or a server, row-level security, and AI features. See [docs/RESEARCH.md](docs/RESEARCH.md) for what is planned.
 
 ## Licence

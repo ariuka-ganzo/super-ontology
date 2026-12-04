@@ -52,6 +52,21 @@ test('1 million row CSV: import and first chart', async () => {
     windowMs.push(Number((await status.textContent())?.match(/(\d+) ms/)?.[1]));
   }
 
+  // Search around a value, then a what-if scenario on it: wall-clock time to the result on screen.
+  await page.getByLabel('Find a value').fill('a');
+  await page.getByTestId('search-results').getByRole('button').first().click();
+  const loadsBefore = Number(await status.getAttribute('data-loads'));
+  const tExpand = Date.now();
+  await page.getByTestId('expand-node').click();
+  await page.getByRole('menuitem').first().click();
+  await expect.poll(async () => Number(await status.getAttribute('data-loads')), { timeout: 30_000 }).toBeGreaterThan(loadsBefore);
+  const expandMs = Date.now() - tExpand;
+  const tWhatIf = Date.now();
+  await page.getByTestId('node-whatif').getByRole('button', { name: '+10%' }).click();
+  await expect(page.getByTestId('node-scenario')).toBeVisible({ timeout: 30_000 });
+  const whatIfMs = Date.now() - tWhatIf;
+  await shot(page, 'perf-1m-whatif');
+
   const result = {
     file: `${mb} MB, 1,000,000 rows`,
     importClickToReadyMs: tImported - t0,
@@ -60,7 +75,9 @@ test('1 million row CSV: import and first chart', async () => {
     totalMs: tImported - t0 + (tChart - tSheet),
     exploreFirstGraphMs: tGraph - tExplore,
     exploreNodes: Number(await canvas.getAttribute('data-nodes')),
-    exploreWindowChangeMs: windowMs
+    exploreWindowChangeMs: windowMs,
+    exploreExpandMs: expandMs,
+    exploreWhatIfMs: whatIfMs
   };
   console.log('PERF', JSON.stringify(result));
   await app.close();
@@ -68,4 +85,6 @@ test('1 million row CSV: import and first chart', async () => {
   expect(result.exploreFirstGraphMs).toBeLessThan(10_000);
   // The third change returns to a window already seen, so it comes from the cache.
   expect(Math.max(...windowMs)).toBeLessThan(2000);
+  expect(result.exploreExpandMs).toBeLessThan(5000);
+  expect(result.exploreWhatIfMs).toBeLessThan(10_000);
 });

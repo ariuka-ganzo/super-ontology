@@ -1494,3 +1494,80 @@ textarea.tile-text-edit {
   justify-content: space-between;
   font-size: 11px;
 }
+
+/* Explore v0.4: briefing, what-if, search around and records. */
+.side-tabs {
+  display: flex;
+  margin-bottom: 10px;
+}
+.side-tabs button {
+  flex: 1;
+}
+.briefing-headline {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+.briefing-item {
+  text-align: left;
+  white-space: normal;
+  line-height: 1.45;
+  padding: 6px 8px;
+  border-color: transparent;
+  background: var(--panel-2);
+}
+.briefing-item:not(:disabled):hover {
+  border-color: var(--accent);
+}
+.briefing-item:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.whatif-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--accent-soft);
+  font-size: 12px;
+}
+.whatif-pill {
+  background: var(--panel);
+}
+.row.wrap {
+  flex-wrap: wrap;
+}
+.lever-input {
+  width: 56px;
+}
+.records-wrap {
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.records-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 11px;
+}
+.records-table th,
+.records-table td {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+.records-table th {
+  position: sticky;
+  top: 0;
+  background: var(--panel-2);
+  font-weight: 600;
+}
+.records-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

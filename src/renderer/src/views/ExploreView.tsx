@@ -1,15 +1,34 @@
-// Explore: a relationship graph of the values in your data, with ranked insights, a value's own
-// story, and a timeline. See docs/EXPLORE.md.
+// Explore: a relationship graph of the values in your data, with a written briefing, ranked insights,
+// a value's own story and records, search-around expansion, what-if scenarios and a timeline.
+// See docs/EXPLORE.md.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { loadBase, loadWindow, visibleEdges, type Base, type GEdge, type GNode, type GraphData, type TimeWindow } from '@shared/explore/graph';
-import { MAX_FIELDS } from '@shared/explore/graph';
+import { briefingText, makeBriefing, type Briefing, type BriefItem } from '@shared/explore/briefing';
+import {
+  allFields,
+  coreGraph,
+  loadBase,
+  loadExpansions,
+  loadWindow,
+  MAX_FIELDS,
+  refKey,
+  valueKey,
+  visibleEdges,
+  type Base,
+  type GEdge,
+  type GNode,
+  type GraphData,
+  type TimeWindow
+} from '@shared/explore/graph';
 import { explainNode, findInsights, type Insight } from '@shared/explore/insights';
-import type { AggFn, Exploration, FieldRef, VizSpec } from '@shared/types';
+import { RECORD_ROWS, recordsQuery } from '@shared/explore/records';
+import { loadScenario, scenarioFor, whatIfEffects, type Effect, type WhatIfEffects } from '@shared/explore/whatif';
+import { formatValue } from '@shared/format';
+import type { AggFn, Exploration, FieldRef, Lever, QueryResult, ValueRef, VizSpec } from '@shared/types';
 import { Popover, MenuItem, MenuTitle } from '../components/Popover';
 import { fieldKey, listFields } from '../fields';
 import { GraphCanvas, type GraphStyle } from '../explore/GraphCanvas';
 import { Timeline } from '../explore/Timeline';
-import { fieldName, makeLabels, makeRunner, suggestExploration } from '../explore/data';
+import { fieldName, IDISH, makeLabels, makeRunner, measurePhrase, suggestExploration } from '../explore/data';
 import { newId } from '../ids';
 import { useStore } from '../store';
 
@@ -28,6 +47,22 @@ const KIND_LABEL: Record<Insight['kind'], string> = {
   concentration: 'Concentration',
   structure: 'Structure'
 };
+
+/** Values pulled in around a node, per expansion. */
+const EXPAND_LIMIT = 15;
+const LEVER_STEPS = [-1, -0.5, -0.1, 0.1, 0.5, 1];
+
+/** What the graph emphasises: an insight's, an effect's or a briefing sentence's nodes and links. */
+interface Focus {
+  id: string;
+  nodes: string[];
+  edges: string[];
+  period?: number;
+}
+
+type Tab = 'briefing' | 'insights' | 'whatif';
+
+const signedPct = (v: number): string => `${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)}%`;
 
 export function ExploreView(): React.JSX.Element {
   const model = useStore((s) => s.project.model);
@@ -80,6 +115,7 @@ function Explorer({ e }: { e: Exploration }): React.JSX.Element {
 
   // Base: values and series (depends on the fields, measure and time, not on the window or styling).
   const baseKey = JSON.stringify([e.fields, e.measure, e.time ?? null, e.topN, model, dataVersion]);
+  const expansionsKey = JSON.stringify(e.expansions ?? []);
   const [base, setBase] = useState<Base | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [win, setWin] = useState<TimeWindow | null>(null);
@@ -109,7 +145,8 @@ function Explorer({ e }: { e: Exploration }): React.JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [baseKey]);
 
-  // Window: links for the window and the one before it. Debounced while dragging.
+  // Window: links for the window and the one before it, then the values pulled in around nodes.
+  // Debounced while dragging.
   useEffect(() => {
     if (!base) return;
     let alive = true;
@@ -117,6 +154,7 @@ function Explorer({ e }: { e: Exploration }): React.JSX.Element {
       const t0 = performance.now();
       setLoading(true);
       loadWindow(e, base, runner, win)
+        .then((g) => loadExpansions(e, g, runner, base.level))
         .then((g) => {
           if (!alive) return;
           setGraph(g);
@@ -130,25 +168,79 @@ function Explorer({ e }: { e: Exploration }): React.JSX.Element {
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [base, win?.from, win?.to]);
+  }, [base, win?.from, win?.to, expansionsKey]);
 
+  // What-if: the same graph with the scenario's rows re-weighted, computed by the engine.
+  const levers = useMemo(() => e.whatIf ?? [], [e.whatIf]);
+  const scenario = useMemo(() => scenarioFor(e, model, levers), [e, model, levers]);
+  const scenarioKey = scenario && !('error' in scenario) ? scenario.formula : null;
+  const [sim, setSim] = useState<GraphData | null>(null);
+  const [simulating, setSimulating] = useState(false);
+  const [simError, setSimError] = useState<string | null>(null);
+  useEffect(() => {
+    setSimError(null);
+    if (!graph || !base || !scenario || 'error' in scenario) {
+      setSim(null);
+      setSimulating(false);
+      return;
+    }
+    let alive = true;
+    setSimulating(true);
+    loadScenario(scenario, base, makeRunner(scenario.model, dataVersion), graph.window, graph)
+      .then((s) => {
+        if (!alive) return;
+        setSim(s);
+        setSimulating(false);
+      })
+      .catch((err: Error) => {
+        if (!alive) return;
+        setSim(null);
+        setSimError(err.message);
+        setSimulating(false);
+      });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [graph, scenarioKey]);
+
+  const display = sim ?? graph;
   const labels = useMemo(() => makeLabels(model, e, base?.level ?? null), [model, e, base?.level]);
-  const insights = useMemo(() => (graph ? findInsights(graph, labels) : []), [graph, labels]);
-  const shown = useMemo(() => (graph ? visibleEdges(graph, e.links) : []), [graph, e.links]);
+  const core = useMemo(() => (graph ? coreGraph(graph) : null), [graph]);
+  const insights = useMemo(() => (core ? findInsights(core, labels) : []), [core, labels]);
+  const shown = useMemo(() => (display ? [...visibleEdges(coreGraph(display), e.links), ...display.edges.filter((x) => x.expansion)] : []), [display, e.links]);
   const [selected, setSelected] = useState<string | null>(null);
-  const [active, setActive] = useState<Insight | null>(null);
+  const [active, setActive] = useState<Focus | null>(null);
   const [flyTo, setFlyTo] = useState<{ id: string; seq: number } | null>(null);
+  const [tab, setTab] = useState<Tab>('briefing');
   const seq = useRef(0);
   const fly = (nodeId: string): void => setFlyTo({ id: nodeId, seq: ++seq.current });
 
-  // Insight links must be drawn even when the link filter would hide them.
+  // A new what-if change opens the What-if tab; clearing the scenario leaves it.
+  const leverCount = levers.length;
+  const prevLevers = useRef(leverCount);
+  useEffect(() => {
+    if (leverCount > prevLevers.current) setTab('whatif');
+    if (!leverCount) setTab((t) => (t === 'whatif' ? 'briefing' : t));
+    prevLevers.current = leverCount;
+  }, [leverCount]);
+
+  // Highlighted links must be drawn even when the link filter would hide them.
   const drawn = useMemo(() => {
-    if (!graph || !active?.edges.length) return shown;
+    if (!display || !active?.edges.length) return shown;
     const ids = new Set(shown.map((x) => x.id));
-    return [...shown, ...graph.edges.filter((x) => active.edges.includes(x.id) && !ids.has(x.id))];
-  }, [graph, shown, active]);
+    return [...shown, ...display.edges.filter((x) => active.edges.includes(x.id) && !ids.has(x.id))];
+  }, [display, shown, active]);
+
+  const briefing = useMemo(() => {
+    if (!core || !base) return null;
+    return makeBriefing(core, insights, labels, briefingContext(core, base, labels, measurePhrase(model, e)));
+  }, [core, base, insights, labels, model, e]);
+
+  const effects = useMemo(() => (graph && sim && levers.length ? whatIfEffects(graph, sim, levers, labels) : null), [graph, sim, levers, labels]);
 
   const palette = PALETTE[theme === 'dark' ? 'dark' : 'light'];
+  const byChange = e.colorBy === 'change' || !!sim;
   const graphStyle: GraphStyle = useMemo(() => {
     const css = getComputedStyle(document.documentElement);
     const text = css.getPropertyValue('--text').trim() || '#1d2330';
@@ -164,11 +256,12 @@ function Explorer({ e }: { e: Exploration }): React.JSX.Element {
     return {
       text,
       faded,
-      nodeColor: (n) => (e.colorBy === 'change' ? change(n) : palette[n.field % palette.length]),
+      nodeColor: (n) => (byChange ? change(n) : palette[n.field % palette.length]),
       label: (n) => {
         const base = labels.node(n);
-        if (e.colorBy !== 'change' || n.mPrev === undefined || n.mPrev <= 0) return base;
+        if (!byChange || n.mPrev === undefined || n.mPrev <= 0) return base;
         const d = (n.m - n.mPrev) / n.mPrev;
+        if (Math.abs(d) < 0.005) return base;
         return `${base} ${d >= 0 ? '▲' : '▼'}${Math.abs(d * 100).toFixed(0)}%`;
       },
       edgeColor: (x: GEdge) =>
@@ -184,7 +277,7 @@ function Explorer({ e }: { e: Exploration }): React.JSX.Element {
               ? '#8f9aab55'
               : '#9aa3b155'
     };
-  }, [e.colorBy, palette, labels, theme]);
+  }, [byChange, palette, labels, theme]);
 
   const highlight = useMemo(() => (active ? { nodes: new Set(active.nodes), edges: new Set(active.edges) } : null), [active]);
   const byId = useMemo(() => new Map((graph?.nodes ?? []).map((n) => [n.id, n])), [graph]);
@@ -197,6 +290,52 @@ function Explorer({ e }: { e: Exploration }): React.JSX.Element {
     return graph.nodes.filter((n) => labels.node(n).toLowerCase().includes(q)).slice(0, 8);
   }, [search, graph, labels]);
 
+  const pickNode = (nid: string): void => {
+    setSelected(nid);
+    setActive(null);
+    fly(nid);
+  };
+  const focus = (f: Focus): void => {
+    setActive(active?.id === f.id ? null : f);
+    setSelected(null);
+    if (f.nodes[0]) fly(f.nodes[0]);
+  };
+
+  const setLever = (target: ValueRef, change: number | null): void =>
+    edit((x) => {
+      const rest = (x.whatIf ?? []).filter((l) => valueKey(l.target) !== valueKey(target));
+      x.whatIf = change === null ? rest : [...rest, { target, change }];
+      if (!x.whatIf.length) delete x.whatIf;
+    });
+
+  const expand = (from: ValueRef, field: FieldRef): void => {
+    edit((x) => void (x.expansions = [...(x.expansions ?? []), { id: newId('xp'), from, field, limit: EXPAND_LIMIT }]));
+  };
+  // Removing an expansion also removes expansions from values that only it pulled in.
+  const collapse = (expansionId: string): void => {
+    if (!graph) return;
+    const gone = new Set([expansionId]);
+    const nodeIds = new Map(graph.nodes.map((n) => [valueKey(n.ref), n.id]));
+    for (let changed = true; changed;) {
+      changed = false;
+      for (const x of e.expansions ?? []) {
+        if (gone.has(x.id)) continue;
+        const from = nodeIds.get(valueKey(x.from));
+        // Its source stays only if something other than a removed expansion still draws it.
+        const kept = from && (graph.nodes.find((n) => n.id === from)?.field ?? 0) < graph.core;
+        const stillLinked = graph.edges.some((y) => y.b === from && y.expansion && !gone.has(y.expansion));
+        if (!kept && !stillLinked) {
+          gone.add(x.id);
+          changed = true;
+        }
+      }
+    }
+    edit((x) => {
+      x.expansions = (x.expansions ?? []).filter((y) => !gone.has(y.id));
+      if (!x.expansions.length) delete x.expansions;
+    });
+  };
+
   const openWorksheet = (n: GNode): void => {
     const spec: VizSpec = {
       chartType: e.time ? 'line' : 'bar',
@@ -205,7 +344,7 @@ function Explorer({ e }: { e: Exploration }): React.JSX.Element {
         : [],
       rows: [{ id: newId('i'), field: e.measure.field, role: 'measure', agg: e.measure.agg }],
       tooltip: [],
-      filters: [{ id: newId('f'), kind: 'values', field: e.fields[n.field], values: [n.value] }]
+      filters: [{ id: newId('f'), kind: 'values', field: n.ref.field, values: [n.value] }]
     };
     const w = { id: newId('w'), name: `${labels.node(n)} over time`, spec };
     update((p) => void p.worksheets.push(w));
@@ -213,9 +352,42 @@ function Explorer({ e }: { e: Exploration }): React.JSX.Element {
     toast('info', `Created the worksheet "${w.name}".`);
   };
 
+  const fieldsShown = useMemo(() => allFields(e), [e]);
+
   return (
     <div className="view explore">
       <ExploreHeader e={e} explorations={explorations} edit={edit} search={search} setSearch={setSearch} />
+      {levers.length > 0 && (
+        <div className="whatif-bar" data-testid="whatif-bar">
+          <b>What if</b>
+          {levers.map((l) => (
+            <span key={valueKey(l.target)} className="pill whatif-pill">
+              <span className="pill-text">
+                {labels.value(
+                  fieldsShown.findIndex((f) => refKey(f) === refKey(l.target.field)),
+                  l.target.value
+                )}{' '}
+                {signedPct(l.change)}
+              </span>
+              <button aria-label={`Remove the change to ${String(l.target.value)}`} onClick={() => setLever(l.target, null)}>
+                ✕
+              </button>
+            </span>
+          ))}
+          <button className="small ghost" onClick={() => edit((x) => void delete x.whatIf)}>
+            Clear
+          </button>
+          <span className="faint">
+            {scenario && 'error' in scenario
+              ? scenario.error
+              : simError
+                ? `The scenario could not be computed: ${simError}`
+                : simulating
+                  ? 'Working out the scenario…'
+                  : 'Sizes and colours show the scenario against actual.'}
+          </span>
+        </div>
+      )}
       {matches.length > 0 && (
         <div className="explore-matches" data-testid="search-results">
           {matches.map((n) => (
@@ -223,9 +395,7 @@ function Explorer({ e }: { e: Exploration }): React.JSX.Element {
               key={n.id}
               className="small"
               onClick={() => {
-                setSelected(n.id);
-                setActive(null);
-                fly(n.id);
+                pickNode(n.id);
                 setSearch('');
               }}
             >
@@ -238,9 +408,9 @@ function Explorer({ e }: { e: Exploration }): React.JSX.Element {
       <div className="explore-body">
         <div className="explore-main">
           {error && <div className="banner error">{error}</div>}
-          {graph && (
+          {display && (
             <GraphCanvas
-              data={graph}
+              data={display}
               edges={drawn}
               style={graphStyle}
               selected={selected}
@@ -252,15 +422,16 @@ function Explorer({ e }: { e: Exploration }): React.JSX.Element {
               }}
             />
           )}
-          {!graph && !error && <div className="empty">Mapping how your values connect…</div>}
+          {!display && !error && <div className="empty">Mapping how your values connect…</div>}
           <div className="explore-legend">
-            {e.fields.map((f, i) => (
+            {fieldsShown.map((f, i) => (
               <span key={fieldKey(f) + i} className="row">
                 <span
                   className="swatch"
-                  style={{ background: e.colorBy === 'change' ? 'transparent' : palette[i % palette.length], borderColor: palette[i % palette.length] }}
+                  style={{ background: byChange ? 'transparent' : palette[i % palette.length], borderColor: palette[i % palette.length] }}
                 />
                 {fieldName(model, f)}
+                {i >= e.fields.length && <span className="faint">(pulled in)</span>}
               </span>
             ))}
             <span className="faint">
@@ -270,34 +441,61 @@ function Explorer({ e }: { e: Exploration }): React.JSX.Element {
             </span>
           </div>
           <div className="explore-status faint" data-testid="explore-status" data-loads={timing.loads ?? 0}>
-            {loading ? 'Updating…' : graph ? `${graph.nodes.length} values, ${drawn.length} of ${graph.edges.length} links shown` : ''}
+            {loading ? 'Updating…' : display ? `${display.nodes.length} values, ${drawn.length} of ${display.edges.length} links shown` : ''}
             {timing.window !== undefined && !loading ? ` · ${Math.round(timing.window)} ms` : ''}
           </div>
         </div>
         <aside className="explore-side">
           {selectedNode && graph ? (
             <NodePanel
+              key={selectedNode.id}
               n={selectedNode}
               g={graph}
+              sim={sim?.nodes.find((x) => x.id === selectedNode.id) ?? null}
               labels={labels}
               e={e}
+              base={base}
+              lever={levers.find((l) => valueKey(l.target) === valueKey(selectedNode.ref)) ?? null}
               onClose={() => setSelected(null)}
-              onPick={(nid) => {
-                setSelected(nid);
-                fly(nid);
-              }}
+              onPick={pickNode}
               onWorksheet={() => openWorksheet(selectedNode)}
+              onLever={(change) => setLever(selectedNode.ref, change)}
+              onExpand={(field) => expand(selectedNode.ref, field)}
+              onCollapse={collapse}
             />
           ) : (
-            <InsightList
-              insights={insights}
-              active={active}
-              onPick={(i) => {
-                setActive(active?.id === i.id ? null : i);
-                setSelected(null);
-                if (i.nodes[0]) fly(i.nodes[0]);
-              }}
-            />
+            <>
+              <div className="segmented side-tabs" role="tablist" aria-label="Side panel">
+                {(['briefing', 'insights', ...(levers.length ? ['whatif' as const] : [])] as Tab[]).map((t) => (
+                  <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)} data-testid={`tab-${t}`}>
+                    {t === 'briefing' ? 'Briefing' : t === 'insights' ? `Insights (${insights.length})` : 'What-if'}
+                  </button>
+                ))}
+              </div>
+              {tab === 'briefing' && (
+                <BriefingPanel
+                  briefing={briefing}
+                  onPick={(item) => {
+                    const i = item.insight ? insights.find((x) => x.id === item.insight) : undefined;
+                    if (i) focus(i);
+                    else if (item.nodes[0]) pickNode(item.nodes[0]);
+                  }}
+                  onCopied={() => toast('info', 'Copied the briefing.')}
+                />
+              )}
+              {tab === 'insights' && <InsightList insights={insights} active={active} onPick={focus} />}
+              {tab === 'whatif' && (
+                <WhatIfPanel
+                  effects={effects}
+                  error={scenario && 'error' in scenario ? scenario.error : simError}
+                  busy={simulating}
+                  measure={measurePhrase(model, e)}
+                  amount={labels.amount}
+                  active={active}
+                  onPick={focus}
+                />
+              )}
+            </>
           )}
         </aside>
       </div>
@@ -317,10 +515,79 @@ function Explorer({ e }: { e: Exploration }): React.JSX.Element {
   );
 }
 
-function InsightList({ insights, active, onPick }: { insights: Insight[]; active: Insight | null; onPick(i: Insight): void }): React.JSX.Element {
+/** Sentence parts that say which window the briefing is about and what it is compared with. */
+function briefingContext(
+  g: GraphData,
+  base: Base,
+  labels: ReturnType<typeof makeLabels>,
+  measure: string
+): { measure: string; window: string; previous: string } {
+  if (!g.window || !base.level) return { measure, window: '', previous: '' };
+  const { from, to } = g.window;
+  const at = (i: number): string => labels.period(g.periods[i]);
+  const window = from === 0 && to === g.periods.length - 1 ? 'over all time' : from === to ? `in ${at(from)}` : `from ${at(from)} to ${at(to)}`;
+  const len = to - from + 1;
+  return { measure, window, previous: g.prevWindow ? `the ${len === 1 ? base.level : `${len} ${base.level}s`} before` : '' };
+}
+
+/** Copies text, falling back to a selection copy when the clipboard API is refused (no focus, policy). */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  }
+}
+
+function BriefingPanel({ briefing, onPick, onCopied }: { briefing: Briefing | null; onPick(item: BriefItem): void; onCopied(): void }): React.JSX.Element {
+  if (!briefing) return <p className="muted">Writing the briefing…</p>;
+  return (
+    <div className="col briefing" style={{ gap: 8 }} data-testid="briefing">
+      <div className="row">
+        <span className="grow faint">
+          {briefing.sections.length} part{briefing.sections.length === 1 ? '' : 's'}, from the graph
+        </span>
+        <button
+          className="small"
+          data-testid="copy-briefing"
+          title="Copy the briefing as text, to paste into an email or a document"
+          onClick={() => void copyText(briefingText(briefing)).then((ok) => ok && onCopied())}
+        >
+          Copy
+        </button>
+      </div>
+      <p className="briefing-headline" data-testid="briefing-headline">
+        {briefing.headline}
+      </p>
+      {briefing.sections.map((s) => (
+        <div key={s.title} className="col" style={{ gap: 4 }}>
+          <span className="faint">{s.title}</span>
+          {s.items.map((item, k) => (
+            <button key={k} className="briefing-item" disabled={!item.nodes.length && !item.insight} onClick={() => onPick(item)} data-testid="briefing-item">
+              {item.text}
+            </button>
+          ))}
+        </div>
+      ))}
+      <p className="faint" style={{ margin: 0 }}>
+        Written from the graph on this computer, with no AI service. Click a sentence to see it in the graph.
+      </p>
+    </div>
+  );
+}
+
+function InsightList({ insights, active, onPick }: { insights: Insight[]; active: Focus | null; onPick(i: Insight): void }): React.JSX.Element {
   return (
     <div className="col" style={{ gap: 6 }} data-testid="insights">
-      <h3>Insights</h3>
       <p className="faint" style={{ margin: 0 }}>
         Ranked by how far each finding is from what you would expect, and how much of the total it involves. Click one to see it in the graph.
       </p>
@@ -332,6 +599,55 @@ function InsightList({ insights, active, onPick }: { insights: Insight[]; active
           <span className="insight-detail">{i.detail}</span>
         </button>
       ))}
+    </div>
+  );
+}
+
+function WhatIfPanel({
+  effects,
+  error,
+  busy,
+  measure,
+  amount,
+  active,
+  onPick
+}: {
+  effects: WhatIfEffects | null;
+  error: string | null;
+  busy: boolean;
+  measure: string;
+  amount(v: number): string;
+  active: Focus | null;
+  onPick(f: Effect): void;
+}): React.JSX.Element {
+  const item = (x: Effect, kind: string): React.JSX.Element => (
+    <button key={x.id} className={`insight${active?.id === x.id ? ' active' : ''}`} onClick={() => onPick(x)} data-testid="whatif-effect">
+      <span className="insight-kind k-mover">{kind}</span>
+      <span className="insight-title">{x.title}</span>
+      <span className="insight-detail">{x.detail}</span>
+    </button>
+  );
+  return (
+    <div className="col" style={{ gap: 6 }} data-testid="whatif-effects">
+      {error && <div className="banner warning">{error}</div>}
+      {busy && !effects && <p className="muted">Working out the scenario…</p>}
+      {effects && (
+        <>
+          <p className="briefing-headline" data-testid="whatif-total">
+            {measure} would be {amount(effects.total.scenario)} instead of {amount(effects.total.actual)}
+            {effects.total.actual > 0 ? ` (${signedPct(effects.total.scenario / effects.total.actual - 1)})` : ''}.
+          </p>
+          {effects.levers.map((x) => item(x, 'Changed'))}
+          {effects.effects.length > 0 && <span className="faint">What follows</span>}
+          {effects.effects.map((x) => item(x, 'Effect'))}
+          {effects.effects.length === 0 && <p className="muted">No other value shown shares rows with the changed values.</p>}
+          {effects.links.length > 0 && <span className="faint">Links that shift</span>}
+          {effects.links.map((x) => item(x, 'Link'))}
+        </>
+      )}
+      <p className="faint" style={{ margin: 0 }}>
+        Each change scales every row of that value. Everything else follows from the rows themselves, computed exactly by the engine, not estimated.
+      </p>
     </div>
   );
 }
@@ -353,30 +669,47 @@ function Sparkline({ series, window: w, prev }: { series: number[]; window: Time
 function NodePanel({
   n,
   g,
+  sim,
   labels,
   e,
+  base,
+  lever,
   onClose,
   onPick,
-  onWorksheet
+  onWorksheet,
+  onLever,
+  onExpand,
+  onCollapse
 }: {
   n: GNode;
   g: GraphData;
+  sim: GNode | null;
   labels: ReturnType<typeof makeLabels>;
   e: Exploration;
+  base: Base | null;
+  lever: Lever | null;
   onClose(): void;
   onPick(id: string): void;
   onWorksheet(): void;
+  onLever(change: number | null): void;
+  onExpand(field: FieldRef): void;
+  onCollapse(expansionId: string): void;
 }): React.JSX.Element {
   const model = useStore((s) => s.project.model);
-  const groups = useMemo(() => explainNode(g, n.id), [g, n.id]);
+  const groups = useMemo(() => explainNode(coreGraph(g), n.id), [g, n.id]);
   const share = g.total > 0 ? n.m / g.total : 0;
   const change = n.mPrev !== undefined && n.mPrev > 0 ? (n.m - n.mPrev) / n.mPrev : null;
   const pct = (v: number): string => `${(v * 100).toFixed(v < 0.1 ? 1 : 0)}%`;
+  const byId = new Map(g.nodes.map((x) => [x.id, x]));
+  // For a value pulled in around others: where it came from, and how much of it goes with each.
+  const sources = g.edges.filter((x) => x.expansion && x.b === n.id).map((x) => ({ edge: x, node: byId.get(x.a) as GNode }));
+  const own = (e.expansions ?? []).filter((x) => valueKey(x.from) === valueKey(n.ref));
+  const isCore = n.field < g.core;
   return (
     <div className="col" style={{ gap: 10 }} data-testid="node-panel">
       <div className="row">
         <button className="small ghost" onClick={onClose}>
-          ← Insights
+          ← Back
         </button>
         <span className="grow" />
         <button className="small" onClick={onWorksheet} title="Create a worksheet with this value's trend">
@@ -402,42 +735,251 @@ function NodePanel({
             </dd>
           </>
         )}
+        {sim && Math.abs(sim.m - n.m) > 1e-9 && (
+          <>
+            <dt>In the scenario</dt>
+            <dd data-testid="node-scenario">
+              {labels.amount(sim.m)} ({n.m > 0 ? signedPct(sim.m / n.m - 1) : 'new'})
+            </dd>
+          </>
+        )}
       </dl>
       <Sparkline series={n.series} window={g.window} prev={g.prevWindow} />
-      <div className="col" style={{ gap: 6 }} data-testid="drivers">
-        <h3>What makes it different</h3>
-        {groups.every((x) => !x.over.length && !x.under.length) && <p className="muted">It goes with other values about as much as everything else does.</p>}
-        {groups.map((grp) => {
-          const ds = [...grp.over, ...grp.under];
-          if (!ds.length) return null;
-          // Bars are scaled within the group, so small shares are still readable.
-          const top = Math.max(1e-9, ...ds.flatMap((d) => [d.within, d.overall]));
-          return (
-            <div key={grp.field} className="col" style={{ gap: 3 }}>
-              <span className="faint">{labels.field(grp.field)}</span>
-              {ds.map((d) => (
-                <button
-                  key={d.node.id}
-                  className={`driver${d.lift < 1 ? ' under' : ''}`}
-                  onClick={() => onPick(d.node.id)}
-                  title={`${pct(d.within)} of ${labels.node(n)}, against ${pct(d.overall)} of everything`}
-                >
-                  <span className="grow">{labels.node(d.node)}</span>
-                  <span className="driver-bar">
-                    <span className="all" style={{ width: `${(d.overall / top) * 100}%` }} />
-                    <span className="this" style={{ width: `${(d.within / top) * 100}%` }} />
-                  </span>
-                  {/* Nearly all of it in one value is belonging (a city in its region), not a surprise. */}
-                  <b>{d.within >= 0.95 ? 'belongs to' : `${d.lift.toFixed(1)}×`}</b>
-                </button>
-              ))}
-            </div>
-          );
-        })}
+
+      {sources.length > 0 && (
+        <div className="col" style={{ gap: 3 }} data-testid="node-sources">
+          <h3>Pulled in around</h3>
+          {sources.map(({ edge, node }) => (
+            <button
+              key={edge.id}
+              className="driver"
+              onClick={() => onPick(node.id)}
+              title={`${labels.amount(edge.m)} of ${labels.node(n)} goes with ${labels.node(node)}`}
+            >
+              <span className="grow">{labels.node(node)}</span>
+              <span className="faint">
+                {labels.amount(edge.m)} · {pct(n.m > 0 ? edge.m / n.m : 0)} of it
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <ExpandSection n={n} e={e} own={own} labels={labels} onExpand={onExpand} onCollapse={onCollapse} />
+
+      <div className="col" style={{ gap: 6 }} data-testid="node-whatif">
+        <h3>What if {labels.node(n)} changed?</h3>
+        <div className="row wrap" style={{ gap: 4 }}>
+          {LEVER_STEPS.map((c) => (
+            <button key={c} className={`small${lever?.change === c ? ' primary' : ''}`} onClick={() => onLever(lever?.change === c ? null : c)}>
+              {c === -1 ? 'Remove' : signedPct(c)}
+            </button>
+          ))}
+          <LeverInput value={lever?.change ?? null} onApply={onLever} />
+        </div>
         <p className="faint" style={{ margin: 0 }}>
-          Bars: this value (dark) against everything (light). The number is how many times more often they go together than expected.
+          Scales every row of {labels.node(n)}. The graph then shows what follows for everything else.
         </p>
       </div>
+
+      {isCore && (
+        <div className="col" style={{ gap: 6 }} data-testid="drivers">
+          <h3>What makes it different</h3>
+          {groups.every((x) => !x.over.length && !x.under.length) && <p className="muted">It goes with other values about as much as everything else does.</p>}
+          {groups.map((grp) => {
+            const ds = [...grp.over, ...grp.under];
+            if (!ds.length) return null;
+            // Bars are scaled within the group, so small shares are still readable.
+            const top = Math.max(1e-9, ...ds.flatMap((d) => [d.within, d.overall]));
+            return (
+              <div key={grp.field} className="col" style={{ gap: 3 }}>
+                <span className="faint">{labels.field(grp.field)}</span>
+                {ds.map((d) => (
+                  <button
+                    key={d.node.id}
+                    className={`driver${d.lift < 1 ? ' under' : ''}`}
+                    onClick={() => onPick(d.node.id)}
+                    title={`${pct(d.within)} of ${labels.node(n)}, against ${pct(d.overall)} of everything`}
+                  >
+                    <span className="grow">{labels.node(d.node)}</span>
+                    <span className="driver-bar">
+                      <span className="all" style={{ width: `${(d.overall / top) * 100}%` }} />
+                      <span className="this" style={{ width: `${(d.within / top) * 100}%` }} />
+                    </span>
+                    {/* Nearly all of it in one value is belonging (a city in its region), not a surprise. */}
+                    <b>{d.within >= 0.95 ? 'belongs to' : `${d.lift.toFixed(1)}×`}</b>
+                  </button>
+                ))}
+              </div>
+            );
+          })}
+          <p className="faint" style={{ margin: 0 }}>
+            Bars: this value (dark) against everything (light). The number is how many times more often they go together than expected.
+          </p>
+        </div>
+      )}
+
+      <Records e={e} n={n} g={g} base={base} />
+    </div>
+  );
+}
+
+function LeverInput({ value, onApply }: { value: number | null; onApply(change: number | null): void }): React.JSX.Element {
+  const [text, setText] = useState(value === null ? '' : String(Math.round(value * 100)));
+  const apply = (): void => {
+    const v = Number(text.replace('%', '').trim());
+    if (text.trim() === '' || !Number.isFinite(v)) return onApply(null);
+    onApply(Math.max(-1, Math.min(100, v / 100)));
+  };
+  return (
+    <span className="row" style={{ gap: 4 }}>
+      <input
+        aria-label="Change by percent"
+        className="lever-input"
+        placeholder="%"
+        value={text}
+        onChange={(ev) => setText(ev.target.value)}
+        onKeyDown={(ev) => ev.key === 'Enter' && apply()}
+      />
+      <button className="small" onClick={apply}>
+        Apply
+      </button>
+    </span>
+  );
+}
+
+function ExpandSection({
+  n,
+  e,
+  own,
+  labels,
+  onExpand,
+  onCollapse
+}: {
+  n: GNode;
+  e: Exploration;
+  own: NonNullable<Exploration['expansions']>;
+  labels: ReturnType<typeof makeLabels>;
+  onExpand(field: FieldRef): void;
+  onCollapse(id: string): void;
+}): React.JSX.Element {
+  const model = useStore((s) => s.project.model);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  // Any field that groups or identifies rows, other than the exploration's own and those already pulled in here.
+  const taken = new Set([...e.fields, n.ref.field, ...own.map((x) => x.field)].map(refKey));
+  const options = useMemo(
+    () =>
+      listFields(model).filter(
+        (f) =>
+          !f.error &&
+          f.dataType !== 'date' &&
+          f.dataType !== 'datetime' &&
+          (f.role === 'dimension' || (f.dataType === 'integer' && IDISH.test(f.name))) &&
+          f.calcKind !== 'measure'
+      ),
+    [model]
+  );
+  const label = (f: { tableName?: string; name: string }): string => (model.tables.length > 1 && f.tableName ? `${f.tableName}.${f.name}` : f.name);
+  const free = options.filter((f) => !taken.has(refKey(f.ref)));
+  return (
+    <div className="col" style={{ gap: 6 }} data-testid="node-expand">
+      <div className="row">
+        <h3 className="grow">Search around</h3>
+        <button className="small" onClick={(ev) => setAnchor(ev.currentTarget)} disabled={!free.length} data-testid="expand-node">
+          Expand ▸
+        </button>
+      </div>
+      {own.length === 0 && (
+        <p className="faint" style={{ margin: 0 }}>
+          Pull in the {EXPAND_LIMIT} largest values of another field among {labels.node(n)}&apos;s rows, such as its customers or orders.
+        </p>
+      )}
+      {own.map((x) => (
+        <span key={x.id} className="row" data-testid="expansion">
+          <span className="grow">
+            {fieldName(model, x.field)} <span className="faint">(top {x.limit})</span>
+          </span>
+          <button className="small ghost" aria-label={`Remove ${fieldName(model, x.field)}`} onClick={() => onCollapse(x.id)}>
+            ✕
+          </button>
+        </span>
+      ))}
+      {anchor && (
+        <Popover anchor={anchor} onClose={() => setAnchor(null)}>
+          <MenuTitle>Pull in values of</MenuTitle>
+          {free.map((f) => (
+            <MenuItem
+              key={f.key}
+              onClick={() => {
+                onExpand(f.ref);
+                setAnchor(null);
+              }}
+            >
+              {label(f)}
+            </MenuItem>
+          ))}
+        </Popover>
+      )}
+    </div>
+  );
+}
+
+/** The rows behind a value, on request: like opening an object to see its records. */
+function Records({ e, n, g, base }: { e: Exploration; n: GNode; g: GraphData; base: Base | null }): React.JSX.Element {
+  const model = useStore((s) => s.project.model);
+  const [state, setState] = useState<{ result?: QueryResult; error?: string; busy?: boolean }>({});
+  const load = (): void => {
+    const range = g.window && base?.level ? { level: base.level, min: g.periods[g.window.from], max: g.periods[g.window.to] } : undefined;
+    const spec = recordsQuery(e, n.ref, model, range);
+    if (!spec) return setState({ error: 'This value has no table to list rows from.' });
+    setState({ busy: true });
+    window.ontology
+      .query({ requestId: newId('xr'), model, spec, maxRows: RECORD_ROWS })
+      .then((result) => setState({ result }))
+      .catch((err: Error) => setState({ error: err.message }));
+  };
+  const r = state.result;
+  return (
+    <div className="col" style={{ gap: 6 }} data-testid="records">
+      <div className="row">
+        <h3 className="grow">Rows</h3>
+        {!r && (
+          <button className="small" onClick={load} disabled={state.busy} data-testid="show-records">
+            {state.busy ? 'Loading…' : 'Show rows'}
+          </button>
+        )}
+      </div>
+      {state.error && <div className="banner error">{state.error}</div>}
+      {r && (
+        <>
+          <div className="records-wrap">
+            <table className="records-table" data-testid="records-table">
+              <thead>
+                <tr>
+                  {r.columns.map((c) => (
+                    <th key={c.key}>{c.label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {r.rows.map((row, i) => (
+                  <tr key={i}>
+                    {row.map((v, j) => (
+                      <td key={j} className={r.columns[j].role === 'measure' ? 'num' : ''}>
+                        {formatValue(v, r.columns[j].type, undefined, r.columns[j].dateLevel)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="faint" style={{ margin: 0 }}>
+            {r.truncated ? `The ${r.rows.length} largest rows` : `${r.rows.length} row${r.rows.length === 1 ? '' : 's'}`}
+            {g.window ? ' in this window' : ''}, largest first. Rows that match in every column shown are combined.
+          </p>
+        </>
+      )}
     </div>
   );
 }
