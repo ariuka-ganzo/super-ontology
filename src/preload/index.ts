@@ -21,7 +21,9 @@ async function call<T>(channel: string, payload?: unknown): Promise<T> {
 
 const api: OntologyApi = {
   chooseDataFiles: () => call('data:choose'),
+  chooseFolder: () => call('data:chooseFolder'),
   pathForFile: (file) => webUtils.getPathForFile(file),
+  sourceStamps: (sources) => call('data:stamps', sources),
   sourceFromPath: (path) => call('data:source', path),
   importTable: (tableId, source, steps, password) => call('data:import', { tableId, source, steps, ...password }),
   listDbTables: (source, password) => call('db:tables', { source, ...password }),

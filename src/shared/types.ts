@@ -39,7 +39,28 @@ export interface TableSource {
   query?: string;
   /** PostgreSQL and MySQL. */
   connection?: ServerConnection;
+  /**
+   * CSV, TSV, Parquet and JSON: `path` is a folder, and every file of that format directly in it is
+   * read as one table, with a column naming the file each row came from.
+   */
+  folder?: boolean;
 }
+
+/** Folder sources: the column that names the file each row came from. */
+export const SOURCE_FILE_COLUMN = 'source_file';
+
+/** Formats a folder source can read. */
+export const FOLDER_FORMATS = ['csv', 'tsv', 'parquet', 'json'] as const;
+
+/** How often a table refreshes from its source by itself. */
+export interface RefreshSetting {
+  /** Files and folders: reload once they change and have stayed unchanged for a moment. */
+  onChange?: boolean;
+  /** Reload every this many minutes. Used for databases on a server. */
+  everyMinutes?: number;
+}
+
+export const REFRESH_MINUTES = [1, 5, 15, 60] as const;
 
 export interface ColumnDef {
   /** Column name in the source file and in the engine table. */
@@ -64,6 +85,8 @@ export interface TableDef {
   filters?: FilterDef[];
   /** Cleaning steps, applied in order to the imported data. `columns` describes the result. */
   steps?: PrepStep[];
+  /** Keeps the table up to date with its source. Off when missing. */
+  refresh?: RefreshSetting;
 }
 
 export type PrepFilterOp = '=' | '!=' | '>' | '>=' | '<' | '<=' | 'contains' | 'notContains' | 'startsWith' | 'blank' | 'notBlank';
@@ -279,10 +302,11 @@ export interface Lever {
 
 /**
  * Project file format. 2 added data cleaning steps (TableDef.steps); 3 added Explore graphs
- * (Project.explorations); 4 added expansions and what-if scenarios to them. Older files open unchanged.
+ * (Project.explorations); 4 added expansions and what-if scenarios to them; 5 added folder sources
+ * (TableSource.folder) and automatic refresh (TableDef.refresh). Older files open unchanged.
  * Older app versions refuse newer files instead of silently ignoring what they do not understand.
  */
-export const FORMAT_VERSION = 4;
+export const FORMAT_VERSION = 5;
 
 export interface Project {
   formatVersion: number;

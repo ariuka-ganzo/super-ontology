@@ -21,6 +21,8 @@ export interface PrepareResult {
 
 export interface ImportResult extends PrepareResult {
   elapsedMs: number;
+  /** Files and folders: the source's stamp just before it was read (see sourceStamps). Null for servers. */
+  stamp: string | null;
 }
 
 export interface PreviewResult {
@@ -58,6 +60,8 @@ export interface OpenProjectResult {
   changed: { tableId: string; added: string[]; removed: string[] }[];
   /** Cleaning steps that could not be applied. */
   stepErrors: { tableId: string; stepId: string; message: string }[];
+  /** Per loaded table, the stamp of its source when it was read. */
+  stamps: Record<string, string | null>;
 }
 
 export interface StartupInfo {
@@ -68,7 +72,8 @@ export interface StartupInfo {
   version: string;
 }
 
-export type MenuAction = 'new' | 'open' | 'save' | 'saveAs' | 'import' | 'undo' | 'redo' | 'openSample' | 'toggleTheme' | 'about';
+export type MenuAction =
+  'new' | 'open' | 'save' | 'saveAs' | 'import' | 'importFolder' | 'refreshAll' | 'undo' | 'redo' | 'openSample' | 'toggleTheme' | 'about';
 
 export interface QueryRequest {
   requestId: string;
@@ -80,7 +85,14 @@ export interface QueryRequest {
 
 export interface OntologyApi {
   chooseDataFiles(): Promise<string[]>;
+  /** Null when cancelled. */
+  chooseFolder(): Promise<string | null>;
   pathForFile(file: File): string;
+  /**
+   * The current stamp of each source: text that changes whenever a file or folder changes. Null for
+   * database servers and for files that cannot be read.
+   */
+  sourceStamps(sources: TableSource[]): Promise<(string | null)[]>;
   sourceFromPath(path: string): Promise<TableSource & { sheets?: string[] }>;
   /**
    * Imports a file or database table. For a server, `password` is used instead of the saved one,

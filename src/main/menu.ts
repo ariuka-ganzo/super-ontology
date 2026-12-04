@@ -17,6 +17,8 @@ export function buildMenu(getWindow: () => BrowserWindow | null, devTools: boole
         { label: 'Save as…', accelerator: 'CmdOrCtrl+Shift+S', click: send('saveAs') },
         { type: 'separator' },
         { label: 'Import data…', accelerator: 'CmdOrCtrl+I', click: send('import') },
+        { label: 'Import folder…', click: send('importFolder') },
+        { label: 'Refresh all data', accelerator: 'F5', click: send('refreshAll') },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' }
       ]

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { MenuAction } from '@shared/api';
-import { chooseAndImport, importPaths, newProjectAction, openProject, openSample, saveProject } from './actions';
+import { chooseAndImport, chooseAndImportFolder, importPaths, newProjectAction, openProject, openSample, refreshAll, saveProject } from './actions';
 import { MenuItem, Popover } from './components/Popover';
 import { Modal } from './components/Modal';
 import { PasswordPrompt } from './components/DatabaseDialog';
 import { SheetPicker } from './components/SheetPicker';
 import { newId } from './ids';
+import { startLiveSync } from './liveSync';
 import { startPrepSync } from './prepSync';
 import { newDashboard, newWorksheet, useStore, type View } from './store';
 import { DashboardView } from './views/DashboardView';
@@ -45,6 +46,7 @@ export function App(): React.JSX.Element {
   }, [theme]);
 
   useEffect(() => startPrepSync(), []);
+  useEffect(() => startLiveSync(), []);
 
   useEffect(() => {
     void window.ontology.setTitle(name || 'Untitled', dirty);
@@ -77,6 +79,10 @@ export function App(): React.JSX.Element {
           return void saveProject(true);
         case 'import':
           return void chooseAndImport();
+        case 'importFolder':
+          return void chooseAndImportFolder();
+        case 'refreshAll':
+          return void refreshAll();
         case 'undo':
           if (isTextField(document.activeElement)) document.execCommand('undo');
           else s().undo();
@@ -134,7 +140,7 @@ export function App(): React.JSX.Element {
         {view === 'worksheet' && <WorksheetView />}
         {view === 'dashboard' && <DashboardView />}
       </main>
-      {dropping && <div className="dropzone">Drop files to import them</div>}
+      {dropping && <div className="dropzone">Drop files or folders to import them</div>}
       {busy && <div className="busy">{busy}</div>}
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (

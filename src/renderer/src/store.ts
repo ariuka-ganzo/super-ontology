@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Dashboard, FilterDef, Project, ThemeName, VizSpec, Worksheet } from '@shared/types';
 import { FORMAT_VERSION } from '@shared/types';
+import type { LiveState } from '@shared/live/refresh';
 import { newId } from './ids';
 
 export type View = 'data' | 'model' | 'explore' | 'worksheet' | 'dashboard';
@@ -69,9 +70,16 @@ interface State {
   toasts: Toast[];
   crossFilters: Record<string, CrossFilter | undefined>;
   busy: string | null;
+  /** Per table, what is known about its last load from its source. Not saved. */
+  live: Record<string, LiveState>;
+  /** Tables being reloaded right now. */
+  refreshing: Record<string, boolean>;
 
-  /** Applies a change to the project. Changes are undoable unless `history` is false. */
-  update(fn: (p: Project) => void, opts?: { history?: boolean }): void;
+  /**
+   * Applies a change to the project. Changes are undoable unless `history` is false, and mark the
+   * project unsaved unless `dirty` is false.
+   */
+  update(fn: (p: Project) => void, opts?: { history?: boolean; dirty?: boolean }): void;
   undo(): void;
   redo(): void;
   load(project: Project, path: string | null, tableErrors?: Record<string, string>, stepErrors?: Record<string, StepError>): void;
@@ -87,6 +95,8 @@ interface State {
   dataChanged(): void;
   setCrossFilter(pageId: string, cf: CrossFilter | undefined): void;
   setBusy(text: string | null): void;
+  setLive(tableId: string, state: LiveState | null): void;
+  setRefreshing(tableId: string, on: boolean): void;
 }
 
 export const useStore = create<State>((set, get) => ({
@@ -108,13 +118,15 @@ export const useStore = create<State>((set, get) => ({
   toasts: [],
   crossFilters: {},
   busy: null,
+  live: {},
+  refreshing: {},
 
   update(fn, opts) {
     const prev = get().project;
     const next = structuredClone(prev);
     fn(next);
     if (opts?.history === false) {
-      set({ project: next, dirty: true });
+      set({ project: next, dirty: opts.dirty === false ? get().dirty : true });
       return;
     }
     set({ project: next, dirty: true, past: [...get().past, prev].slice(-HISTORY_LIMIT), future: [] });
@@ -142,6 +154,8 @@ export const useStore = create<State>((set, get) => ({
       future: [],
       tableErrors,
       stepErrors,
+      live: {},
+      refreshing: {},
       crossFilters: {},
       worksheetId: ws,
       explorationId: project.explorations?.[0]?.id ?? null,
@@ -206,6 +220,18 @@ export const useStore = create<State>((set, get) => ({
   },
   setBusy(busy) {
     set({ busy });
+  },
+  setLive(tableId, state) {
+    const next = { ...get().live };
+    if (state) next[tableId] = state;
+    else delete next[tableId];
+    set({ live: next });
+  },
+  setRefreshing(tableId, on) {
+    const next = { ...get().refreshing };
+    if (on) next[tableId] = true;
+    else delete next[tableId];
+    set({ refreshing: next });
   }
 }));
 

@@ -63,7 +63,13 @@ export const sourceSchema = z.object({
   sheet: z.string().max(512).optional(),
   table: z.object({ schema: z.string().max(255).optional(), name: z.string().min(1).max(255) }).optional(),
   query: z.string().max(100_000).optional(),
-  connection: connectionSchema.optional()
+  connection: connectionSchema.optional(),
+  folder: z.boolean().optional()
+});
+
+export const refreshSchema = z.object({
+  onChange: z.boolean().optional(),
+  everyMinutes: z.number().int().min(1).max(1440).optional()
 });
 
 const columns = z.array(name).min(1).max(5000);
@@ -98,7 +104,8 @@ export const tableSchema = z.object({
   columns: z.array(columnSchema).max(5000),
   rowCount: z.number().int().min(0),
   filters: z.array(filterSchema).max(200).optional(),
-  steps: z.array(prepStepSchema).max(500).optional()
+  steps: z.array(prepStepSchema).max(500).optional(),
+  refresh: refreshSchema.optional()
 });
 
 export const relationshipSchema = z.object({

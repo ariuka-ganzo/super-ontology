@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { ColumnProfile, PreviewResult } from '@shared/api';
 import { formatValue } from '@shared/format';
-import { isServerFormat, type DataType, type TableDef } from '@shared/types';
-import { chooseAndImport, importDbItems, locateTable, openSample, reloadTable, removeTable } from '../actions';
+import { ago, canWatch, effectiveRefresh } from '@shared/live/refresh';
+import { isServerFormat, REFRESH_MINUTES, type DataType, type TableDef } from '@shared/types';
+import { chooseAndImport, chooseAndImportFolder, importDbItems, locateTable, openSample, refreshAll, reloadTable, removeTable, setRefresh } from '../actions';
 import { DatabaseDialog } from '../components/DatabaseDialog';
 import { StepsPanel } from '../components/StepsPanel';
 import { clearQueryCache } from '../query';
@@ -46,13 +47,14 @@ export function DataView(): React.JSX.Element {
           </svg>
           <h2>Bring in some data</h2>
           <p className="muted">
-            Import CSV, TSV, Parquet, JSON, Excel or SQLite files, or copy tables in from a PostgreSQL or MySQL database. You can also drag files onto this
-            window.
+            Import CSV, TSV, Parquet, JSON, Excel or SQLite files, a folder of files, or copy tables in from a PostgreSQL or MySQL database. You can also drag
+            files and folders onto this window. Tables can refresh by themselves when their source changes.
           </p>
           <div className="actions">
             <button className="primary" onClick={() => void chooseAndImport()}>
               Import data…
             </button>
+            <button onClick={() => void chooseAndImportFolder()}>Import a folder…</button>
             <button onClick={() => setConnecting(true)}>Connect to a database…</button>
             <button onClick={() => void openSample()}>Open the sample project</button>
           </div>
@@ -61,7 +63,14 @@ export function DataView(): React.JSX.Element {
       </div>
     );
   const server = isServerFormat(table.source.format);
-  const what = table.source.query !== undefined ? ' · query' : table.source.table ? ` · ${table.source.table.name}` : '';
+  const what =
+    table.source.query !== undefined
+      ? ' · query'
+      : table.source.table
+        ? ` · ${table.source.table.name}`
+        : table.source.folder
+          ? ` · every ${table.source.format.toUpperCase()} file in the folder`
+          : '';
 
   return (
     <div className="view">
@@ -74,16 +83,7 @@ export function DataView(): React.JSX.Element {
           ))}
         </select>
         <TableName table={table} />
-        <span className="muted">{table.rowCount.toLocaleString('en-US')} rows</span>
-        <span className="faint grow" title={table.source.path} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {table.source.path}
-          {table.source.sheet ? ` · sheet ${table.source.sheet}` : ''}
-          {what}
-        </span>
-        <button onClick={() => void reloadTable(table.id)} title={server ? 'Copy the latest data from the database' : 'Read the file again'}>
-          Reload
-        </button>
-        {!server && <button onClick={() => void locateTable(table.id)}>Locate file…</button>}
+        <span className="muted grow">{table.rowCount.toLocaleString('en-US')} rows</span>
         <button
           className="danger"
           onClick={() => {
@@ -93,13 +93,108 @@ export function DataView(): React.JSX.Element {
           Remove
         </button>
         <button onClick={() => setConnecting(true)}>Database…</button>
+        <button onClick={() => void chooseAndImportFolder()} title="Import every file in a folder as one table">
+          Folder…
+        </button>
         <button className="primary" onClick={() => void chooseAndImport()}>
           Import data…
         </button>
       </div>
+      {/* Where the table comes from, and how it stays up to date. */}
+      <div className="source-bar" data-testid="source-bar">
+        <span className="faint grow" title={table.source.path} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {table.source.path}
+          {table.source.sheet ? ` · sheet ${table.source.sheet}` : ''}
+          {what}
+        </span>
+        <LiveStatus table={table} />
+        <RefreshControl table={table} />
+        <button
+          className="small"
+          onClick={() => void reloadTable(table.id)}
+          title={server ? 'Copy the latest data from the database' : table.source.folder ? 'Read the files in the folder again' : 'Read the file again'}
+        >
+          Reload
+        </button>
+        {tables.length > 1 && (
+          <button className="small" onClick={() => void refreshAll()} title="Reload every table from its source (F5)">
+            Refresh all
+          </button>
+        )}
+        {!server && (
+          <button className="small" onClick={() => void locateTable(table.id)}>
+            {table.source.folder ? 'Locate folder…' : 'Locate file…'}
+          </button>
+        )}
+      </div>
       <TableData key={table.id} table={table} />
       {dialog}
     </div>
+  );
+}
+
+/** How a table keeps itself up to date. */
+function RefreshControl({ table }: { table: TableDef }): React.JSX.Element {
+  const r = effectiveRefresh(table);
+  const value = r?.everyMinutes ? String(r.everyMinutes) : r?.onChange ? 'change' : 'off';
+  return (
+    <select
+      aria-label="Keep up to date"
+      data-testid="refresh-setting"
+      value={value}
+      title="Reload this table from its source by itself"
+      onChange={(e) => {
+        const v = e.target.value;
+        setRefresh(table.id, v === 'off' ? undefined : v === 'change' ? { onChange: true } : { everyMinutes: Number(v) });
+      }}
+    >
+      <option value="off">Refresh: manual</option>
+      {canWatch(table) && <option value="change">Refresh: when {table.source.folder ? 'the folder' : 'the file'} changes</option>}
+      {REFRESH_MINUTES.map((m) => (
+        <option key={m} value={m}>
+          Refresh: {m === 60 ? 'every hour' : `every ${m} min`}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** "Updated 2 min ago", "Refreshing…", or why the last refresh failed. */
+function LiveStatus({ table }: { table: TableDef }): React.JSX.Element | null {
+  const state = useStore((s) => s.live[table.id]);
+  const refreshing = useStore((s) => s.refreshing[table.id]);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(t);
+  }, []);
+  // Re-render right away when the state changes, rather than at the next tick.
+  useEffect(() => setNow(Date.now()), [state, refreshing]);
+  if (refreshing)
+    return (
+      <span className="live-status muted" data-testid="live-status">
+        Refreshing…
+      </span>
+    );
+  if (!state) return null;
+  const on = !!effectiveRefresh(table);
+  if (on && canWatch(table) && state.seen === null)
+    return (
+      <span className="live-status warn" data-testid="live-status" title="It may have been moved, renamed or deleted. The table refreshes once it is back.">
+        Waiting for the {table.source.folder ? 'folder' : 'file'}
+      </span>
+    );
+  if (state.failures)
+    return on ? (
+      <span className="live-status warn" data-testid="live-status" title={state.error}>
+        Last refresh failed
+      </span>
+    ) : null;
+  return (
+    <span className="live-status faint" data-testid="live-status" title={new Date(state.loadedAt).toLocaleString()}>
+      {on && <span className="live-dot" aria-hidden />}
+      Updated {ago(now - state.loadedAt)}
+    </span>
   );
 }
 

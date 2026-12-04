@@ -11,7 +11,22 @@ function sample(dataPath: string): Project {
     name: 'Test',
     model: {
       tables: [
-        { id: 't1', name: 'Sales', source: { path: dataPath, format: 'csv' }, rowCount: 2, columns: [{ name: 'a', sourceType: 'BIGINT', type: 'integer' }] }
+        {
+          id: 't1',
+          name: 'Sales',
+          source: { path: dataPath, format: 'csv' },
+          rowCount: 2,
+          columns: [{ name: 'a', sourceType: 'BIGINT', type: 'integer' }],
+          refresh: { onChange: true }
+        },
+        {
+          id: 't2',
+          name: 'Daily',
+          source: { path: join(dataPath, '..', 'daily'), format: 'parquet', folder: true },
+          rowCount: 0,
+          columns: [],
+          refresh: { everyMinutes: 15 }
+        }
       ],
       relationships: [],
       calcs: [{ id: 'c1', name: 'Double', formula: '[a] * 2' }]
@@ -67,10 +82,13 @@ describe('project files', () => {
     const data = join(dir, 'data', 'sales.csv');
     await saveProject(sample(data), file);
     const text = readFileSync(file, 'utf8');
-    expect(text).toContain('\n  "formatVersion": 4,');
+    expect(text).toContain('\n  "formatVersion": 5,');
     expect(JSON.parse(text).model.tables[0].source.path).toBe('data/sales.csv');
+    expect(JSON.parse(text).model.tables[1].source.path).toBe('data/daily');
     const loaded = await loadProject(file);
     expect(loaded.model.tables[0].source.path).toBe(data);
+    expect(loaded.model.tables[0].refresh).toEqual({ onChange: true });
+    expect(loaded.model.tables[1]).toMatchObject({ source: { path: join(dir, 'data', 'daily'), folder: true }, refresh: { everyMinutes: 15 } });
     expect(loaded.worksheets[0].spec.rows[0].agg).toBe('SUM');
     expect(loaded.explorations?.[0]).toMatchObject({ name: 'Links', topN: 25, links: 'surprising', time: { kind: 'column', column: 'a' } });
     expect(loaded.explorations?.[0].expansions?.[0]).toMatchObject({ id: 'x1', limit: 15, from: { value: 'East' } });

@@ -1,5 +1,7 @@
 import type { DbTable, OpenProjectResult, PasswordInput } from '@shared/api';
-import type { Project, TableDef, TableSource } from '@shared/types';
+import { afterRefresh, effectiveRefresh, retryBase } from '@shared/live/refresh';
+import { appendSources } from '@shared/prep/prep';
+import type { Project, RefreshSetting, TableDef, TableSource } from '@shared/types';
 import { askPassword, type DbImport } from './components/DatabaseDialog';
 import { pickSheets } from './components/SheetPicker';
 import { newId } from './ids';
@@ -46,6 +48,7 @@ async function importSource(src: TableSource, name: string, password?: PasswordI
     p.model.tables.push(table);
     if (p.name === 'Untitled' && p.model.tables.length === 1) p.name = table.name;
   });
+  markLoaded(id, r.stamp);
   s().selectTable(id);
   s().go('data');
   s().toast('info', `Imported ${table.name}: ${r.rowCount.toLocaleString('en-US')} rows in ${(r.elapsedMs / 1000).toFixed(2)} s`);
@@ -74,8 +77,9 @@ export async function importPaths(paths: string[]): Promise<void> {
         }
         continue;
       }
-      s().setBusy(`Importing ${baseName(path)}…`);
-      await importSource(src, baseName(path));
+      const name = src.folder ? fileName(path.replace(/[\\/]+$/, '')) : baseName(path);
+      s().setBusy(`Importing ${name}…`);
+      await importSource(src, name);
     } catch (e) {
       s().toast('error', errText(e));
     } finally {
@@ -151,34 +155,75 @@ export async function chooseAndImport(): Promise<void> {
   }
 }
 
+/** Records that a table was just loaded from its source, for automatic refresh. */
+export function markLoaded(tableId: string, stamp: string | null): void {
+  s().setLive(tableId, afterRefresh(undefined, Date.now(), { stamp }, 0));
+}
+
+/** Reloads that are running, per table, so two reloads of one table never overlap. */
+const inflight = new Map<string, Promise<ReloadOutcome>>();
+
+export type ReloadOutcome = 'ok' | 'failed' | 'password' | 'skipped';
+
+export interface ReloadOptions {
+  /**
+   * A background refresh: no busy overlay, no undo entry, no "unsaved" mark and no toast when all is
+   * well. A failure keeps the data from the last load and is reported once, not on every retry. A
+   * server whose password is needed is not asked for it.
+   */
+  quiet?: boolean;
+}
+
 /**
- * Reloads a table from its source file or database and explains any column changes. For a server
- * whose password is not saved (or no longer works), asks for it and tries again.
+ * Reloads a table from its source file, folder or database and explains any column changes. For a
+ * server whose password is not saved (or no longer works), asks for it and tries again.
  */
-export async function reloadTable(tableId: string, newPath?: string, password?: PasswordInput): Promise<void> {
+export async function reloadTable(tableId: string, newPath?: string, password?: PasswordInput, opts: ReloadOptions = {}): Promise<ReloadOutcome> {
+  const running = inflight.get(tableId);
+  if (running) {
+    if (opts.quiet) return 'skipped';
+    await running.catch(() => undefined);
+  }
+  const p = reloadNow(tableId, newPath, password, opts);
+  inflight.set(tableId, p);
+  try {
+    return await p;
+  } finally {
+    if (inflight.get(tableId) === p) inflight.delete(tableId);
+  }
+}
+
+async function reloadNow(tableId: string, newPath: string | undefined, password: PasswordInput | undefined, opts: ReloadOptions): Promise<ReloadOutcome> {
   const table = s().project.model.tables.find((t) => t.id === tableId);
-  if (!table) return;
+  if (!table) return 'skipped';
+  const quiet = !!opts.quiet;
   let askFor: string | null = null;
+  let outcome: ReloadOutcome = 'ok';
   try {
     let source = table.source;
     if (newPath) {
       const located = await sourceForLocatedFile(table, newPath);
-      if (!located) return;
+      if (!located) return 'skipped';
       source = located;
     }
-    s().setBusy(`Reloading ${table.name}…`);
+    if (quiet) s().setRefreshing(tableId, true);
+    else s().setBusy(`Reloading ${table.name}…`);
     const r = await window.ontology.importTable(tableId, source, table.steps, password);
     const before = new Set(table.columns.map((c) => c.name));
     const after = new Set(r.columns.map((c) => c.name));
     const added = [...after].filter((c) => !before.has(c));
     const removed = [...before].filter((c) => !after.has(c));
-    s().update((p) => {
-      const t = p.model.tables.find((x) => x.id === tableId);
-      if (!t) return;
-      t.source = source;
-      t.columns = mergeColumns(t.columns, r.columns);
-      t.rowCount = r.rowCount;
-    });
+    s().update(
+      (p) => {
+        const t = p.model.tables.find((x) => x.id === tableId);
+        if (!t) return;
+        t.source = source;
+        t.columns = mergeColumns(t.columns, r.columns);
+        t.rowCount = r.rowCount;
+      },
+      quiet ? { history: false, dirty: false } : undefined
+    );
+    markLoaded(tableId, r.stamp);
     s().setTableError(tableId, null);
     s().setStepError(tableId, r.stepError ?? null);
     clearQueryCache();
@@ -189,25 +234,86 @@ export async function reloadTable(tableId: string, newPath?: string, password?: 
       if (removed.length) parts.push(`removed: ${removed.join(', ')}. Views and calculations that use them will show an error until you fix them`);
       if (added.length) parts.push(`added: ${added.join(', ')}`);
       s().toast('warning', `The columns of ${table.name} changed since the last load. ${parts.join('; ')}.`);
-    } else s().toast('info', `Reloaded ${table.name}: ${r.rowCount.toLocaleString('en-US')} rows`);
+    } else if (!quiet) s().toast('info', `Reloaded ${table.name}: ${r.rowCount.toLocaleString('en-US')} rows`);
   } catch (e) {
     const err = e as Error & { code?: string };
-    s().setTableError(tableId, err.message);
-    if (err.code === 'password') askFor = err.message;
-    else s().toast('error', err.code === 'missing' ? `${err.message} Use "Locate file" to point to its new location.` : err.message);
+    outcome = err.code === 'password' ? 'password' : 'failed';
+    if (quiet) {
+      // The engine keeps the last good data, so views go on working; say so once.
+      const prev = s().live[tableId];
+      s().setLive(tableId, afterRefresh(prev, Date.now(), { error: err.message }, retryBase(effectiveRefresh(table))));
+      if (!prev?.failures)
+        s().toast(
+          'warning',
+          `${table.name} could not be refreshed, so it shows the data from the last load. ${err.message}${outcome === 'password' ? ' Click Reload to enter it.' : ''}`
+        );
+    } else {
+      s().setTableError(tableId, err.message);
+      if (outcome === 'password') askFor = err.message;
+      else s().toast('error', err.code === 'missing' ? `${err.message} Use "Locate file" to point to its new location.` : err.message);
+    }
   } finally {
-    s().setBusy(null);
+    if (quiet) s().setRefreshing(tableId, false);
+    else s().setBusy(null);
   }
   if (askFor !== null) {
     const k = table.source.connection;
     const typed = await askPassword(`Password for ${table.name}`, k ? `${askFor} (${k.database} on ${k.host})` : askFor);
-    if (typed) await reloadTable(tableId, newPath, typed);
+    if (typed) return reloadNow(tableId, newPath, typed, opts);
   }
+  return outcome;
+}
+
+/** Reloads every table, then asks for any server passwords that are needed. */
+export async function refreshAll(): Promise<void> {
+  const tables = s().project.model.tables;
+  if (!tables.length) return;
+  s().setBusy(`Refreshing ${tables.length === 1 ? tables[0].name : `${tables.length} tables`}…`);
+  const outcomes = new Map<string, ReloadOutcome>();
+  try {
+    // Tables that append others go last, so they read fresh data.
+    const ordered = [...tables.filter((t) => !appendSources(t.steps).length), ...tables.filter((t) => appendSources(t.steps).length)];
+    for (const t of ordered) outcomes.set(t.id, await reloadTable(t.id, undefined, undefined, { quiet: true }));
+  } finally {
+    s().setBusy(null);
+  }
+  const ok = [...outcomes.values()].filter((o) => o === 'ok').length;
+  if (ok === tables.length) s().toast('info', `Refreshed ${tables.length === 1 ? tables[0].name : `all ${tables.length} tables`}`);
+  for (const [id, o] of outcomes) if (o === 'password') await reloadTable(id);
+}
+
+/** Sets how a table keeps itself up to date. */
+export function setRefresh(tableId: string, refresh: RefreshSetting | undefined): void {
+  s().update((p) => {
+    const t = p.model.tables.find((x) => x.id === tableId);
+    if (!t) return;
+    if (refresh) t.refresh = refresh;
+    else delete t.refresh;
+  });
+  // A new setting gets a fresh start after earlier failures.
+  const st = s().live[tableId];
+  if (st?.failures) s().setLive(tableId, { ...st, failures: 0, retryAt: undefined });
 }
 
 export async function locateTable(tableId: string): Promise<void> {
+  const table = s().project.model.tables.find((t) => t.id === tableId);
+  if (table?.source.folder) {
+    const folder = await window.ontology.chooseFolder();
+    if (folder) await reloadTable(tableId, folder);
+    return;
+  }
   const paths = await window.ontology.chooseDataFiles();
   if (paths[0]) await reloadTable(tableId, paths[0]);
+}
+
+/** Asks for a folder and imports its files as one table. */
+export async function chooseAndImportFolder(): Promise<void> {
+  try {
+    const folder = await window.ontology.chooseFolder();
+    if (folder) await importPaths([folder]);
+  } catch (e) {
+    s().toast('error', errText(e));
+  }
 }
 
 export async function removeTable(tableId: string): Promise<void> {
@@ -228,6 +334,12 @@ function applyOpened(r: OpenProjectResult): void {
   const errors = Object.fromEntries(r.tableErrors.map((e) => [e.tableId, e.message]));
   const stepErrors = Object.fromEntries(r.stepErrors.map((e) => [e.tableId, { stepId: e.stepId, message: e.message }]));
   s().load(r.project, r.path, errors, stepErrors);
+  const now = Date.now();
+  for (const t of r.project.model.tables) {
+    if (t.id in r.stamps) markLoaded(t.id, r.stamps[t.id] ?? null);
+    // A table that could not be loaded is retried by automatic refresh once its source is back.
+    else s().setLive(t.id, afterRefresh(undefined, now, { error: errors[t.id] ?? 'Not loaded' }, retryBase(effectiveRefresh(t))));
+  }
   s().go(r.project.dashboards.some((d) => d.pages.some((p) => p.tiles.length)) ? 'dashboard' : 'worksheet');
   for (const e of r.tableErrors) s().toast('error', e.message);
   for (const e of r.stepErrors) s().toast('error', `A cleaning step could not be applied. ${e.message}`);

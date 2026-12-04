@@ -10,7 +10,7 @@
  *
  * Neither instance auto-installs or auto-loads extensions. Parquet and JSON readers are built in.
  */
-import { DuckDBInstance, type DuckDBConnection, type DuckDBResult, type DuckDBType } from '@duckdb/node-api';
+import { DuckDBInstance, LIST, listValue, VARCHAR, type DuckDBConnection, type DuckDBResult, type DuckDBType, type DuckDBValue } from '@duckdb/node-api';
 import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
@@ -20,7 +20,9 @@ import { duckTypeToDataType, engineTableName, quoteIdent as q, sqlType } from '@
 import { classifyCardinality } from '@shared/model/relationships';
 import { appendSources, compilePrep, type PrepColumn, type PrepSource } from '@shared/prep/prep';
 import {
+  FOLDER_FORMATS,
   isServerFormat,
+  SOURCE_FILE_COLUMN,
   type ColumnDef,
   type DataType,
   type FileFormat,
@@ -34,6 +36,7 @@ import {
 } from '@shared/types';
 import { Connector, ConnectorError, isScalarType, type DbTable } from './connector';
 import { readExcelToCsv } from './excel';
+import { folderFiles, MAX_FOLDER_FILES, sourceStamp } from './files';
 import { toScalar } from './values';
 
 const LOCKED = {
@@ -110,6 +113,8 @@ export class Engine {
    */
   async importTable(tableId: string, source: TableSource, steps: PrepStep[] = [], password?: string): Promise<ImportResult> {
     const started = Date.now();
+    // Taken before reading, so a change made while the source is read is noticed afterwards.
+    const stamp = await sourceStamp(source);
     if (source.format === 'sqlite' || isServerFormat(source.format)) {
       if (source.format === 'sqlite') await checkFile(source);
       try {
@@ -118,32 +123,41 @@ export class Engine {
         throw asEngineError(e);
       }
       const prepared = await this.applySteps(tableId, steps);
-      return { ...prepared, elapsedMs: Date.now() - started };
+      return { ...prepared, elapsedMs: Date.now() - started, stamp };
     }
-    await checkFile(source);
 
     let tempDir: string | undefined;
-    let path = source.path;
+    let input: DuckDBValue = source.path;
+    let inputType: DuckDBType | undefined;
     let format: FileFormat = source.format;
+    if (source.folder) {
+      const files = await checkFolder(source);
+      input = listValue(files);
+      inputType = LIST(VARCHAR);
+    } else await checkFile(source);
     if (format === 'excel') {
       tempDir = await fs.mkdtemp(join(tmpdir(), 'ontology-xlsx-'));
-      path = join(tempDir, 'sheet.csv');
-      await readExcelToCsv(source.path, path, source.sheet);
+      const csv = join(tempDir, 'sheet.csv');
+      await readExcelToCsv(source.path, csv, source.sheet);
+      input = csv;
       format = 'csv';
     }
 
     const rc = await this.reader.connect();
     try {
-      const reader = readerSql(format);
+      const reader = readerSql(format, !!source.folder);
+      const types = inputType ? [inputType] : undefined;
       // Describe first, so nested JSON values can be converted to text.
-      const desc = await rc.runAndReadAll(`DESCRIBE SELECT * FROM ${reader}`, [path]);
+      const desc = await rc.runAndReadAll(`DESCRIBE SELECT * FROM ${reader}`, [input], types);
       const described = desc.getRowsJS().map((r) => ({ name: String(r[0]), type: String(r[1]) }));
-      if (described.length === 0) throw new EngineError('The file has no columns', 'invalid');
-      const select = described.map((c) => (isScalarType(c.type) ? q(c.name) : `CAST(${q(c.name)} AS VARCHAR) AS ${q(c.name)}`)).join(', ');
-      const result = await rc.stream(`SELECT ${select} FROM ${reader}`, [path]);
+      const columns = described.filter((c) => c.name !== FILE_COLUMN);
+      if (columns.length === 0) throw new EngineError(source.folder ? 'The files have no columns' : 'The file has no columns', 'invalid');
+      const parts = columns.map((c) => (isScalarType(c.type) ? q(c.name) : `CAST(${q(c.name)} AS VARCHAR) AS ${q(c.name)}`));
+      if (source.folder) parts.push(`parse_filename(${q(FILE_COLUMN)}) AS ${q(sourceFileColumn(columns.map((c) => c.name)))}`);
+      const result = await rc.stream(`SELECT ${parts.join(', ')} FROM ${reader}`, [input], types);
       await this.copyInto(tableId, result);
       const prepared = await this.applySteps(tableId, steps);
-      return { ...prepared, elapsedMs: Date.now() - started };
+      return { ...prepared, elapsedMs: Date.now() - started, stamp };
     } catch (e) {
       if (e instanceof EngineError) throw e;
       throw new EngineError(`Could not read ${source.path}: ${cleanMessage(e)}`, 'invalid');
@@ -462,19 +476,53 @@ async function describeColumns(c: DuckDBConnection, ref: string): Promise<PrepCo
   return r.getRowsJS().map((row) => ({ name: String(row[0]), type: duckTypeToDataType(String(row[1])) }));
 }
 
-function readerSql(format: TableSource['format']): string {
+/** Folder sources: the column DuckDB adds with each row's file path. It is replaced by the file name. */
+const FILE_COLUMN = '__ontology_file';
+
+/** The name of the column that names each row's file: `source_file`, unless the data already has one. */
+export function sourceFileColumn(taken: string[]): string {
+  const lower = new Set(taken.map((t) => t.toLowerCase()));
+  if (!lower.has(SOURCE_FILE_COLUMN)) return SOURCE_FILE_COLUMN;
+  for (let i = 2; ; i++) if (!lower.has(`${SOURCE_FILE_COLUMN}_${i}`)) return `${SOURCE_FILE_COLUMN}_${i}`;
+}
+
+function readerSql(format: TableSource['format'], folder: boolean): string {
+  // Files in a folder are matched by column name, so a file with an extra column does not break the table.
+  const many = folder ? `, union_by_name = true, filename = '${FILE_COLUMN}'` : '';
   switch (format) {
     case 'csv':
-      return 'read_csv($1, header = true, sample_size = 20480)';
+      return `read_csv($1, header = true, sample_size = 20480${many})`;
     case 'tsv':
-      return "read_csv($1, header = true, delim = '\t', sample_size = 20480)";
+      return `read_csv($1, header = true, delim = '\t', sample_size = 20480${many})`;
     case 'parquet':
-      return 'read_parquet($1)';
+      return `read_parquet($1${many})`;
     case 'json':
-      return 'read_json_auto($1)';
+      return `read_json_auto($1${many})`;
     default:
       throw new EngineError(`Unsupported format ${format}`, 'invalid');
   }
+}
+
+/** The data files of a folder source. Refuses folders that are missing, empty or too large. */
+async function checkFolder(source: TableSource): Promise<string[]> {
+  if (!(FOLDER_FORMATS as readonly string[]).includes(source.format))
+    throw new EngineError(`A folder can hold CSV, TSV, Parquet or JSON files, not ${source.format.toUpperCase()}.`, 'invalid');
+  let files: string[];
+  try {
+    const st = await fs.stat(source.path);
+    if (!st.isDirectory()) throw new EngineError(`${source.path} is not a folder`, 'invalid');
+    files = await folderFiles(source);
+  } catch (e) {
+    if (e instanceof EngineError) throw e;
+    throw new EngineError(`The folder ${source.path} was not found. It may have been moved, renamed or deleted.`, 'missing');
+  }
+  if (files.length === 0) throw new EngineError(`The folder ${source.path} has no ${source.format.toUpperCase()} files.`, 'missing');
+  if (files.length > MAX_FOLDER_FILES)
+    throw new EngineError(
+      `The folder ${source.path} has ${files.length.toLocaleString('en-US')} files; at most ${MAX_FOLDER_FILES.toLocaleString('en-US')} can be read.`,
+      'invalid'
+    );
+  return files;
 }
 
 /** SELECT over an engine table with type overrides applied. */

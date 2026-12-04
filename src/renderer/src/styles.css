@@ -1571,3 +1571,45 @@ textarea.tile-text-edit {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* Automatic refresh status, next to a table's name. */
+.live-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.live-status.warn {
+  color: var(--warn);
+}
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: live-pulse 2.4s ease-in-out infinite;
+}
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+}
+/* The Data view's second bar: a table's source and how it stays up to date. */
+.source-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  font-size: 12px;
+}
+.source-bar select {
+  font-size: 12px;
+}
