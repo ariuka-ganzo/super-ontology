@@ -20,6 +20,14 @@ test('README screenshots', async () => {
 
   await page.getByTestId('nav-data').click();
   await page.getByTestId('data-grid').getByText('sales', { exact: true }).click();
+  // Show a neutral path rather than the folder of whoever takes the screenshots.
+  await page
+    .getByTestId('source-bar')
+    .locator('span.grow')
+    .evaluate((el) => {
+      const name = (el.textContent ?? '').split(/[\\/]/).pop() ?? '';
+      el.textContent = `C:\\Users\\you\\Documents\\Super Ontology\\${name}`;
+    });
   await settle();
   await page.screenshot({ path: out('data') });
 

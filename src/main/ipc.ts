@@ -9,6 +9,7 @@ import { isServerFormat, type Project, type SourceFormat, type TableDef, type Ta
 import { canSavePasswords, forgetPassword, loadPassword, savePassword } from './credentials';
 import { Engine, EngineError } from './engine/engine';
 import { excelSheets } from './engine/excel';
+import { folderFormat, sourceStamp } from './engine/files';
 import { loadProject, ProjectError, saveProject } from './project/project';
 import { samplesDir } from './paths';
 import { writeChunks } from './write';
@@ -127,7 +128,17 @@ export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | nul
     return r.canceled ? [] : r.filePaths;
   });
 
+  h('data:chooseFolder', z.undefined(), async () => {
+    const r = await dialog.showOpenDialog(win(), { title: 'Import a folder of files', properties: ['openDirectory'] });
+    return r.canceled ? null : (r.filePaths[0] ?? null);
+  });
+
   h('data:source', absPath, async (path) => {
+    if ((await fs.stat(path).catch(() => null))?.isDirectory()) {
+      const format = await folderFormat(path);
+      if (!format) throw new EngineError(`${basename(path)} has no CSV, TSV, Parquet or JSON files to import.`, 'invalid');
+      return { path, format, folder: true } satisfies TableSource;
+    }
     const format = formatForPath(path);
     if (!format)
       throw new EngineError(`${basename(path)} is not a supported file type. Use CSV, TSV, Parquet, JSON, Excel (.xlsx) or a SQLite database.`, 'invalid');
@@ -159,6 +170,7 @@ export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | nul
     withPassword(source, password, remember, (pw) => engine.listDbTables(source, pw))
   );
   h('db:canSavePasswords', z.undefined(), () => canSavePasswords());
+  h('data:stamps', z.array(source).max(200), (sources) => Promise.all(sources.map((s) => sourceStamp(s))));
   h('data:steps', z.object({ tableId, steps }), ({ tableId, steps }) => engine.applySteps(tableId, steps));
   h('data:drop', tableId, (id) => engine.dropTable(id));
   h(
@@ -179,12 +191,14 @@ export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | nul
     const tableErrors: OpenProjectResult['tableErrors'] = [];
     const changed: OpenProjectResult['changed'] = [];
     const stepErrors: OpenProjectResult['stepErrors'] = [];
+    const stamps: OpenProjectResult['stamps'] = {};
     // Tables whose steps append other tables are loaded last, so the tables they read from are ready.
     const appends = (t: TableDef): boolean => appendSources(t.steps).length > 0;
     const ordered = [...project.model.tables.filter((t) => !appends(t)), ...project.model.tables.filter(appends)];
     for (const t of ordered) {
       try {
         const r = await withPassword(t.source, undefined, undefined, (pw) => engine.importTable(t.id, t.source, t.steps, pw));
+        stamps[t.id] = r.stamp;
         if (r.stepError) {
           const i = (t.steps ?? []).findIndex((s) => s.id === r.stepError?.stepId);
           stepErrors.push({ tableId: t.id, stepId: r.stepError.stepId, message: `${t.name}, step ${i + 1}: ${r.stepError.message}` });
@@ -204,7 +218,7 @@ export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | nul
         tableErrors.push({ tableId: t.id, message: (e as Error).message });
       }
     }
-    return { project, path: asPath, tableErrors, changed, stepErrors };
+    return { project, path: asPath, tableErrors, changed, stepErrors, stamps };
   };
 
   h('project:open', absPath.optional(), async (path) => {
