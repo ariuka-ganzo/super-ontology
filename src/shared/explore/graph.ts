@@ -1,7 +1,7 @@
 // Turns an Exploration into view queries, and their results into a relationship graph.
 // See docs/EXPLORE.md. Everything here is pure: the renderer runs the queries through the
 // normal query API (so joins, filters and cleaning steps apply) and passes the results back in.
-import type { DateLevel, Exploration, FieldRef, FilterDef, QueryResult, Scalar, ShelfItem, VizSpec } from '../types';
+import type { DateLevel, Expansion, Exploration, FieldRef, FilterDef, QueryResult, Scalar, ShelfItem, ValueRef, VizSpec } from '../types';
 
 export const MAX_FIELDS = 6;
 
@@ -123,9 +123,11 @@ export function periodsOf(r: QueryResult): { periods: string[]; values: number[]
 
 export interface GNode {
   id: string;
-  /** Index into Exploration.fields. */
+  /** Index into GraphData.fields: the exploration's fields, then fields pulled in by expansions. */
   field: number;
   value: Scalar;
+  /** The field and value this node stands for. */
+  ref: ValueRef;
   /** Measure in the current window. */
   m: number;
   /** Measure in the previous window of the same length, when there is a timeline. */
@@ -145,9 +147,15 @@ export interface GEdge {
   liftPrev?: number;
   /** The pair's share of the window's total. */
   share: number;
+  /** Set on links from a node to the values pulled in around it: the expansion's id. */
+  expansion?: string;
 }
 
 export interface GraphData {
+  /** The exploration's fields, then the fields pulled in by expansions. Nodes index into this. */
+  fields: FieldRef[];
+  /** How many of `fields` are the exploration's own. Insights look only at those. */
+  core: number;
   nodes: GNode[];
   edges: GEdge[];
   /** Total of the measure in the window, over all values (not only the chosen ones). */
@@ -224,6 +232,7 @@ export function assemble(e: Exploration, a: Assembly): GraphData {
         id,
         field: i,
         value: v,
+        ref: { field: e.fields[i], value: v },
         m: w ? sumRange(series, w) : (vt.get(id) ?? a.allTime[i]?.get(id) ?? 0),
         series,
         ...(pw ? { mPrev: sumRange(series, pw) } : {})
@@ -273,7 +282,7 @@ export function assemble(e: Exploration, a: Assembly): GraphData {
     }
     edges.push(edge);
   }
-  return { nodes, edges, total, totalPrev, periods: a.periods, overall: a.overall, window: w, prevWindow: pw };
+  return { fields: [...e.fields], core: e.fields.length, nodes, edges, total, totalPrev, periods: a.periods, overall: a.overall, window: w, prevWindow: pw };
 }
 
 /** Runs a view query; the renderer passes the IPC query API, tests pass DuckDB directly. */
@@ -336,12 +345,41 @@ export async function loadBase(e: Exploration, run: Runner): Promise<Base> {
   return { level, periods, overall, values, allTime, series };
 }
 
-/** Loads the links for a window (and the window before it) and assembles the graph. */
-export async function loadWindow(e: Exploration, base: Base, run: Runner, window: TimeWindow | null): Promise<GraphData> {
+/**
+ * The same values as `base`, with their amounts and series loaded again for `e`'s measure. Used for
+ * what-if scenarios, whose measure re-weights rows but must keep the nodes the graph already shows.
+ */
+export async function reloadAmounts(e: Exploration, base: Base, run: Runner): Promise<Base> {
+  if (!base.level) {
+    const [overall, ...valueTotals] = await Promise.all([
+      run(queries.overall(e, 'month'), 1),
+      ...e.fields.map((_, i) => run(queries.values(e, i, base.values[i]), e.topN + 1))
+    ]);
+    return { ...base, valueTotals, grandTotal: num(overall.rows[0]?.[col(overall, MEASURE)] ?? 0) };
+  }
+  const level = base.level;
+  const [overallR, ...seriesR] = await Promise.all([
+    run(queries.overall(e, level), MAX_PERIODS),
+    ...e.fields.map((_, i) => (base.values[i].length ? run(queries.series(e, i, base.values[i], level), e.topN * MAX_PERIODS) : Promise.resolve(null)))
+  ]);
+  const p = periodsOf(overallR);
+  const at = new Map(p.periods.map((x, k) => [x, p.values[k]]));
+  return {
+    ...base,
+    overall: base.periods.map((x) => at.get(x) ?? 0),
+    series: seriesR.map((r, i) => (r ? seriesOf(r, i, base.periods) : new Map<string, number[]>()))
+  };
+}
+
+/**
+ * Loads the links for a window (and, unless `previous` is false, the window before it) and assembles
+ * the graph.
+ */
+export async function loadWindow(e: Exploration, base: Base, run: Runner, window: TimeWindow | null, previous = true): Promise<GraphData> {
   const pairs = fieldPairs(e.fields.length);
   const level = base.level ?? 'month';
   const w = base.level && window ? window : null;
-  const pw = w ? previousWindow(w) : null;
+  const pw = w && previous ? previousWindow(w) : null;
   const all: TimeWindow = { from: 0, to: Math.max(0, base.periods.length - 1) };
   const load = (win: TimeWindow): Promise<QueryResult>[] =>
     pairs.map(([i, j]) =>
@@ -362,6 +400,131 @@ export async function loadWindow(e: Exploration, base: Base, run: Runner, window
     window: w,
     grandTotal: base.grandTotal
   });
+}
+
+// ------------------------------------------------------------ expansions ("search around")
+
+/** A stable text key for a field. */
+export function refKey(f: FieldRef): string {
+  return f.kind === 'column' ? `c:${f.table}:${f.column}` : `k:${f.id}`;
+}
+
+/** A stable text key for one value of one field. */
+export function valueKey(r: ValueRef): string {
+  return `${refKey(r.field)}=${JSON.stringify(r.value)}`;
+}
+
+/** The exploration's fields, then each field its expansions pull in, once each, in order. */
+export function allFields(e: Exploration): FieldRef[] {
+  const out = [...e.fields];
+  const seen = new Set(out.map(refKey));
+  for (const x of e.expansions ?? []) {
+    const k = refKey(x.field);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(x.field);
+  }
+  return out;
+}
+
+const X = 'x';
+
+export const expansionQueries = {
+  /** The largest values of the expansion's field among its source value's rows. Request `limit + 1` rows. */
+  within(e: Exploration, x: Expansion, filters: FilterDef[]): VizSpec {
+    return spec([dim(X, x.field)], [measureItem(e)], [valuesFilter('from', x.from.field, [x.from.value]), ...filters], { itemId: MEASURE, dir: 'desc' });
+  },
+  /** Chosen values of the expansion's field among its source value's rows. */
+  withinValues(e: Exploration, x: Expansion, values: Scalar[], filters: FilterDef[]): VizSpec {
+    return spec([dim(X, x.field)], [measureItem(e)], [valuesFilter('from', x.from.field, [x.from.value]), valuesFilter('vals', x.field, values), ...filters]);
+  },
+  /** Chosen values of a field over all rows. */
+  totals(e: Exploration, field: FieldRef, values: Scalar[], filters: FilterDef[]): VizSpec {
+    return spec([dim(X, field)], [measureItem(e)], [valuesFilter('vals', field, values), ...filters]);
+  }
+};
+
+function byValue(r: QueryResult | null): Map<string, number> {
+  const out = new Map<string, number>();
+  if (!r || !r.columns.length) return out;
+  const f = col(r, X);
+  const m = col(r, MEASURE);
+  for (const row of r.rows) out.set(JSON.stringify(row[f]), (out.get(JSON.stringify(row[f])) ?? 0) + num(row[m]));
+  return out;
+}
+
+/**
+ * Adds each expansion's values to a graph as nodes linked to the value they were pulled in around.
+ * A node's size is its own total; the link is the part of it that goes with the source value. A value
+ * pulled in around two sources is one node with two links, which is how shared customers show up.
+ * Expansions can start from values other expansions pulled in. Missing sources are skipped.
+ */
+export async function loadExpansions(e: Exploration, g: GraphData, run: Runner, level: DateLevel | null): Promise<GraphData> {
+  const xs = e.expansions ?? [];
+  if (!xs.length) return g;
+  const fields = allFields(e);
+  const slot = new Map(fields.map((f, i) => [refKey(f), i]));
+  const nodes = [...g.nodes];
+  const edges = [...g.edges];
+  const edgeIds = new Set(edges.map((x) => x.id));
+  const byKey = new Map(nodes.map((n) => [valueKey(n.ref), n]));
+  const lv = level ?? 'month';
+  const now = g.window ? windowFilter(e, lv, g.periods, g.window) : [];
+  const before = g.prevWindow ? windowFilter(e, lv, g.periods, g.prevWindow) : null;
+  const lift = (m: number, ma: number, mb: number, t: number): number => (ma > 0 && mb > 0 && t > 0 ? (m * t) / (ma * mb) : 0);
+
+  let pending = [...xs];
+  for (;;) {
+    const ready = pending.filter((x) => byKey.has(valueKey(x.from)));
+    if (!ready.length) break;
+    pending = pending.filter((x) => !ready.includes(x));
+    const loaded = await Promise.all(
+      ready.map(async (x) => {
+        const top = await run(expansionQueries.within(e, x, now), x.limit + 1);
+        const c = top.columns.length ? col(top, X) : -1;
+        const values = c < 0 ? [] : top.rows.slice(0, x.limit).map((row) => row[c]);
+        if (!values.length) return { x, values, within: byValue(top), totals: new Map(), withinPrev: new Map(), totalsPrev: new Map() };
+        const [totals, withinPrev, totalsPrev] = await Promise.all([
+          run(expansionQueries.totals(e, x.field, values, now), values.length + 1),
+          before ? run(expansionQueries.withinValues(e, x, values, before), values.length + 1) : null,
+          before ? run(expansionQueries.totals(e, x.field, values, before), values.length + 1) : null
+        ]);
+        return { x, values, within: byValue(top), totals: byValue(totals), withinPrev: byValue(withinPrev), totalsPrev: byValue(totalsPrev) };
+      })
+    );
+    for (const r of loaded) {
+      const parent = byKey.get(valueKey(r.x.from)) as GNode;
+      const s = slot.get(refKey(r.x.field)) as number;
+      for (const v of r.values) {
+        const j = JSON.stringify(v);
+        const ref: ValueRef = { field: r.x.field, value: v };
+        let n = byKey.get(valueKey(ref));
+        if (!n) {
+          n = { id: `x${s}:${j}`, field: s, value: v, ref, m: r.totals.get(j) ?? 0, series: [], ...(before ? { mPrev: r.totalsPrev.get(j) ?? 0 } : {}) };
+          nodes.push(n);
+          byKey.set(valueKey(ref), n);
+        }
+        const m = r.within.get(j) ?? 0;
+        const id = `${parent.id}|${n.id}`;
+        if (n === parent || m <= 0 || edgeIds.has(id)) continue;
+        edgeIds.add(id);
+        const edge: GEdge = { id, a: parent.id, b: n.id, m, lift: lift(m, parent.m, n.m, g.total), share: g.total > 0 ? m / g.total : 0, expansion: r.x.id };
+        if (before) {
+          const mp = r.withinPrev.get(j) ?? 0;
+          edge.mPrev = mp;
+          if (mp > 0 && g.totalPrev) edge.liftPrev = lift(mp, parent.mPrev ?? 0, n.mPrev ?? 0, g.totalPrev);
+        }
+        edges.push(edge);
+      }
+    }
+  }
+  return { ...g, fields, nodes, edges };
+}
+
+/** The exploration's own fields only, without expanded values: what insights are found in. */
+export function coreGraph(g: GraphData): GraphData {
+  if (g.nodes.every((n) => n.field < g.core) && g.edges.every((x) => !x.expansion)) return g;
+  return { ...g, nodes: g.nodes.filter((n) => n.field < g.core), edges: g.edges.filter((x) => !x.expansion) };
 }
 
 function emptyResult(): QueryResult {

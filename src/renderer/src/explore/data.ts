@@ -1,6 +1,6 @@
 // Running Explore's queries, labelling its values, and suggesting a first exploration.
 import { formatDate, formatNumber, formatValue } from '@shared/format';
-import type { Runner } from '@shared/explore/graph';
+import { allFields, type Runner } from '@shared/explore/graph';
 import type { Labels } from '@shared/explore/insights';
 import type { DateLevel, Exploration, FieldRef, Model, QueryResult, VizSpec } from '@shared/types';
 import { fieldInfo, listFields, type FieldInfo } from '../fields';
@@ -31,10 +31,24 @@ export function fieldName(model: Model, ref: FieldRef): string {
   return fieldInfo(model, ref)?.name ?? '?';
 }
 
+/** What the measure is, as the subject of a sentence: "Sales", "The number of rows", "Average of Price". */
+export function measurePhrase(model: Model, e: Exploration): string {
+  const name = fieldName(model, e.measure.field);
+  if (e.measure.agg === 'SUM') return name.charAt(0).toUpperCase() + name.slice(1);
+  if (e.measure.agg === 'COUNT') return 'The number of rows';
+  return `${e.measure.agg.charAt(0)}${e.measure.agg.slice(1).toLowerCase()} of ${name}`;
+}
+
 export function makeLabels(model: Model, e: Exploration, level: DateLevel | null): Labels & { value(field: number, v: unknown): string } {
-  const infos = e.fields.map((f) => fieldInfo(model, f));
-  const value = (field: number, v: unknown): string =>
-    v === null || v === undefined ? '(blank)' : formatValue(v as string | number | boolean, infos[field]?.dataType ?? 'string');
+  // The exploration's fields, then the fields its expansions pull in: the same order as GraphData.fields.
+  const infos = allFields(e).map((f) => fieldInfo(model, f));
+  const value = (field: number, v: unknown): string => {
+    if (v === null || v === undefined) return '(blank)';
+    const info = infos[field];
+    // Identifiers read as written (order 100469), not as amounts (100,469).
+    if (typeof v === 'number' && info && IDISH.test(info.name)) return String(v);
+    return formatValue(v as string | number | boolean, info?.dataType ?? 'string');
+  };
   return {
     value,
     node: (n) => value(n.field, n.value),
@@ -48,7 +62,8 @@ export function makeLabels(model: Model, e: Exploration, level: DateLevel | null
   };
 }
 
-const IDISH = /(^|_|\s)(id|key|code|uuid|guid)$/i;
+/** Names of fields that identify records (order id, customer key), not group them. */
+export const IDISH = /(^|_|\s)(id|key|code|uuid|guid)$/i;
 // Most to least likely to be the measure people care about.
 const MEASURE_HINTS = [/sales|revenue|turnover/i, /amount|value|total|spend/i, /profit|margin|cost|price/i, /quantity|qty|units|count/i];
 const DATE_HINT = /date|day|time|created|ordered|month/i;

@@ -1,6 +1,6 @@
 # Explore: a relationship graph that finds insights for you
 
-Design for Super Ontology v0.3. Dashboards answer questions you already have. Explore is for questions you do not know to ask yet: it shows how the things in your data connect, how strongly, how that changes over time, and points at what is unusual.
+Design for Super Ontology v0.3, extended in v0.4 (search around, what-if and a briefing, at the end). Dashboards answer questions you already have. Explore is for questions you do not know to ask yet: it shows how the things in your data connect, how strongly, how that changes over time, and points at what is unusual.
 
 ## What the leading tools do
 
@@ -68,6 +68,48 @@ A strip along the bottom shows the measure over time. Drag to choose a window, o
 - All queries go through the existing compiler, so model relationships, data source filters and cleaning steps apply, and values are always bound parameters.
 - From a node, **Open in worksheet** creates a worksheet with that value's trend, to take a finding into a dashboard.
 
-### Not in this version
+### Not in v0.3
 
-Object-level graphs of individual rows (every order as a node), what-if simulation, and AI-written narratives. The design leaves room for each.
+Object-level graphs of individual rows (every order as a node), what-if simulation, and AI-written narratives. v0.4 adds the first two and a written briefing; see below.
+
+## v0.4: search around, what-if, and a briefing
+
+v0.3 answers "how do these values connect, and what is unusual?". v0.4 adds the next three questions an analyst asks: "who and what is behind this value?", "what would happen if it changed?", and "tell me in words what matters". Each follows from the same principles.
+
+### Search around: records as nodes
+
+Palantir's ontology lets you open an object and "search around" to the objects linked to it. Here every value already is an object (East, Halden Falls, customer C-1043), and every field of the model is a possible link type.
+
+- **Expand** on a value pulls in the largest values of any other field among that value's rows: a city's customers, a customer's orders, a product's suppliers. Fields that identify records (order id, invoice number) are offered too, so this reaches individual records, which v0.3 left out.
+- **Size is the value's own total; the link is the part that goes with the source.** A customer pulled in around Halden Falls is drawn at the size of everything it buys, and the link shows how much of that is in Halden Falls. A small link to a big node means "a big customer who only dabbles here".
+- **One value, one node.** A customer pulled in around two cities is a single node with two links, so shared customers, suppliers or products show up as bridges between parts of the graph, which is often the hidden relationship worth finding.
+- **Expansions chain**: expand a city to its customers, then a customer to its orders. Removing an expansion also removes those that started from values only it pulled in.
+- **Rows** in a value's panel lists the records behind it, largest first, within the time window, like opening an object to read its properties.
+- Insights and the briefing still look only at the exploration's own fields, so pulled-in values never distort the rankings.
+
+### What-if: exact, not estimated
+
+A what-if question about data in a table has a precise meaning: "if every row of East were 10% larger". So a scenario is a **re-weighting of rows**, not a model to fit.
+
+- A change (+10%, −50%, remove) applies to every row of a value. Several changes multiply where rows overlap: a row of East and of Technology changed by +50% and −50% counts 1.5 × 0.5.
+- The engine computes it exactly. The measure becomes a calculated field that multiplies each row by its changes (`IFNULL([Sales], 0) * (IF [Orders].[region] = 'East' THEN 1.1 ELSE 1 END)`), and the graph is rebuilt with it for the same values and window. Every amount, share, link and lift then follows from the data itself, including effects two steps away, with no estimate in between. Values are bound parameters, as everywhere else.
+- **Everything is compared with actual.** Nodes are coloured and labelled by their change against the real data, and the What-if panel lists what follows, largest first, with the reason: "Furniture rises 5%: 9% of it goes with Halden Falls (+50%)". Links whose strength shifts are listed too.
+- It works for sums and counts, which add up row by row. An average or a distinct count has no meaningful "+10% of its rows", so the panel says so instead of guessing.
+- Scenarios are saved with the exploration, so a plan can be reopened and adjusted.
+
+### A written briefing
+
+People read a sentence faster than a chart, and they forward a paragraph more readily than a screenshot. The briefing is written from the graph on this computer, with no AI service, so every sentence can be traced to numbers in the graph.
+
+- **The headline** states the total for the window and its change against the window before.
+- **What drove it** finds the field that explains the change best (where the two biggest moves add up to most of it) and names the values with their before and after amounts and their part of the change, plus anything that offset it. This is the question the timeline invites but does not answer.
+- **Relationships** and **Worth a look** take the top insights of each kind, so the briefing is a summary of the ranked list, not a second opinion.
+- Clicking a sentence shows it in the graph. **Copy** puts the briefing on the clipboard as plain text.
+
+### Speed
+
+All three run through the same compiler and cache as the rest of Explore. On a million rows (Windows, `ONTOLOGY_PERF=1`): expanding a value takes about 0.2 s and a what-if scenario about 0.3 s, from the click to the result on screen. The briefing is computed from the graph already in memory.
+
+### Not in v0.4
+
+Probabilistic forecasting, changes to a value's links rather than its rows (for example "move 10% of East's Furniture to West"), and AI-written prose. The briefing's structure would be the input to the last one, so it stays verifiable.

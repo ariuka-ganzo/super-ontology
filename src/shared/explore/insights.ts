@@ -67,8 +67,8 @@ export interface Labels {
   period(p: string): string;
 }
 
-const pct = (v: number, digits = 0): string => `${(v * 100).toFixed(digits)}%`;
-const times = (v: number): string => (v >= 10 ? `${Math.round(v)}×` : `${v.toFixed(1)}×`);
+export const pct = (v: number, digits = 0): string => `${(v * 100).toFixed(digits)}%`;
+export const times = (v: number): string => (v >= 10 ? `${Math.round(v)}×` : `${v.toFixed(1)}×`);
 
 function median(xs: number[]): number {
   if (!xs.length) return 0;

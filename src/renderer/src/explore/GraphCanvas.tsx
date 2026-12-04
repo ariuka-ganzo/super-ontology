@@ -126,7 +126,7 @@ export function GraphCanvas({ data, edges, style, selected, highlight, flyTo, on
     const fields = Math.max(1, ...data.nodes.map((n) => n.field + 1));
     const maxM = Math.max(1e-9, ...data.nodes.map((n) => n.m));
     const want = new Set(data.nodes.map((n) => n.id));
-    let added = 0;
+    const added = new Set<string>();
     g.forEachNode((id) => {
       if (!want.has(id)) g.dropNode(id);
     });
@@ -135,9 +135,21 @@ export function GraphCanvas({ data, edges, style, selected, highlight, flyTo, on
       if (g.hasNode(n.id)) g.mergeNodeAttributes(n.id, attrs);
       else {
         g.addNode(n.id, { ...seed(n, i, fields), ...attrs });
-        added++;
+        added.add(n.id);
       }
     });
+    // Values pulled in around a node start next to it, in a ring, so the picture grows from there.
+    if (added.size && added.size < g.order) {
+      const placed = new Set<string>();
+      for (const e of edges) {
+        const [fresh, anchor] = added.has(e.b) && !added.has(e.a) ? [e.b, e.a] : added.has(e.a) && !added.has(e.b) ? [e.a, e.b] : [null, null];
+        if (!fresh || !anchor || placed.has(fresh) || !g.hasNode(anchor) || !g.hasNode(fresh)) continue;
+        // Golden-angle steps spread the ring evenly however many values arrive.
+        const angle = placed.size * 2.39996;
+        placed.add(fresh);
+        g.mergeNodeAttributes(fresh, { x: g.getNodeAttribute(anchor, 'x') + Math.cos(angle) * 3, y: g.getNodeAttribute(anchor, 'y') + Math.sin(angle) * 3 });
+      }
+    }
     g.clearEdges();
     const maxShare = Math.max(1e-9, ...edges.map((e) => e.share));
     for (const e of edges) {
@@ -154,7 +166,8 @@ export function GraphCanvas({ data, edges, style, selected, highlight, flyTo, on
 
     // ForceAtlas2 in small slices between frames, so the window stays responsive.
     const run = ++layoutRun.current;
-    const total = added > 0 ? 260 : 50;
+    // A fresh graph settles from scratch; a few new or changed values only need a short nudge.
+    const total = added.size > 0 ? (added.size === g.order ? 260 : 120) : 50;
     const settings = { ...forceAtlas2.inferSettings(g), adjustSizes: true, gravity: 1.2, scalingRatio: 6, slowDown: 6, edgeWeightInfluence: 1 };
     let done = 0;
     const step = (): void => {
