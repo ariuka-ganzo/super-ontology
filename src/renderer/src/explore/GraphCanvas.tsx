@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import Sigma from 'sigma';
 import type { NodeHoverDrawingFunction, NodeLabelDrawingFunction } from 'sigma/rendering';
 import type { GEdge, GNode, GraphData } from '@shared/explore/graph';
-import { flatten, mix, withAlpha } from './color';
+import { flatten, mix, withAlpha } from '@shared/color';
 
 export interface GraphTooltip {
   title: string;

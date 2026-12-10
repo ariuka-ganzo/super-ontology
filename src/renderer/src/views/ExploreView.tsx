@@ -27,7 +27,7 @@ import type { AggFn, Exploration, FieldRef, Lever, QueryResult, ValueRef, VizSpe
 import { Popover, MenuItem, MenuTitle } from '../components/Popover';
 import { fieldKey, listFields } from '../fields';
 import { GraphCanvas, type GraphStyle } from '../explore/GraphCanvas';
-import { mix, withAlpha } from '../explore/color';
+import { mix, withAlpha } from '@shared/color';
 import { Timeline } from '../explore/Timeline';
 import { fieldName, IDISH, makeLabels, makeRunner, measurePhrase, suggestExploration } from '../explore/data';
 import { newId } from '../ids';

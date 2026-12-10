@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flatten, mix, parseColor, withAlpha } from '../../src/renderer/src/explore/color';
+import { flatten, mix, parseColor, withAlpha } from '../../src/shared/color';
 
 describe('graph colours', () => {
   it('parses hex with and without alpha, and rgb()', () => {
