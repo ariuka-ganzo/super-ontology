@@ -33,6 +33,7 @@ test('README screenshots', async () => {
 
   // Explore: the suggested graph with the first insight highlighted, then a value's own story.
   await page.getByTestId('nav-explore').click();
+  await page.getByRole('tab', { name: 'Patterns' }).click();
   await expect(page.getByTestId('graph-canvas')).toHaveAttribute('data-settled', 'true', { timeout: 20_000 });
   await settle();
   await page.screenshot({ path: out('explore') });
@@ -66,5 +67,18 @@ test('README screenshots', async () => {
   await page.locator('.view-body').evaluate((el) => el.scrollTo(0, 0));
   await settle();
   await page.screenshot({ path: out('dashboard-dark-crossfilter') });
+  await app.close();
+});
+
+test('README screenshot of the records view', async () => {
+  const { page, app } = await launch({ firstRun: false, files: [join(ROOT, 'samples', 'recruiting', 'recruiting.ontology')] });
+  await expect(page.getByLabel('Project name')).toHaveValue('Recruiting sample');
+  await page.getByTestId('nav-explore').click();
+  const leaders = page.getByTestId('leaders').filter({ hasText: 'Most candidates' });
+  await leaders.locator('.rec-leader').first().click();
+  await expect(page.getByTestId('record-canvas')).toHaveAttribute('data-settled', 'true');
+  await expect(page.getByTestId('rank').first()).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: out('explore-records') });
   await app.close();
 });

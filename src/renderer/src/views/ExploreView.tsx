@@ -27,10 +27,12 @@ import type { AggFn, Exploration, FieldRef, Lever, QueryResult, ValueRef, VizSpe
 import { Popover, MenuItem, MenuTitle } from '../components/Popover';
 import { fieldKey, listFields } from '../fields';
 import { GraphCanvas, type GraphStyle } from '../explore/GraphCanvas';
+import { mix, withAlpha } from '@shared/color';
 import { Timeline } from '../explore/Timeline';
 import { fieldName, IDISH, makeLabels, makeRunner, measurePhrase, suggestExploration } from '../explore/data';
 import { newId } from '../ids';
 import { useStore } from '../store';
+import { RecordsView } from './RecordsView';
 
 const PALETTE = {
   light: ['#2f6fdf', '#e8833a', '#2b9a74', '#d64f6b', '#8a63d2', '#c9a227'],
@@ -64,7 +66,26 @@ type Tab = 'briefing' | 'insights' | 'whatif';
 
 const signedPct = (v: number): string => `${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)}%`;
 
+/** Explore: records and their links, or patterns among values. */
 export function ExploreView(): React.JSX.Element {
+  const mode = useStore((s) => s.exploreMode);
+  const setMode = useStore((s) => s.setExploreMode);
+  return (
+    <div className="explore-shell">
+      <div className="segmented explore-modes" role="tablist" aria-label="Explore">
+        <button role="tab" aria-selected={mode === 'records'} className={mode === 'records' ? 'active' : ''} onClick={() => setMode('records')}>
+          Records
+        </button>
+        <button role="tab" aria-selected={mode === 'patterns'} className={mode === 'patterns' ? 'active' : ''} onClick={() => setMode('patterns')}>
+          Patterns
+        </button>
+      </div>
+      {mode === 'records' ? <RecordsView /> : <PatternsView />}
+    </div>
+  );
+}
+
+function PatternsView(): React.JSX.Element {
   const model = useStore((s) => s.project.model);
   const stored = useStore((s) => s.project.explorations);
   const explorations = useMemo(() => stored ?? [], [stored]);
@@ -241,43 +262,68 @@ function Explorer({ e }: { e: Exploration }): React.JSX.Element {
 
   const palette = PALETTE[theme === 'dark' ? 'dark' : 'light'];
   const byChange = e.colorBy === 'change' || !!sim;
+  // Links drawn per value, for the hover card.
+  const degree = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const x of drawn) {
+      m.set(x.a, (m.get(x.a) ?? 0) + 1);
+      m.set(x.b, (m.get(x.b) ?? 0) + 1);
+    }
+    return m;
+  }, [drawn]);
   const graphStyle: GraphStyle = useMemo(() => {
     const css = getComputedStyle(document.documentElement);
+    const dark = theme === 'dark';
     const text = css.getPropertyValue('--text').trim() || '#1d2330';
-    const faded = theme === 'dark' ? '#3a404c' : '#dfe2e8';
+    const background = css.getPropertyValue('--graph-bg').trim() || (dark ? '#161a22' : '#fbfcfe');
+    const accent = css.getPropertyValue('--accent').trim() || '#2f6fdf';
+    const up = dark ? '#4fc39f' : '#1f8a66';
+    const down = dark ? '#ee7088' : '#c8415e';
+    const delta = (n: GNode): number | null => (n.mPrev === undefined || n.mPrev <= 0 ? null : (n.m - n.mPrev) / n.mPrev);
     const change = (n: GNode): string => {
-      if (n.mPrev === undefined) return theme === 'dark' ? '#79818f' : '#8b93a1';
+      const grey = dark ? '#79818f' : '#a0a6b0';
+      if (n.mPrev === undefined) return grey;
       const d = n.mPrev > 0 ? (n.m - n.mPrev) / n.mPrev : n.m > 0 ? 1 : 0;
-      const k = Math.min(1, Math.abs(d) / 0.6);
-      const mix = (a: number[], b: number[]): string => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
-      const grey = theme === 'dark' ? [121, 129, 143] : [160, 166, 176];
-      return d >= 0 ? mix(grey, [43, 154, 116]) : mix(grey, [214, 79, 107]);
+      return mix(grey, d >= 0 ? up : down, Math.min(1, Math.abs(d) / 0.6));
+    };
+    const fieldColor = (n: GNode): string => palette[n.field % palette.length];
+    // Links that occur more than expected are blue, less are red, and their strength sets how much they show.
+    const linkColor = (x: GEdge): string => {
+      if (x.lift >= 1.25) return withAlpha(dark ? '#6ea2ff' : '#2f6fdf', Math.min(0.85, 0.5 + 0.15 * Math.log2(x.lift)));
+      if (x.lift <= 0.8) return withAlpha(dark ? '#ee7088' : '#d64f6b', Math.min(0.8, 0.45 + 0.15 * Math.log2(1 / Math.max(0.01, x.lift))));
+      return withAlpha(dark ? '#9aa6b8' : '#8a94a6', dark ? 0.3 : 0.34);
     };
     return {
       text,
-      faded,
-      nodeColor: (n) => (byChange ? change(n) : palette[n.field % palette.length]),
-      label: (n) => {
-        const base = labels.node(n);
-        if (!byChange || n.mPrev === undefined || n.mPrev <= 0) return base;
-        const d = (n.m - n.mPrev) / n.mPrev;
-        if (Math.abs(d) < 0.005) return base;
-        return `${base} ${d >= 0 ? '▲' : '▼'}${Math.abs(d * 100).toFixed(0)}%`;
+      background,
+      accent,
+      up,
+      down,
+      nodeColor: (n) => (byChange ? change(n) : fieldColor(n)),
+      label: (n) => labels.node(n),
+      delta: (n) => {
+        const d = byChange ? delta(n) : null;
+        if (d === null || Math.abs(d) < 0.005) return null;
+        return { text: `${d >= 0 ? '▲' : '▼'}${Math.abs(d * 100).toFixed(0)}%`, up: d >= 0 };
       },
-      edgeColor: (x: GEdge) =>
-        x.lift >= 1.25
-          ? theme === 'dark'
-            ? '#5b93f5aa'
-            : '#2f6fdf99'
-          : x.lift <= 0.8
-            ? theme === 'dark'
-              ? '#ee708899'
-              : '#d64f6b88'
-            : theme === 'dark'
-              ? '#8f9aab55'
-              : '#9aa3b155'
+      edgeColor: linkColor,
+      tooltip: (n) => {
+        const d = delta(n);
+        const links = degree.get(n.id) ?? 0;
+        return {
+          title: labels.node(n),
+          field: labels.field(n.field),
+          color: fieldColor(n),
+          amount: labels.amount(n.m),
+          change:
+            d === null || Math.abs(d) < 0.005
+              ? undefined
+              : { text: `${d >= 0 ? '▲' : '▼'} ${Math.abs(d * 100).toFixed(d * 100 < 10 && d * 100 > -10 ? 1 : 0)}%`, up: d >= 0 },
+          note: `${links} link${links === 1 ? '' : 's'} shown · click for details`
+        };
+      }
     };
-  }, [byChange, palette, labels, theme]);
+  }, [byChange, palette, labels, theme, degree]);
 
   const highlight = useMemo(() => (active ? { nodes: new Set(active.nodes), edges: new Set(active.edges) } : null), [active]);
   const byId = useMemo(() => new Map((graph?.nodes ?? []).map((n) => [n.id, n])), [graph]);
@@ -423,25 +469,47 @@ function Explorer({ e }: { e: Exploration }): React.JSX.Element {
             />
           )}
           {!display && !error && <div className="empty">Mapping how your values connect…</div>}
-          <div className="explore-legend">
-            {fieldsShown.map((f, i) => (
-              <span key={fieldKey(f) + i} className="row">
-                <span
-                  className="swatch"
-                  style={{ background: byChange ? 'transparent' : palette[i % palette.length], borderColor: palette[i % palette.length] }}
-                />
-                {fieldName(model, f)}
-                {i >= e.fields.length && <span className="faint">(pulled in)</span>}
-              </span>
-            ))}
-            <span className="faint">
-              Size: {e.measure.agg.toLowerCase()} of {fieldName(model, e.measure.field)} ·{' '}
-              <span style={{ color: theme === 'dark' ? '#5b93f5' : '#2f6fdf' }}>blue</span> links occur more than expected,{' '}
-              <span style={{ color: theme === 'dark' ? '#ee7088' : '#d64f6b' }}>red</span> less
-            </span>
-          </div>
-          <div className="explore-status faint" data-testid="explore-status" data-loads={timing.loads ?? 0}>
-            {loading ? 'Updating…' : display ? `${display.nodes.length} values, ${drawn.length} of ${display.edges.length} links shown` : ''}
+          {display && (
+            <div className="explore-legend" data-testid="explore-legend">
+              <div className="legend-fields">
+                {fieldsShown.map((f, i) => (
+                  <span key={fieldKey(f) + i} className="legend-chip">
+                    <span
+                      className="swatch"
+                      style={{ background: byChange ? 'transparent' : palette[i % palette.length], borderColor: palette[i % palette.length] }}
+                    />
+                    {fieldName(model, f)}
+                    {i >= e.fields.length && <span className="faint"> · pulled in</span>}
+                  </span>
+                ))}
+              </div>
+              <div className="legend-key faint">
+                <span>
+                  <span className="legend-size" aria-hidden>
+                    <i />
+                    <i />
+                  </span>
+                  {e.measure.agg.toLowerCase()} of {fieldName(model, e.measure.field)}
+                </span>
+                <span>
+                  <span className="legend-line more" aria-hidden />
+                  together more than expected
+                </span>
+                <span>
+                  <span className="legend-line less" aria-hidden />
+                  less
+                </span>
+                {byChange && (
+                  <span>
+                    <span className="legend-grad" aria-hidden />
+                    {sim ? 'scenario vs actual' : 'change vs before'}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+          <div className={`explore-status${loading ? ' busy' : ''}`} data-testid="explore-status" data-loads={timing.loads ?? 0}>
+            {loading ? 'Updating…' : display ? `${display.nodes.length} values · ${drawn.length} of ${display.edges.length} links` : ''}
             {timing.window !== undefined && !loading ? ` · ${Math.round(timing.window)} ms` : ''}
           </div>
         </div>

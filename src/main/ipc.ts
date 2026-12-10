@@ -235,11 +235,11 @@ export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | nul
     return openFrom(file, file);
   });
 
-  h('project:sample', z.undefined(), async () => {
+  h('project:sample', z.enum(['sales', 'recruiting']).optional(), async (which) => {
     const s = await readSettings();
     if (!s.firstRunDone) await writeSettings({ ...s, firstRunDone: true });
     // The sample opens untitled, so saving asks for a new location instead of writing into the app folder.
-    return openFrom(join(samplesDir(), 'sample.ontology'), null);
+    return openFrom(which === 'recruiting' ? join(samplesDir(), 'recruiting', 'recruiting.ontology') : join(samplesDir(), 'sample.ontology'), null);
   });
 
   h('project:save', z.object({ project: projectSchema, path: absPath.nullable(), saveAs: z.boolean() }), async ({ project, path, saveAs }) => {

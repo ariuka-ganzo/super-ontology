@@ -73,7 +73,19 @@ export interface StartupInfo {
 }
 
 export type MenuAction =
-  'new' | 'open' | 'save' | 'saveAs' | 'import' | 'importFolder' | 'refreshAll' | 'undo' | 'redo' | 'openSample' | 'toggleTheme' | 'about';
+  | 'new'
+  | 'open'
+  | 'save'
+  | 'saveAs'
+  | 'import'
+  | 'importFolder'
+  | 'refreshAll'
+  | 'undo'
+  | 'redo'
+  | 'openSample'
+  | 'openRecruitingSample'
+  | 'toggleTheme'
+  | 'about';
 
 export interface QueryRequest {
   requestId: string;
@@ -113,7 +125,8 @@ export interface OntologyApi {
   query(req: QueryRequest): Promise<QueryResult>;
   cancel(requestId: string): Promise<void>;
   openProject(path?: string): Promise<OpenProjectResult | null>;
-  openSample(): Promise<OpenProjectResult>;
+  /** The sales sample, or the recruiting sample (candidates, job orders, applications and clients). */
+  openSample(which?: 'sales' | 'recruiting'): Promise<OpenProjectResult>;
   saveProject(project: Project, path: string | null, saveAs: boolean): Promise<string | null>;
   exportPng(dataUrl: string, name: string): Promise<string | null>;
   exportCsv(req: QueryRequest, name: string): Promise<string | null>;

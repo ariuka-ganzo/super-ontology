@@ -12,6 +12,7 @@ export function buildMenu(getWindow: () => BrowserWindow | null, devTools: boole
         { label: 'New project', accelerator: 'CmdOrCtrl+N', click: send('new') },
         { label: 'Open project…', accelerator: 'CmdOrCtrl+O', click: send('open') },
         { label: 'Open sample project', click: send('openSample') },
+        { label: 'Open recruiting sample', click: send('openRecruitingSample') },
         { type: 'separator' },
         { label: 'Save', accelerator: 'CmdOrCtrl+S', click: send('save') },
         { label: 'Save as…', accelerator: 'CmdOrCtrl+Shift+S', click: send('saveAs') },
