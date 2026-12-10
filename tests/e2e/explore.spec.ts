@@ -33,6 +33,22 @@ test('explores the sample: suggests a graph, writes a briefing, ranks insights, 
   expect(Number(await canvas.getAttribute('data-edges'))).toBeGreaterThan(5);
   await expect(page.getByTestId('explore-fields').locator('.pill')).not.toHaveCount(0);
   await expect(page.getByTestId('graph-unavailable')).toHaveCount(0);
+  await expect(page.getByTestId('explore-legend')).toContainText('more than expected');
+
+  // Hovering a value shows its card: name, field, amount and trend.
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error('graph not visible');
+  let card = false;
+  for (let y = box.y + 100; y < box.y + box.height - 60 && !card; y += 14)
+    for (let x = box.x + 100; x < box.x + box.width - 100 && !card; x += 14) {
+      await page.mouse.move(x, y);
+      card = await page.getByTestId('node-card').isVisible();
+    }
+  expect(card).toBe(true);
+  await expect(page.getByTestId('node-card')).toContainText(/\d/);
+  await expect(page.getByTestId('node-card').locator('svg.node-card-spark')).toBeVisible();
+  await page.mouse.move(box.x + 4, box.y + box.height - 4);
+  await expect(page.getByTestId('node-card')).toHaveCount(0);
 
   // The briefing comes first: the latest quarter against the one before, then what drove it.
   await expect(page.getByTestId('briefing-headline')).toHaveText(/ was .+, (up|down) \d+% on the \d+ \w+s before \(.+\)\.$|about the same as/);
@@ -103,7 +119,7 @@ test('searches around a value, shows its rows, and runs a what-if scenario', asy
   await page.getByRole('menuitem').first().click();
   await expect(page.getByTestId('expansion')).toHaveCount(1);
   await expect.poll(async () => Number(await canvas.getAttribute('data-nodes')), { timeout: 15_000 }).toBeGreaterThan(nodes);
-  await expect(page.locator('.explore-legend')).toContainText('(pulled in)');
+  await expect(page.locator('.explore-legend')).toContainText('pulled in');
   await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 20_000 });
   await shot(page, 'explore-expand');
 
