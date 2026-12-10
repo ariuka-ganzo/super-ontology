@@ -73,10 +73,10 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
       if (!v) continue;
       const near = !fc.near || fc.near.has(n.id);
       const chosen = n.id === st.selected || n.id === hovered.current;
-      const c = near ? n.color : mix(n.color, st.background, 0.75 * k);
+      const c = near ? n.color : mix(n.color, st.background, 0.92 * k);
       const m = v.sphere.material as THREE.MeshLambertMaterial;
       m.color.set(new THREE.Color(...rgb(c)));
-      m.opacity = near ? 1 : 1 - 0.85 * k;
+      m.opacity = near ? 1 : 1 - 0.95 * k;
       m.depthWrite = near || k < 0.5;
       v.label.material.opacity = near ? 1 : 1 - k;
       v.label.visible = near || k < 0.98;
@@ -92,9 +92,9 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
           ? l.id === st.selectedEdge
             ? mix(solid, st.accent, k)
             : mix(solid, withAlpha(l.color, 1), k)
-          : mix(solid, st.background, 0.9 * k);
+          : mix(solid, st.background, 0.97 * k);
       l.mat.color.set(new THREE.Color(...rgb(c)));
-      l.mat.opacity = near ? 0.95 : 0.95 - 0.88 * k;
+      l.mat.opacity = near ? 0.95 : 0.95 - 0.93 * k;
       l.mat.depthWrite = near || k < 0.5;
     }
   };

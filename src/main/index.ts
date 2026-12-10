@@ -1,4 +1,4 @@
-import { app, BrowserWindow, session } from 'electron';
+import { app, BrowserWindow, dialog, session } from 'electron';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Engine } from './engine/engine';
@@ -37,6 +37,20 @@ function createWindow(): BrowserWindow {
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.on('will-attach-webview', (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  // The window cancels closing while the project has unsaved changes. Electron shows no prompt for that, so
+  // the window would simply refuse to close: ask here instead.
+  win.webContents.on('will-prevent-unload', (e) => {
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'warning',
+      buttons: ['Close without saving', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      title: 'Unsaved changes',
+      message: 'Close without saving?',
+      detail: 'This project has changes that are not saved. To keep them, choose Cancel, then Save (Ctrl+S).'
+    });
+    if (choice === 0) e.preventDefault();
+  });
   win.on('closed', () => {
     if (mainWindow === win) mainWindow = null;
   });

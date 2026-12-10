@@ -134,7 +134,7 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
           const res: Record<string, unknown> = { ...d, labelColor: st.text, halo: st.background, ringColor: st.background, ringSize: 0.16 };
           if (dm.near && dm.t > 0) {
             if (dm.near.has(node)) Object.assign(res, { forceLabel: true, zIndex: 2 });
-            else Object.assign(res, { color: mix(d.color, st.background, 0.86 * ease(dm.t)), zIndex: 0, label: dm.t > 0.5 ? '' : d.label });
+            else Object.assign(res, { color: mix(d.color, st.background, 0.94 * ease(dm.t)), zIndex: 0, label: dm.t > 0.5 ? '' : d.label });
           }
           if (node === st.selected) Object.assign(res, { highlighted: true, forceLabel: true, ring: st.text, ringColor: st.text, ringSize: 0.2, zIndex: 3 });
           return res as unknown as Attrs;
@@ -154,7 +154,7 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
               color: chosen ? mix(solid, st.accent, k) : mix(solid, withAlpha(d.color, 1), 0.6 * k)
             };
           }
-          return { ...d, zIndex: 0, color: mix(solid, st.background, 0.9 * k) };
+          return { ...d, zIndex: 0, color: mix(solid, st.background, 0.97 * k) };
         }
       });
     } catch (e) {
