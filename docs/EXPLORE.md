@@ -127,6 +127,7 @@ The graph above is a map of **values**: "North", "Furniture". It answers "what g
 
 ### Diving
 
+- The graph is **3D** by default (three.js through 3d-force-graph): drag to turn it, scroll to zoom, right-drag to pan. Pointing at a record lights up it, its links and the records at their other ends, and fades everything else; the lit links carry moving particles. **2D** draws the same records flat with sigma. The choice is remembered on this computer, and three.js loads only the first time the 3D graph is shown.
 - Explore starts at the type with the most links, with the records that link to the most others, each opened a little, so the first picture is connected.
 - **Click a record** to bring in what it links to, 12 per link at first, with **Show more** for up to 60 at a time. Everything not linked to it fades. New records arrive in a ring around the one clicked, and only they move while the layout settles, so the picture grows instead of reshuffling. **Double-click** dives two levels.
 - The **path** of records clicked shows above the graph; click any step to go back to it. **Focus** keeps only the selected record and its links; **Clear** starts again; **Find a record** searches every type by name.

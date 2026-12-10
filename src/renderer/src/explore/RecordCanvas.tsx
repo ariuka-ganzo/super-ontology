@@ -315,6 +315,7 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
         ref={container}
         className="graph-canvas"
         data-testid="record-canvas"
+        data-dims="2d"
         data-nodes={counts.nodes}
         data-edges={counts.edges}
         data-settled={counts.settled ? 'true' : 'false'}

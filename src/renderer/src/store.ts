@@ -76,6 +76,8 @@ interface State {
   refreshing: Record<string, boolean>;
   /** Explore shows records and their links, or patterns among values. Not saved. */
   exploreMode: 'records' | 'patterns';
+  /** Whether the records graph is drawn flat or in 3D. Remembered on this computer. */
+  recordsDims: '2d' | '3d';
 
   /**
    * Applies a change to the project. Changes are undoable unless `history` is false, and mark the
@@ -100,6 +102,7 @@ interface State {
   setLive(tableId: string, state: LiveState | null): void;
   setRefreshing(tableId: string, on: boolean): void;
   setExploreMode(mode: 'records' | 'patterns'): void;
+  setRecordsDims(dims: '2d' | '3d'): void;
 }
 
 export const useStore = create<State>((set, get) => ({
@@ -122,6 +125,7 @@ export const useStore = create<State>((set, get) => ({
   crossFilters: {},
   busy: null,
   exploreMode: 'records',
+  recordsDims: localStorage.getItem('ontology.recordsDims') === '2d' ? '2d' : '3d',
   live: {},
   refreshing: {},
 
@@ -236,6 +240,10 @@ export const useStore = create<State>((set, get) => ({
     if (on) next[tableId] = true;
     else delete next[tableId];
     set({ refreshing: next });
+  },
+  setRecordsDims(dims) {
+    localStorage.setItem('ontology.recordsDims', dims);
+    set({ recordsDims: dims });
   },
   setExploreMode(mode) {
     set({ exploreMode: mode });

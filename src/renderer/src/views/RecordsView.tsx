@@ -1,7 +1,7 @@
 // Explore's records view: click a record to bring in everything linked to it, keep diving, and read
 // what each step means in the panel (how many, compared with others, by category, over time).
 // The logic lives in src/shared/ontology/ontology.ts. See docs/EXPLORE.md.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { withAlpha } from '@shared/color';
 import { formatDate, formatNumber, formatValue } from '@shared/format';
 import {
@@ -29,7 +29,10 @@ import { FilterDialog } from '../components/FilterDialog';
 import { MenuItem, MenuTitle, Popover } from '../components/Popover';
 import { makeRunner } from '../explore/data';
 import { Sparkline } from '../explore/GraphCanvas';
-import { RecordCanvas, type REdgeView, type RNodeView, type RecordTip } from '../explore/RecordCanvas';
+import { RecordCanvas, type RecordCanvasProps, type REdgeView, type RNodeView, type RecordTip } from '../explore/RecordCanvas';
+
+// three.js is large, so the 3D graph loads the first time it is shown.
+const RecordCanvas3D = lazy(() => import('../explore/RecordCanvas3D').then((m) => ({ default: m.RecordCanvas3D })));
 import { useStore } from '../store';
 
 const PALETTE = {
@@ -101,6 +104,8 @@ export function RecordsView(): React.JSX.Element {
   const model = useStore((s) => s.project.model);
   const stored = useStore((s) => s.project.ontology);
   const theme = useStore((s) => s.theme);
+  const dims = useStore((s) => s.recordsDims);
+  const setDims = useStore((s) => s.setRecordsDims);
   const dataVersion = useStore((s) => s.dataVersion);
   const update = useStore((s) => s.update);
   const toast = useStore((s) => s.toast);
@@ -412,6 +417,23 @@ export function RecordsView(): React.JSX.Element {
 
   if (!o.types.length) return <div className="empty">Import some data first. Records and their links show up here.</div>;
 
+  const canvasProps: RecordCanvasProps = {
+    nodes: nodeViews,
+    edges: edgeViews,
+    background: bg,
+    text: fg,
+    accent: accent,
+    selected: selected,
+    selectedEdge: selectedEdge,
+    flyTo: flyTo,
+    tip: tip,
+    onSelect: (id) => select(id),
+    onSelectEdge: (id) => {
+      setSelected(null);
+      setSelectedEdge(id);
+    },
+    onDive: (id) => void dive(id)
+  };
   return (
     <div className="view explore records">
       <div className="view-header records-header">
@@ -436,6 +458,13 @@ export function RecordsView(): React.JSX.Element {
           ))}
         </div>
         <span className="grow" />
+        <div className="segmented" role="tablist" aria-label="Graph style" data-testid="dims">
+          {(['2d', '3d'] as const).map((d) => (
+            <button key={d} role="tab" aria-selected={dims === d} className={dims === d ? 'active' : ''} onClick={() => setDims(d)}>
+              {d.toUpperCase()}
+            </button>
+          ))}
+        </div>
         <button onClick={(ev) => setLinksAnchor(ev.currentTarget)} data-testid="links-button">
           Links ({onLinks.size})
         </button>
@@ -480,23 +509,13 @@ export function RecordsView(): React.JSX.Element {
       )}
       <div className="explore-body">
         <div className="explore-main">
-          <RecordCanvas
-            nodes={nodeViews}
-            edges={edgeViews}
-            background={bg}
-            text={fg}
-            accent={accent}
-            selected={selected}
-            selectedEdge={selectedEdge}
-            flyTo={flyTo}
-            tip={tip}
-            onSelect={(id) => select(id)}
-            onSelectEdge={(id) => {
-              setSelected(null);
-              setSelectedEdge(id);
-            }}
-            onDive={(id) => void dive(id)}
-          />
+          {dims === '3d' ? (
+            <Suspense fallback={<div className="graph-wrap" />}>
+              <RecordCanvas3D {...canvasProps} />
+            </Suspense>
+          ) : (
+            <RecordCanvas {...canvasProps} />
+          )}
           {trail.length > 0 && (
             <nav className="records-trail" aria-label="Path" data-testid="records-trail">
               {trail.map((id, i) => {

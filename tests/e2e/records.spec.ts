@@ -128,4 +128,14 @@ test('links can be chosen, and filters narrow every dive', async () => {
   await expect(page.getByTestId('graph-canvas')).toHaveAttribute('data-settled', 'true', { timeout: 20_000 });
   await page.getByRole('tab', { name: 'Records' }).click();
   await expect(page.getByTestId('record-canvas')).toBeVisible();
+
+  // The graph is 3D by default and can be drawn flat; the records shown stay.
+  const canvas = page.getByTestId('record-canvas');
+  await expect(canvas).toHaveAttribute('data-dims', '3d');
+  const shown = Number(await canvas.getAttribute('data-nodes'));
+  await page.getByTestId('dims').getByRole('tab', { name: '2D' }).click();
+  await expect(canvas).toHaveAttribute('data-dims', '2d');
+  await expect.poll(async () => Number(await canvas.getAttribute('data-nodes'))).toBe(shown);
+  await page.getByTestId('dims').getByRole('tab', { name: '3D' }).click();
+  await expect(canvas).toHaveAttribute('data-dims', '3d');
 });
