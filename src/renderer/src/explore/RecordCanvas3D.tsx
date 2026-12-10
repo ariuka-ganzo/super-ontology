@@ -6,7 +6,7 @@ import ForceGraph3D, { type ForceGraph3DInstance } from '3d-force-graph';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import SpriteText from 'three-spritetext';
-import { flatten, mix, parseColor } from '@shared/color';
+import { flatten, mix, parseColor, withAlpha } from '@shared/color';
 import { ease, FONT } from './GraphCanvas';
 import type { RecordCanvasProps } from './RecordCanvas';
 
@@ -27,6 +27,8 @@ interface L {
   target: string | N;
   color: string;
   size: number;
+  /** Each link has its own material, so fading one never touches another. */
+  mat: THREE.MeshLambertMaterial;
 }
 
 const FADE_MS = 170;
@@ -51,6 +53,7 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
     frame: 0
   });
   const fitted = useRef(false);
+  const emphasised = useRef('');
   const lastClick = useRef({ id: '', at: 0 });
   const [failed, setFailed] = useState<string | null>(null);
   const [counts, setCounts] = useState({ nodes: 0, edges: 0, settled: false });
@@ -70,21 +73,41 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
       if (!v) continue;
       const near = !fc.near || fc.near.has(n.id);
       const chosen = n.id === st.selected || n.id === hovered.current;
-      const c = near ? n.color : mix(n.color, st.background, 0.82 * k);
-      (v.sphere.material as THREE.MeshLambertMaterial).color.set(new THREE.Color(...rgb(c)));
-      (v.sphere.material as THREE.MeshLambertMaterial).opacity = near ? 1 : 1 - 0.7 * k;
-      v.label.material.opacity = near ? 1 : 1 - 0.9 * k;
+      const c = near ? n.color : mix(n.color, st.background, 0.75 * k);
+      const m = v.sphere.material as THREE.MeshLambertMaterial;
+      m.color.set(new THREE.Color(...rgb(c)));
+      m.opacity = near ? 1 : 1 - 0.85 * k;
+      m.depthWrite = near || k < 0.5;
+      v.label.material.opacity = near ? 1 : 1 - k;
+      v.label.visible = near || k < 0.98;
       v.halo.visible = chosen;
       (v.halo.material as THREE.MeshBasicMaterial).color.set(new THREE.Color(...rgb(n.id === st.selected ? st.accent : n.color)));
     }
-    f.linkColor((l: L) => {
+    for (const l of links.current.values()) {
       const solid = flatten(l.color, st.background);
-      if (!fc.near) return solid;
-      if (fc.nearLinks?.has(l.id)) return l.id === st.selectedEdge ? mix(solid, st.accent, k) : mix(solid, l.color.startsWith('rgba') ? solid : l.color, 0.5);
-      return mix(solid, st.background, 0.88 * k);
-    });
-    f.linkWidth((l: L) => (fc.nearLinks?.has(l.id) ? 0.45 * l.size * (1 + 0.6 * k) : 0.45 * l.size * (1 - 0.5 * k)));
-    f.linkDirectionalParticles((l: L) => (fc.nearLinks?.has(l.id) && fc.t > 0.5 ? 2 : 0));
+      const near = !fc.near || fc.nearLinks?.has(l.id);
+      const c = !fc.near
+        ? solid
+        : near
+          ? l.id === st.selectedEdge
+            ? mix(solid, st.accent, k)
+            : mix(solid, withAlpha(l.color, 1), k)
+          : mix(solid, st.background, 0.9 * k);
+      l.mat.color.set(new THREE.Color(...rgb(c)));
+      l.mat.opacity = near ? 0.95 : 0.95 - 0.88 * k;
+      l.mat.depthWrite = near || k < 0.5;
+    }
+  };
+
+  /** Thicker links with moving particles into the focus; set once per focus change, as it rebuilds them. */
+  const emphasise = useRef((): void => undefined);
+  emphasise.current = () => {
+    const f = fg.current;
+    if (!f) return;
+    const fc = focus.current;
+    const on = fc.target === 1 ? fc.nearLinks : null;
+    f.linkWidth((l: L) => 0.45 * l.size * (on?.has(l.id) ? 1.7 : on ? 0.6 : 1));
+    f.linkDirectionalParticles((l: L) => (on?.has(l.id) ? 2 : 0));
   };
 
   /** Works out the focus (hover, else the selected link, else the selected record) and fades to it. */
@@ -113,6 +136,11 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
       fc.target = 1;
     } else if (st.selected && byId.current.has(st.selected)) around(st.selected);
     else fc.target = 0;
+    const key = fc.target ? [...(fc.nearLinks ?? [])].sort().join(',') : '';
+    if (key !== emphasised.current) {
+      emphasised.current = key;
+      emphasise.current();
+    }
     if (fc.frame) return;
     let last = performance.now();
     const tick = (now: number): void => {
@@ -176,6 +204,7 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
       })
       .linkSource('source')
       .linkTarget('target')
+      .linkMaterial((l: L) => l.mat)
       .linkCurvature(0.12)
       .linkOpacity(0.9)
       .linkDirectionalParticleWidth(1.8)
@@ -267,12 +296,21 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
         old.color = e.color;
         old.size = e.size;
         nextLinks.set(e.id, old);
-      } else nextLinks.set(e.id, { id: e.id, source: e.a, target: e.b, color: e.color, size: e.size });
+      } else {
+        const mat = new THREE.MeshLambertMaterial({
+          color: new THREE.Color(...rgb(flatten(e.color, state.current.background))),
+          transparent: true,
+          opacity: 0.95
+        });
+        nextLinks.set(e.id, { id: e.id, source: e.a, target: e.b, color: e.color, size: e.size, mat });
+      }
     }
     const changed =
       fresh.length > 0 || next.size !== prev.size || nextLinks.size !== links.current.size || [...nextLinks.keys()].some((k) => !links.current.has(k));
+    for (const [id, l] of links.current) if (!nextLinks.has(id)) l.mat.dispose();
     byId.current = next;
     links.current = nextLinks;
+    if (changed) emphasised.current = '';
     if (hovered.current && !next.has(hovered.current)) {
       hovered.current = null;
       setTip(null);
@@ -365,7 +403,14 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
           </svg>
         </button>
         <span className="graph-tools-sep" />
-        <button onClick={() => fg.current?.zoomToFit(500, 40)} aria-label="Fit" title="Fit the whole graph">
+        <button
+          onClick={() => {
+            const near = focus.current.target ? focus.current.near : null;
+            fg.current?.zoomToFit(500, 40, near ? (n: N) => near.has(n.id) : undefined);
+          }}
+          aria-label="Fit"
+          title="Fit what is lit, or the whole graph"
+        >
           <svg
             viewBox="0 0 16 16"
             width="14"
