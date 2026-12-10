@@ -113,3 +113,44 @@ All three run through the same compiler and cache as the rest of Explore. On a m
 ### Not in v0.4
 
 Probabilistic forecasting, changes to a value's links rather than its rows (for example "move 10% of East's Furniture to West"), and AI-written prose. The briefing's structure would be the input to the last one, so it stays verifiable.
+
+## Records view (v0.6)
+
+The graph above is a map of **values**: "North", "Furniture". It answers "what goes with what", but it cannot follow one candidate to the jobs they applied for. The records view is the Foundry Object Explorer idea from the table at the top, built from the model with no setup: **each table is a type of record, each row a record, and each relationship a link you can follow.** Explore opens on it; **Patterns** switches to the value graph.
+
+### Types and links
+
+- **Types.** Every table is a type of record. Its **key** is the column other tables point at, or one named like `candidate_id` or `id`; its **name** is a text column with "name" or "title" in it. Both can be changed per type ("How records read" in the panel), and a record whose key is not unique (an order with several lines) shows all its rows.
+- **Links.** Each relationship in the model is a link between records. A table that only joins two others (on the many side of two relationships, pointed at by none, and with no name of its own, such as Applications between Candidates and Job orders) also gives a **direct link through it**: candidate to job order, with the application's own columns (status, date) as the link's details. Its relationships to the two tables are then off by default, so a dive goes straight from candidate to job order; turning them on shows the applications as records.
+- **Shared values.** A text column can link records that share a value ("Candidates with the same city"): the value becomes a node of its own. These are off until chosen, since most columns would add noise.
+- **Links** in the header lists every link with a tick, grouped by kind. Choices are saved in the project (`Project.ontology`, project format 6).
+
+### Diving
+
+- Explore starts at the type with the most links, with the records that link to the most others, each opened a little, so the first picture is connected.
+- **Click a record** to bring in what it links to, 12 per link at first, with **Show more** for up to 60 at a time. Everything not linked to it fades. New records arrive in a ring around the one clicked, and only they move while the layout settles, so the picture grows instead of reshuffling. **Double-click** dives two levels.
+- The **path** of records clicked shows above the graph; click any step to go back to it. **Focus** keeps only the selected record and its links; **Clear** starts again; **Find a record** searches every type by name.
+- **Click a link** to see its details: for a link through a joining table, the joining row (an application's status and date).
+- Links are coloured by how they turned out when their details have an outcome: green for hired, won, accepted and the like, red for rejected, lost or cancelled, grey otherwise.
+
+### An answer at every step
+
+Business questions are about counts, comparisons and outcomes, so every step answers them, from queries on the engine:
+
+- **A type** (no record selected): how many records, **leaders** for each link ("Most candidates": the job orders with the most, and the average per job order), breakdowns of its own categories, and new records per month.
+- **A record**: all its columns, then for each link: how many, **where it ranks** among all records of its type and how that compares with the average ("#1 of 220 job orders · 4.0× the average (10.4)"), breakdowns of the linked rows by their categories (status first, then type, source, department, place), a **rate** when a category has a successful outcome ("5% hired"), sums of the linked amounts against the average, and the linked rows per month.
+- Rankings and averages are worked out only where a record can have many at the other end (a job order's candidates, not a job order's one client).
+
+### Filters
+
+Each type has its own filters, set in its panel with the usual filter dialog and saved in the project. They apply wherever its records appear: filtering Applications to status Hired makes every dive from a candidate show only the jobs they were hired for, and every count and ranking count only hires.
+
+### How it works
+
+`src/shared/ontology/ontology.ts` reads the model into types and links (`Ontology`) and runs every dive as ordinary view queries through the same `Runner` as the rest of Explore, so cleaning steps and data source filters apply and results are cached. A hop from a record first collects the values of its joining column (for a key, that is the key itself), then queries the other table filtered to them; a link through a joining table is two such hops, with the joining rows kept as the link's details. Only the records shown are ever loaded.
+
+The **recruiting sample** (File, Open recruiting sample) has 1,200 candidates, 220 job orders from 36 clients and about 2,300 applications, generated from a fixed seed by `scripts/generate-recruiting.mjs`.
+
+### Not in v0.6
+
+Links between records without a relationship in the model (for example fuzzy matches on names), paths between two chosen records, and saving a dive to come back to. Filters on one type do not yet hide the records of another type that link only to filtered-out records.

@@ -1,0 +1,1182 @@
+// Explore's records view: click a record to bring in everything linked to it, keep diving, and read
+// what each step means in the panel (how many, compared with others, by category, over time).
+// The logic lives in src/shared/ontology/ontology.ts. See docs/EXPLORE.md.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { withAlpha } from '@shared/color';
+import { formatDate, formatNumber, formatValue } from '@shared/format';
+import {
+  DIVE_LIMIT,
+  listRecords,
+  MORE_LIMIT,
+  neighbors,
+  nodeId,
+  Ontology,
+  recordDetails,
+  recordInsights,
+  typeInsights,
+  typeOf,
+  type Breakdown,
+  type LinkInsight,
+  type LinkType,
+  type NodeRef,
+  type RecordDetails,
+  type RecordItem,
+  type Trend,
+  type TypeInsight
+} from '@shared/ontology/ontology';
+import type { FieldRef, FilterDef, OntologySettings, Scalar } from '@shared/types';
+import { FilterDialog } from '../components/FilterDialog';
+import { MenuItem, MenuTitle, Popover } from '../components/Popover';
+import { makeRunner } from '../explore/data';
+import { Sparkline } from '../explore/GraphCanvas';
+import { RecordCanvas, type REdgeView, type RNodeView, type RecordTip } from '../explore/RecordCanvas';
+import { useStore } from '../store';
+
+const PALETTE = {
+  light: ['#2f6fdf', '#e8833a', '#2b9a74', '#d64f6b', '#8a63d2', '#c9a227', '#1d9bb0', '#b5568f'],
+  dark: ['#5b93f5', '#f39a55', '#4fc39f', '#ee7088', '#a98bf0', '#e0bb44', '#46c0d4', '#da7ab3']
+};
+const GOOD = /^(hired|placed|won|closed won|accepted|offer accepted|completed|filled|converted|success|successful|delivered|paid|offer)$/i;
+const BAD = /reject|lost|declin|cancel|withdr|fail|churn|refund/i;
+/** Records reached on the second level of a double-click dive, per record. */
+const DIVE2_LIMIT = 5;
+/** Records per link opened around each starting record. */
+const SEED_LIMIT = 4;
+
+interface GNode {
+  id: string;
+  ref: NodeRef;
+  label: string;
+}
+
+interface GEdge {
+  id: string;
+  a: string;
+  b: string;
+  link: string;
+  props?: Record<string, Scalar>;
+  rows?: number;
+}
+
+interface RGraph {
+  nodes: Map<string, GNode>;
+  edges: Map<string, GEdge>;
+  /** Per node and link: how many are shown and how many there are. */
+  shown: Map<string, Map<string, { shown: number; total: number }>>;
+}
+
+const emptyGraph = (): RGraph => ({ nodes: new Map(), edges: new Map(), shown: new Map() });
+const edgeKey = (link: string, a: string, b: string): string => `${link}|${a < b ? `${a}|${b}` : `${b}|${a}`}`;
+const text = (v: Scalar): string => (v === null || v === undefined || v === '' ? '—' : String(v));
+const count = (n: number): string => formatNumber(n, { style: 'number', decimals: n % 1 ? 1 : 0 });
+const pct = (v: number): string => `${Math.round(v * 100)}%`;
+
+/** Whether a node still has links to bring in on a first dive (it may only have been opened a little). */
+const needsDive = (g: RGraph, id: string): boolean => {
+  const s = g.shown.get(id);
+  return !s || [...s.values()].some((x) => x.shown < Math.min(x.total, DIVE_LIMIT));
+};
+
+/** A short description of a filter: "status: Hired, Offer", "salary 40,000 – 80,000". */
+function describeFilter(f: FilterDef): string {
+  const name = f.field.kind === 'column' ? f.field.column : 'calculation';
+  switch (f.kind) {
+    case 'values': {
+      const shown = f.values
+        .slice(0, 3)
+        .map((v) => text(v))
+        .join(', ');
+      return `${name}${f.exclude ? ' is not' : ':'} ${shown}${f.values.length > 3 ? ` +${f.values.length - 3}` : ''}`;
+    }
+    case 'range':
+      return `${name} ${f.min ?? '…'} – ${f.max ?? '…'}`;
+    case 'measure':
+      return `${(f.agg ?? '').toLowerCase()} ${name} ${f.op} ${f.value}`;
+    case 'topN':
+      return `${f.direction} ${f.n} ${name}`;
+  }
+}
+
+export function RecordsView(): React.JSX.Element {
+  const model = useStore((s) => s.project.model);
+  const stored = useStore((s) => s.project.ontology);
+  const theme = useStore((s) => s.theme);
+  const dataVersion = useStore((s) => s.dataVersion);
+  const update = useStore((s) => s.update);
+  const toast = useStore((s) => s.toast);
+  const settings = useMemo<OntologySettings>(() => stored ?? {}, [stored]);
+  const o = useMemo(() => new Ontology(model, settings), [model, settings]);
+  const run = useMemo(() => makeRunner(model, dataVersion), [model, dataVersion]);
+  const palette = PALETTE[theme];
+
+  const [g, setG] = useState<RGraph>(emptyGraph);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
+  const [trail, setTrail] = useState<string[]>([]);
+  const [focusType, setFocusType] = useState<string | null>(null);
+  const [flyTo, setFlyTo] = useState<{ id: string; seq: number } | null>(null);
+  const [busy, setBusy] = useState(0);
+  const [search, setSearch] = useState('');
+  const [linksAnchor, setLinksAnchor] = useState<HTMLElement | null>(null);
+  const graphRef = useRef(g);
+  graphRef.current = g;
+  const live = useRef(0);
+
+  // The hub: the type with the most links, a natural place to start.
+  const hub = useMemo(() => {
+    const ranked = [...o.types].sort(
+      (a, b) => o.linksOf(b.id).filter((l) => l.kind !== 'value').length - o.linksOf(a.id).filter((l) => l.kind !== 'value').length
+    );
+    return ranked[0]?.id ?? null;
+  }, [o]);
+  const typeId = focusType && o.type(focusType) ? focusType : hub;
+
+  // Start over when the data, the model or the filters change: records shown may no longer match.
+  const resetKey = JSON.stringify([
+    dataVersion,
+    model.tables.map((t) => [t.id, t.columns.length]),
+    model.relationships,
+    settings.filters ?? {},
+    settings.types ?? {}
+  ]);
+  useEffect(() => {
+    live.current++;
+    setG(emptyGraph());
+    setSelected(null);
+    setSelectedEdge(null);
+    setTrail([]);
+  }, [resetKey]);
+
+  const color = useCallback(
+    (ref: NodeRef): string => (ref.kind === 'value' ? (theme === 'dark' ? '#8b95a7' : '#97a1b3') : palette[(o.type(ref.type)?.index ?? 0) % palette.length]),
+    [o, palette, theme]
+  );
+
+  /** Adds what a node links to, along some links, to the graph. */
+  const expand = useCallback(
+    async (id: string, links?: LinkType[], limit = DIVE_LIMIT): Promise<string[]> => {
+      const node = graphRef.current.nodes.get(id);
+      if (!node) return [];
+      const gen = live.current;
+      const ref = node.ref;
+      const ls = links ?? (ref.kind === 'record' ? o.linksOf(ref.type) : o.links.filter((l) => l.id === `val:${ref.type}.${ref.column}`));
+      setBusy((b) => b + 1);
+      try {
+        const results = await Promise.all(ls.map(async (l) => ({ l, r: await neighbors(o, run, ref, l, limit) })));
+        if (gen !== live.current) return [];
+        const added: string[] = [];
+        setG((prev) => {
+          const next: RGraph = { nodes: new Map(prev.nodes), edges: new Map(prev.edges), shown: new Map(prev.shown) };
+          const mine = new Map(next.shown.get(id) ?? []);
+          for (const { l, r } of results) {
+            for (const n of r.items) {
+              const nid = nodeId(n.ref);
+              if (!next.nodes.has(nid)) {
+                next.nodes.set(nid, { id: nid, ref: n.ref, label: n.ref.kind === 'value' ? `${n.ref.column}: ${n.label}` : n.label });
+                added.push(nid);
+              }
+              const eid = edgeKey(l.id, id, nid);
+              next.edges.set(eid, { id: eid, a: id, b: nid, link: l.id, ...(n.props ? { props: n.props } : {}), ...(n.rows ? { rows: n.rows } : {}) });
+            }
+            const before = mine.get(l.id)?.shown ?? 0;
+            mine.set(l.id, { shown: Math.max(before, r.items.length), total: r.total });
+          }
+          next.shown.set(id, mine);
+          return next;
+        });
+        return added;
+      } catch (e) {
+        toast('error', e instanceof Error ? e.message : String(e));
+        return [];
+      } finally {
+        setBusy((b) => b - 1);
+      }
+    },
+    [o, run, toast]
+  );
+
+  /** Puts records in the graph (if they are not there yet) without linking them. */
+  const place = useCallback((refs: { ref: NodeRef; label: string }[]) => {
+    setG((prev) => {
+      const next: RGraph = { ...prev, nodes: new Map(prev.nodes) };
+      for (const { ref, label } of refs) {
+        const id = nodeId(ref);
+        if (!next.nodes.has(id)) next.nodes.set(id, { id, ref, label });
+      }
+      return next;
+    });
+  }, []);
+
+  const select = useCallback(
+    (id: string | null, opts: { trail?: boolean } = {}) => {
+      setSelectedEdge(null);
+      setSelected(id);
+      if (!id) return;
+      setFlyTo((f) => ({ id, seq: (f?.seq ?? 0) + 1 }));
+      if (opts.trail !== false)
+        setTrail((t) => {
+          const i = t.indexOf(id);
+          return i >= 0 ? t.slice(0, i + 1) : [...t, id].slice(-12);
+        });
+      if (needsDive(graphRef.current, id)) void expand(id);
+    },
+    [expand]
+  );
+
+  /** Adds a record (from a list or a search) and dives into it. */
+  const open = useCallback(
+    (ref: NodeRef, label: string) => {
+      const id = nodeId(ref);
+      if (!graphRef.current.nodes.has(id)) {
+        graphRef.current = { ...graphRef.current, nodes: new Map(graphRef.current.nodes).set(id, { id, ref, label }) };
+        place([{ ref, label }]);
+      }
+      select(id);
+    },
+    [place, select]
+  );
+
+  /** Double-click: two levels at once. */
+  const dive = useCallback(
+    async (id: string) => {
+      select(id);
+      const first = !needsDive(graphRef.current, id)
+        ? [...graphRef.current.edges.values()].filter((e) => e.a === id || e.b === id).map((e) => (e.a === id ? e.b : e.a))
+        : await expand(id);
+      for (const n of first.slice(0, 12)) if (!graphRef.current.shown.has(n)) await expand(n, undefined, DIVE2_LIMIT);
+    },
+    [expand, select]
+  );
+
+  // A first picture: the records of the hub type that link to the most others.
+  // Once per start: `live` goes up whenever the graph is cleared or reset, which stops a seeding in progress.
+  const seeded = useRef(-1);
+  useEffect(() => {
+    if (!hub || g.nodes.size || seeded.current === live.current) return;
+    const gen = live.current;
+    seeded.current = gen;
+    void (async () => {
+      const t = await typeInsights(o, run, hub);
+      if (gen !== live.current) return;
+      const lead = t.leaders[0];
+      const items = lead ? lead.items : (await listRecords(o, run, hub, 8)).items;
+      if (gen !== live.current) return;
+      const refs = items.map((x) => ({ ref: { kind: 'record', type: hub, key: x.key } as NodeRef, label: x.label }));
+      place(refs);
+      graphRef.current = {
+        ...graphRef.current,
+        nodes: new Map([...graphRef.current.nodes, ...refs.map((r) => [nodeId(r.ref), { id: nodeId(r.ref), ref: r.ref, label: r.label }] as const)])
+      };
+      // Open each a little, so the first picture is a network rather than loose dots.
+      for (const r of refs) if (gen === live.current) await expand(nodeId(r.ref), undefined, SEED_LIMIT);
+    })().catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hub, resetKey, g.nodes.size === 0]);
+
+  // Links that are off are not drawn.
+  const onLinks = useMemo(() => new Set(o.links.filter((l) => l.on).map((l) => l.id)), [o]);
+  const edges = useMemo(() => [...g.edges.values()].filter((e) => onLinks.has(e.link) && g.nodes.has(e.a) && g.nodes.has(e.b)), [g, onLinks]);
+  const degree = useMemo(() => {
+    const d = new Map<string, number>();
+    for (const e of edges) {
+      d.set(e.a, (d.get(e.a) ?? 0) + 1);
+      d.set(e.b, (d.get(e.b) ?? 0) + 1);
+    }
+    return d;
+  }, [edges]);
+
+  const up = theme === 'dark' ? '#4fc39f' : '#1f8a66';
+  const down = theme === 'dark' ? '#ee7088' : '#c8415e';
+  const neutral = theme === 'dark' ? 'rgba(170,182,204,0.42)' : 'rgba(110,122,145,0.4)';
+  const bg = theme === 'dark' ? '#1a1f2a' : '#fdfdff';
+  const fg = theme === 'dark' ? '#e6e9ef' : '#1c2330';
+  const accent = theme === 'dark' ? '#6ea2ff' : '#2f6fdf';
+
+  /** A link's colour says how it turned out, when its details have an outcome ("Hired", "Rejected"). */
+  const outcome = useCallback((e: GEdge): 'good' | 'bad' | null => {
+    for (const v of Object.values(e.props ?? {})) {
+      if (typeof v !== 'string') continue;
+      if (GOOD.test(v)) return 'good';
+      if (BAD.test(v)) return 'bad';
+    }
+    return null;
+  }, []);
+
+  const nodeViews = useMemo<RNodeView[]>(
+    () =>
+      [...g.nodes.values()].map((n) => ({
+        id: n.id,
+        label: n.label,
+        color: color(n.ref),
+        size: n.ref.kind === 'value' ? 5 : Math.min(20, 6 + 2.2 * Math.sqrt(degree.get(n.id) ?? 0))
+      })),
+    [g.nodes, color, degree]
+  );
+  const edgeViews = useMemo<REdgeView[]>(
+    () =>
+      edges.map((e) => {
+        const oc = outcome(e);
+        return {
+          id: e.id,
+          a: e.a,
+          b: e.b,
+          color: oc === 'good' ? withAlpha(up, 0.75) : oc === 'bad' ? withAlpha(down, 0.55) : neutral,
+          size: oc === 'good' ? 2.2 : 1.3
+        };
+      }),
+    [edges, outcome, up, down, neutral]
+  );
+
+  const tip = useCallback(
+    (id: string): RecordTip | null => {
+      const n = g.nodes.get(id);
+      if (!n) return null;
+      const t = o.type(n.ref.type);
+      const lines: string[] = [];
+      const shown = g.shown.get(id);
+      if (shown) for (const [lid, s] of shown) lines.push(`${o.title(o.links.find((l) => l.id === lid) as LinkType, n.ref.type)}: ${count(s.total)}`);
+      else lines.push(n.ref.kind === 'value' ? 'Click to see the records that share it' : 'Click to see what it links to');
+      return {
+        title: n.label,
+        kind: n.ref.kind === 'value' ? `${t?.name ?? ''} ${n.ref.column}` : (t?.one ?? ''),
+        color: color(n.ref),
+        lines: lines.slice(0, 5)
+      };
+    },
+    [g, o, color]
+  );
+
+  const setSettings = useCallback(
+    (fn: (s: OntologySettings) => void) =>
+      update((p) => {
+        p.ontology ??= {};
+        fn(p.ontology);
+      }),
+    [update]
+  );
+
+  // Search across every type's records by name.
+  const [index, setIndex] = useState<Map<string, RecordItem[]> | null>(null);
+  useEffect(() => setIndex(null), [o, run]);
+  useEffect(() => {
+    if (!search.trim() || index) return;
+    let alive = true;
+    void Promise.all(o.types.map(async (t) => [t.id, (await listRecords(o, run, t.id, 5000)).items] as const)).then((all) => {
+      if (alive) setIndex(new Map(all));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [search, index, o, run]);
+  const matches = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q || !index) return [];
+    const out: { ref: NodeRef; label: string; type: string }[] = [];
+    for (const t of o.types)
+      for (const r of index.get(t.id) ?? []) {
+        if (out.length >= 14) break;
+        if (r.label.toLowerCase().includes(q) || String(r.key).toLowerCase() === q)
+          out.push({ ref: { kind: 'record', type: t.id, key: r.key }, label: r.label, type: t.one });
+      }
+    return out;
+  }, [search, index, o]);
+
+  const selNode = selected ? g.nodes.get(selected) : undefined;
+  const selEdge = selectedEdge ? g.edges.get(selectedEdge) : undefined;
+
+  const removeNode = (id: string): void => {
+    setG((prev) => {
+      const next: RGraph = { nodes: new Map(prev.nodes), edges: new Map(prev.edges), shown: new Map(prev.shown) };
+      next.nodes.delete(id);
+      next.shown.delete(id);
+      for (const [k, e] of next.edges) if (e.a === id || e.b === id) next.edges.delete(k);
+      return next;
+    });
+    setTrail((t) => t.filter((x) => x !== id));
+    select(null);
+  };
+
+  /** Keeps only the selected record and what it links to. */
+  const isolate = (id: string): void => {
+    setG((prev) => {
+      const keep = new Set([id, ...[...prev.edges.values()].filter((e) => e.a === id || e.b === id).map((e) => (e.a === id ? e.b : e.a))]);
+      const next: RGraph = {
+        nodes: new Map([...prev.nodes].filter(([k]) => keep.has(k))),
+        edges: new Map(),
+        shown: new Map([...prev.shown].filter(([k]) => k === id))
+      };
+      for (const [k, e] of prev.edges) if (keep.has(e.a) && keep.has(e.b) && (e.a === id || e.b === id)) next.edges.set(k, e);
+      return next;
+    });
+  };
+
+  if (!o.types.length) return <div className="empty">Import some data first. Records and their links show up here.</div>;
+
+  return (
+    <div className="view explore records">
+      <div className="view-header records-header">
+        <div className="type-chips" role="group" aria-label="Types of records" data-testid="type-chips">
+          {o.types.map((t) => (
+            <button
+              key={t.id}
+              className={`type-chip${t.id === typeId && !selected && !selectedEdge ? ' active' : ''}`}
+              onClick={() => {
+                setFocusType(t.id);
+                select(null);
+              }}
+            >
+              <span className="swatch" style={{ background: palette[t.index % palette.length], borderColor: palette[t.index % palette.length] }} />
+              {t.name}
+              {(settings.filters?.[t.id]?.length ?? 0) > 0 && (
+                <span className="type-chip-filter" title="Filtered">
+                  ●
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        <span className="grow" />
+        <button onClick={(ev) => setLinksAnchor(ev.currentTarget)} data-testid="links-button">
+          Links ({onLinks.size})
+        </button>
+        <button onClick={() => (live.current++, setG(emptyGraph()), select(null), setTrail([]))} title="Clear the graph and start again">
+          Clear
+        </button>
+        <input
+          className="explore-search"
+          aria-label="Find a record"
+          placeholder="Find a record…"
+          value={search}
+          onChange={(ev) => setSearch(ev.target.value)}
+        />
+      </div>
+      {linksAnchor && (
+        <Popover anchor={linksAnchor} onClose={() => setLinksAnchor(null)}>
+          <LinksMenu o={o} setSettings={setSettings} />
+        </Popover>
+      )}
+      {search.trim() && (
+        <div className="explore-matches" data-testid="record-matches">
+          {!index ? (
+            <span className="faint">Searching…</span>
+          ) : matches.length ? (
+            matches.map((m) => (
+              <button
+                key={nodeId(m.ref)}
+                className="small"
+                onClick={() => {
+                  setSearch('');
+                  open(m.ref, m.label);
+                }}
+              >
+                <span className="swatch" style={{ background: color(m.ref), borderColor: color(m.ref) }} />
+                {m.label} <span className="faint">{m.type}</span>
+              </button>
+            ))
+          ) : (
+            <span className="faint">No records match.</span>
+          )}
+        </div>
+      )}
+      <div className="explore-body">
+        <div className="explore-main">
+          <RecordCanvas
+            nodes={nodeViews}
+            edges={edgeViews}
+            background={bg}
+            text={fg}
+            accent={accent}
+            selected={selected}
+            selectedEdge={selectedEdge}
+            flyTo={flyTo}
+            tip={tip}
+            onSelect={(id) => select(id)}
+            onSelectEdge={(id) => {
+              setSelected(null);
+              setSelectedEdge(id);
+            }}
+            onDive={(id) => void dive(id)}
+          />
+          {trail.length > 0 && (
+            <nav className="records-trail" aria-label="Path" data-testid="records-trail">
+              {trail.map((id, i) => {
+                const n = g.nodes.get(id);
+                if (!n) return null;
+                return (
+                  <span key={id} className="crumb">
+                    {i > 0 && <span className="crumb-sep">›</span>}
+                    <button className={id === selected ? 'active' : ''} onClick={() => select(id, { trail: false })}>
+                      <span className="swatch" style={{ background: color(n.ref), borderColor: color(n.ref) }} />
+                      {n.label}
+                    </button>
+                  </span>
+                );
+              })}
+            </nav>
+          )}
+          <div className={`explore-status${busy ? ' busy' : ''}`} data-testid="records-status" data-busy={busy ? 'true' : 'false'}>
+            {busy ? 'Loading…' : g.nodes.size ? `${g.nodes.size} records · ${edges.length} links · click to dive, double-click for two levels` : ''}
+          </div>
+        </div>
+        <aside className="explore-side records-side" data-testid="records-panel">
+          {selEdge ? (
+            <EdgePanel e={selEdge} o={o} g={g} color={color} onPick={(id) => select(id)} />
+          ) : selNode && selNode.ref.kind === 'record' ? (
+            <RecordPanel
+              key={selNode.id}
+              n={selNode as GNode & { ref: Extract<NodeRef, { kind: 'record' }> }}
+              o={o}
+              run={run}
+              g={g}
+              color={color}
+              onPick={(id) => select(id)}
+              onMore={(l) => void expand(selNode.id, [l], MORE_LIMIT)}
+              onAll={() => void expand(selNode.id, undefined, MORE_LIMIT)}
+              onRemove={() => removeNode(selNode.id)}
+              onIsolate={() => isolate(selNode.id)}
+              onBack={() => select(null)}
+            />
+          ) : selNode && selNode.ref.kind === 'value' ? (
+            <ValuePanel
+              n={selNode}
+              o={o}
+              g={g}
+              color={color}
+              onPick={(id) => select(id)}
+              onMore={() => void expand(selNode.id, undefined, MORE_LIMIT)}
+              onBack={() => select(null)}
+            />
+          ) : typeId ? (
+            <TypePanel key={typeId} typeId={typeId} o={o} run={run} palette={palette} settings={settings} setSettings={setSettings} onOpen={open} />
+          ) : null}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function LinksMenu({ o, setSettings }: { o: Ontology; setSettings(fn: (s: OntologySettings) => void): void }): React.JSX.Element {
+  const toggle = (l: LinkType): void =>
+    setSettings((s) => {
+      if (l.kind === 'value') {
+        const key = `${l.a}.${l.aCol}`;
+        const cur = new Set(s.valueLinks ?? []);
+        if (l.on) cur.delete(key);
+        else cur.add(key);
+        s.valueLinks = [...cur];
+      } else s.links = { ...(s.links ?? {}), [l.id]: !l.on };
+    });
+  const groups: [string, LinkType[]][] = [
+    ['Relationships', o.links.filter((l) => l.kind === 'direct')],
+    ['Through a joining table', o.links.filter((l) => l.kind === 'via')],
+    ['Records that share a value', o.links.filter((l) => l.kind === 'value')]
+  ];
+  return (
+    <div className="links-menu" data-testid="links-menu">
+      {groups
+        .filter(([, ls]) => ls.length)
+        .map(([title, ls]) => (
+          <div key={title}>
+            <MenuTitle>{title}</MenuTitle>
+            {ls.map((l) => (
+              <MenuItem key={l.id} checked={l.on} onClick={() => toggle(l)}>
+                {l.name}
+              </MenuItem>
+            ))}
+          </div>
+        ))}
+      {!o.links.some((l) => l.kind !== 'value') && (
+        <div className="faint links-hint">Link your tables in the Model view to follow records from one table to another.</div>
+      )}
+    </div>
+  );
+}
+
+function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): { value: T | null; error: string | null } {
+  const [state, setState] = useState<{ value: T | null; error: string | null }>({ value: null, error: null });
+  useEffect(() => {
+    let alive = true;
+    setState({ value: null, error: null });
+    fn().then(
+      (value) => alive && setState({ value, error: null }),
+      (e: unknown) => alive && setState({ value: null, error: e instanceof Error ? e.message : String(e) })
+    );
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return state;
+}
+
+function Bars({ b, total, accent }: { b: Breakdown; total: number; accent: string }): React.JSX.Element {
+  const max = Math.max(1, ...b.items.map((x) => x.count));
+  return (
+    <div className="rec-bars" data-testid="breakdown">
+      <div className="rec-bars-head">
+        <span className="faint">by {b.column}</span>
+        {b.success && (
+          <b className="rec-rate" data-testid="success-rate">
+            {pct(b.success.rate)} {b.success.value.toLowerCase()}
+          </b>
+        )}
+      </div>
+      {b.items.map((x) => (
+        <div key={x.value} className="rec-bar">
+          <span className="rec-bar-label" title={x.value}>
+            {x.value}
+          </span>
+          <span className="rec-bar-track">
+            <span
+              className="rec-bar-fill"
+              style={{ width: `${(x.count / max) * 100}%`, background: GOOD.test(x.value) ? 'var(--dim)' : BAD.test(x.value) ? 'var(--link-less)' : accent }}
+            />
+          </span>
+          <span className="rec-bar-n">{count(x.count)}</span>
+        </div>
+      ))}
+      {total > b.items.reduce((s, x) => s + x.count, 0) && <div className="faint">and others</div>}
+    </div>
+  );
+}
+
+function TrendLine({ t, label, color }: { t: Trend; label: string; color: string }): React.JSX.Element {
+  const first = formatDate(t.periods[0], 'month');
+  const last = formatDate(t.periods[t.periods.length - 1], 'month');
+  return (
+    <div className="rec-trend">
+      <div className="rec-bars-head">
+        <span className="faint">{label} per month</span>
+        <span className="faint">
+          {first} – {last}
+        </span>
+      </div>
+      <Sparkline series={t.counts} color={color} />
+    </div>
+  );
+}
+
+function TypePanel({
+  typeId,
+  o,
+  run,
+  palette,
+  settings,
+  setSettings,
+  onOpen
+}: {
+  typeId: string;
+  o: Ontology;
+  run: ReturnType<typeof makeRunner>;
+  palette: string[];
+  settings: OntologySettings;
+  setSettings(fn: (s: OntologySettings) => void): void;
+  onOpen(ref: NodeRef, label: string): void;
+}): React.JSX.Element {
+  const t = o.type(typeId);
+  const { value: ins, error } = useAsync<TypeInsight>(() => typeInsights(o, run, typeId), [o, run, typeId]);
+  const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
+  const [editing, setEditing] = useState<{ field: FieldRef; filter?: FilterDef; index?: number } | null>(null);
+  if (!t) return <div />;
+  const filters = settings.filters?.[t.id] ?? [];
+  const c = palette[t.index % palette.length];
+  const saveFilter = (f: FilterDef, index?: number): void =>
+    setSettings((s) => {
+      const list = [...(s.filters?.[t.id] ?? [])];
+      if (index === undefined) list.push(f);
+      else list[index] = f;
+      s.filters = { ...(s.filters ?? {}), [t.id]: list };
+    });
+  const removeFilter = (index: number): void =>
+    setSettings((s) => {
+      const list = (s.filters?.[t.id] ?? []).filter((_, i) => i !== index);
+      const next = { ...(s.filters ?? {}) };
+      if (list.length) next[t.id] = list;
+      else delete next[t.id];
+      s.filters = next;
+    });
+  const stringCols = t.table.columns.filter((x) => typeOf(x) === 'string');
+  return (
+    <div className="col" style={{ gap: 12 }} data-testid="type-panel">
+      <div>
+        <div className="faint">Type of record</div>
+        <h2 className="rec-title">
+          <span className="swatch" style={{ background: c, borderColor: c }} />
+          {t.name}
+        </h2>
+        <div className="rec-big" data-testid="type-count">
+          {ins ? `${count(ins.count)} ${ins.count === 1 ? t.one.toLowerCase() : t.name.toLowerCase()}` : error ? '' : '…'}
+          {filters.length > 0 && <span className="faint"> after filters</span>}
+        </div>
+        {error && <div className="banner warning">{error}</div>}
+      </div>
+
+      <section className="rec-section">
+        <div className="row">
+          <h3 className="grow">Filters</h3>
+          <button className="small" onClick={(ev) => setFilterAnchor(ev.currentTarget)} data-testid="add-filter">
+            + Filter
+          </button>
+        </div>
+        {filters.length ? (
+          <div className="rec-filters" data-testid="type-filters">
+            {filters.map((f, i) => (
+              <span key={f.id} className="pill">
+                <button className="pill-text link-button" onClick={() => setEditing({ field: f.field, filter: f, index: i })}>
+                  {describeFilter(f)}
+                </button>
+                <button aria-label="Remove filter" onClick={() => removeFilter(i)}>
+                  ✕
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : (
+          <div className="faint">All {t.name.toLowerCase()}. Filters here apply wherever these records appear.</div>
+        )}
+        {filterAnchor && (
+          <Popover anchor={filterAnchor} onClose={() => setFilterAnchor(null)}>
+            <MenuTitle>Filter {t.name.toLowerCase()} by</MenuTitle>
+            {t.table.columns.map((x) => (
+              <MenuItem
+                key={x.name}
+                onClick={() => {
+                  setFilterAnchor(null);
+                  setEditing({ field: { kind: 'column', table: t.id, column: x.name } });
+                }}
+              >
+                {x.name}
+              </MenuItem>
+            ))}
+          </Popover>
+        )}
+        {editing && (
+          <FilterDialog
+            field={editing.field}
+            filter={editing.filter}
+            onSave={(f) => (saveFilter(f, editing.index), setEditing(null))}
+            onClose={() => setEditing(null)}
+          />
+        )}
+      </section>
+
+      {ins?.leaders.map((l) => {
+        const max = Math.max(1, ...l.items.map((x) => x.count));
+        return (
+          <section key={l.link} className="rec-section" data-testid="leaders">
+            <h3>Most {l.title.toLowerCase()}</h3>
+            <div className="faint">
+              {count(l.average)} per {t.one.toLowerCase()} on average
+            </div>
+            {l.items.map((x) => (
+              <button key={String(x.key)} className="rec-leader" onClick={() => onOpen({ kind: 'record', type: t.id, key: x.key }, x.label)}>
+                <span className="rec-bar-label">{x.label}</span>
+                <span className="rec-bar-track">
+                  <span className="rec-bar-fill" style={{ width: `${(x.count / max) * 100}%`, background: c }} />
+                </span>
+                <span className="rec-bar-n">{count(x.count)}</span>
+              </button>
+            ))}
+          </section>
+        );
+      })}
+      {ins?.breakdowns.map((b) => (
+        <section key={b.column} className="rec-section">
+          <Bars b={b} total={ins.count} accent={c} />
+        </section>
+      ))}
+      {ins?.trend && (
+        <section className="rec-section">
+          <TrendLine t={ins.trend} label={`New ${t.name.toLowerCase()}`} color={c} />
+        </section>
+      )}
+      <section className="rec-section">
+        <h3>How records read</h3>
+        <label className="row rec-setting">
+          <span className="grow faint">Named by</span>
+          <select
+            value={t.label}
+            aria-label="Named by"
+            onChange={(ev) => setSettings((s) => void (s.types = { ...(s.types ?? {}), [t.id]: { ...(s.types?.[t.id] ?? {}), label: ev.target.value } }))}
+          >
+            {[t.key, ...stringCols.map((x) => x.name).filter((x) => x !== t.key)].map((x) => (
+              <option key={x} value={x}>
+                {x}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="row rec-setting">
+          <span className="grow faint">Identified by</span>
+          <select
+            value={t.key}
+            aria-label="Identified by"
+            onChange={(ev) => setSettings((s) => void (s.types = { ...(s.types ?? {}), [t.id]: { ...(s.types?.[t.id] ?? {}), key: ev.target.value } }))}
+          >
+            {t.table.columns.map((x) => (
+              <option key={x.name} value={x.name}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </section>
+      <div className="faint">Click a record to bring in everything it links to. Click a link to see its details.</div>
+    </div>
+  );
+}
+
+function Details({ d, o, typeId }: { d: RecordDetails; o: Ontology; typeId: string }): React.JSX.Element {
+  const t = o.type(typeId);
+  const types = new Map(t?.table.columns.map((c) => [c.name, typeOf(c)]));
+  const fmt = (col: string, v: Scalar): string => (v === null ? '—' : formatValue(v, types.get(col) ?? 'string'));
+  if (d.rows.length <= 1) {
+    const row = d.rows[0] ?? [];
+    return (
+      <dl className="stat-grid rec-props" data-testid="record-details">
+        {d.columns.map((c, i) => (
+          <div key={c} className="rec-prop">
+            <dt>{c}</dt>
+            <dd>{fmt(c, row[i] ?? null)}</dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+  // Several rows: what they share, then the rows.
+  const shared = d.columns.map((c, i) => ({ c, i, v: d.rows[0][i] })).filter((x) => d.rows.every((r) => r[x.i] === x.v));
+  const varying = d.columns.map((c, i) => ({ c, i })).filter((x) => !shared.some((s) => s.i === x.i));
+  return (
+    <div className="col" style={{ gap: 6 }} data-testid="record-details">
+      <dl className="stat-grid rec-props">
+        {shared.map((x) => (
+          <div key={x.c} className="rec-prop">
+            <dt>{x.c}</dt>
+            <dd>{fmt(x.c, x.v)}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="faint">
+        {d.rows.length}
+        {d.truncated ? '+' : ''} rows
+      </div>
+      <div className="rec-rows">
+        <table>
+          <thead>
+            <tr>
+              {varying.slice(0, 5).map((x) => (
+                <th key={x.c}>{x.c}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {d.rows.slice(0, 12).map((r, ri) => (
+              <tr key={ri}>
+                {varying.slice(0, 5).map((x) => (
+                  <td key={x.c}>{fmt(x.c, r[x.i])}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function RecordPanel({
+  n,
+  o,
+  run,
+  g,
+  color,
+  onPick,
+  onMore,
+  onAll,
+  onRemove,
+  onIsolate,
+  onBack
+}: {
+  n: GNode & { ref: Extract<NodeRef, { kind: 'record' }> };
+  o: Ontology;
+  run: ReturnType<typeof makeRunner>;
+  g: RGraph;
+  color(ref: NodeRef): string;
+  onPick(id: string): void;
+  onMore(l: LinkType): void;
+  onAll(): void;
+  onRemove(): void;
+  onIsolate(): void;
+  onBack(): void;
+}): React.JSX.Element {
+  const t = o.type(n.ref.type);
+  const details = useAsync(() => recordDetails(o, run, n.ref.type, n.ref.key), [o, run, n.id]);
+  const insights = useAsync(() => recordInsights(o, run, n.ref.type, n.ref.key), [o, run, n.id]);
+  const shown = g.shown.get(n.id);
+  const links = o.linksOf(n.ref.type);
+  const c = color(n.ref);
+  return (
+    <div className="col" style={{ gap: 12 }} data-testid="record-panel">
+      <div className="row">
+        <button className="small ghost" onClick={onBack}>
+          ← {t?.name}
+        </button>
+        <span className="grow" />
+        <button className="small" onClick={onIsolate} title="Keep only this record and what it links to">
+          Focus
+        </button>
+        <button className="small" onClick={onRemove} title="Take this record out of the graph">
+          Remove
+        </button>
+      </div>
+      <div>
+        <div className="faint">{t?.one}</div>
+        <h2 className="rec-title" data-testid="record-title">
+          <span className="swatch" style={{ background: c, borderColor: c }} />
+          {n.label}
+        </h2>
+      </div>
+      {details.value ? (
+        <Details d={details.value} o={o} typeId={n.ref.type} />
+      ) : details.error ? (
+        <div className="banner warning">{details.error}</div>
+      ) : (
+        <div className="faint">Loading…</div>
+      )}
+      {insights.error && <div className="banner warning">{insights.error}</div>}
+      {links.map((l) => {
+        const ins = insights.value?.find((x) => x.link === l.id);
+        const s = shown?.get(l.id);
+        const inGraph = [...g.edges.values()].filter((e) => e.link === l.id && (e.a === n.id || e.b === n.id));
+        return (
+          <LinkSection
+            key={l.id}
+            l={l}
+            title={o.title(l, n.ref.type)}
+            one={t?.one ?? ''}
+            ins={ins}
+            shown={s}
+            inGraph={inGraph}
+            self={n.id}
+            g={g}
+            color={color}
+            onPick={onPick}
+            onMore={() => onMore(l)}
+          />
+        );
+      })}
+      {links.length === 0 && (
+        <div className="faint">No links are followed from {t?.name.toLowerCase()}. Turn some on under Links, or link the tables in the Model view.</div>
+      )}
+      {shown && [...shown.values()].some((x) => x.shown < x.total) && (
+        <button onClick={onAll} data-testid="show-everything">
+          Show more of everything
+        </button>
+      )}
+    </div>
+  );
+}
+
+function LinkSection({
+  l,
+  title,
+  one,
+  ins,
+  shown,
+  inGraph,
+  self,
+  g,
+  color,
+  onPick,
+  onMore
+}: {
+  l: LinkType;
+  title: string;
+  one: string;
+  ins?: LinkInsight;
+  shown?: { shown: number; total: number };
+  inGraph: GEdge[];
+  self: string;
+  g: RGraph;
+  color(ref: NodeRef): string;
+  onPick(id: string): void;
+  onMore(): void;
+}): React.JSX.Element {
+  const total = ins?.total ?? shown?.total;
+  const accent = 'var(--accent)';
+  return (
+    <section className="rec-section" data-testid="link-section">
+      <div className="row">
+        <h3 className="grow">
+          {title}
+          {total !== undefined && <span className="rec-count"> {count(total)}</span>}
+        </h3>
+        {shown && shown.shown < shown.total && (
+          <button className="small" onClick={onMore} data-testid="show-more">
+            Show {count(Math.min(MORE_LIMIT, shown.total) - shown.shown)} more
+          </button>
+        )}
+      </div>
+      {ins?.rank !== undefined && ins.of !== undefined && ins.average !== undefined && (
+        <div className="rec-compare" data-testid="rank">
+          <b>
+            #{ins.rank} of {count(ins.of)}
+          </b>{' '}
+          {one.toLowerCase()}s ·{' '}
+          {ins.average > 0 ? (
+            <span className={ins.total >= ins.average ? 'up' : 'down'}>
+              {ins.total >= ins.average ? `${(ins.total / ins.average).toFixed(1)}× the average` : `${pct(1 - ins.total / ins.average)} below the average`}
+            </span>
+          ) : null}{' '}
+          <span className="faint">({count(ins.average)})</span>
+        </div>
+      )}
+      {ins?.sums.map((s) => (
+        <div key={s.column} className="rec-compare">
+          {s.column}: <b>{formatNumber(s.value, { style: 'compact', decimals: 1 })}</b>
+          {s.average !== undefined && s.average > 0 && (
+            <span className="faint">
+              {' '}
+              · average {formatNumber(s.average, { style: 'compact', decimals: 1 })} per {one.toLowerCase()}
+            </span>
+          )}
+        </div>
+      ))}
+      {ins?.breakdowns.map((b) => (
+        <Bars key={b.column} b={b} total={ins.total} accent={accent} />
+      ))}
+      {ins?.trend && (
+        <TrendLine
+          t={ins.trend}
+          label={title}
+          color={color(
+            l.kind === 'via' || l.kind === 'direct'
+              ? { kind: 'record', type: l.a === self.split('|')[1] ? l.b : l.a, key: null }
+              : { kind: 'value', type: '', column: '', value: null }
+          )}
+        />
+      )}
+      {inGraph.length > 0 && (
+        <div className="rec-list">
+          {inGraph.map((e) => {
+            const other = g.nodes.get(e.a === self ? e.b : e.a);
+            if (!other) return null;
+            const detail = Object.entries(e.props ?? {})
+              .filter(([, v]) => v !== null && v !== '')
+              .slice(0, 2)
+              .map(([, v]) => (typeof v === 'string' && /^\d{4}-\d\d-\d\d/.test(v) ? formatDate(v, 'day') : text(v)))
+              .join(' · ');
+            return (
+              <button key={e.id} className="rec-item" onClick={() => onPick(other.id)} title={`Open ${other.label}`}>
+                <span className="swatch" style={{ background: color(other.ref), borderColor: color(other.ref) }} />
+                <span className="rec-item-label">{other.label}</span>
+                {detail && <span className="faint rec-item-detail">{detail}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {total === 0 && <div className="faint">None{l.kind === 'via' ? '' : ' linked'}.</div>}
+    </section>
+  );
+}
+
+function ValuePanel({
+  n,
+  o,
+  g,
+  color,
+  onPick,
+  onMore,
+  onBack
+}: {
+  n: GNode;
+  o: Ontology;
+  g: RGraph;
+  color(ref: NodeRef): string;
+  onPick(id: string): void;
+  onMore(): void;
+  onBack(): void;
+}): React.JSX.Element {
+  if (n.ref.kind !== 'value') return <div />;
+  const t = o.type(n.ref.type);
+  const s = [...(g.shown.get(n.id)?.values() ?? [])][0];
+  const linked = [...g.edges.values()].filter((e) => e.a === n.id || e.b === n.id);
+  return (
+    <div className="col" style={{ gap: 12 }} data-testid="value-panel">
+      <div className="row">
+        <button className="small ghost" onClick={onBack}>
+          ← {t?.name}
+        </button>
+      </div>
+      <div>
+        <div className="faint">
+          {t?.name} {n.ref.column}
+        </div>
+        <h2 className="rec-title">{text(n.ref.value)}</h2>
+        {s && (
+          <div className="rec-big">
+            {count(s.total)} {t?.name.toLowerCase()}
+          </div>
+        )}
+      </div>
+      {s && s.shown < s.total && (
+        <button onClick={onMore} data-testid="show-more">
+          Show more
+        </button>
+      )}
+      <div className="rec-list">
+        {linked.map((e) => {
+          const other = g.nodes.get(e.a === n.id ? e.b : e.a);
+          return other ? (
+            <button key={e.id} className="rec-item" onClick={() => onPick(other.id)}>
+              <span className="swatch" style={{ background: color(other.ref), borderColor: color(other.ref) }} />
+              <span className="rec-item-label">{other.label}</span>
+            </button>
+          ) : null;
+        })}
+      </div>
+    </div>
+  );
+}
+
+function EdgePanel({ e, o, g, color, onPick }: { e: GEdge; o: Ontology; g: RGraph; color(ref: NodeRef): string; onPick(id: string): void }): React.JSX.Element {
+  const l = o.links.find((x) => x.id === e.link);
+  const ends = [g.nodes.get(e.a), g.nodes.get(e.b)].filter((x): x is GNode => !!x);
+  const bridge = l?.bridge ? o.type(l.bridge) : undefined;
+  const types = new Map(bridge?.table.columns.map((c) => [c.name, typeOf(c)]));
+  return (
+    <div className="col" style={{ gap: 12 }} data-testid="edge-panel">
+      <div>
+        <div className="faint">Link</div>
+        <h2 className="rec-title">{bridge ? bridge.one : (l?.name ?? 'Link')}</h2>
+        <div className="faint">{l?.name}</div>
+      </div>
+      <div className="rec-list">
+        {ends.map((n) => (
+          <button key={n.id} className="rec-item" onClick={() => onPick(n.id)}>
+            <span className="swatch" style={{ background: color(n.ref), borderColor: color(n.ref) }} />
+            <span className="rec-item-label">{n.label}</span>
+            <span className="faint rec-item-detail">{o.type(n.ref.type)?.one}</span>
+          </button>
+        ))}
+      </div>
+      {e.props && Object.keys(e.props).length > 0 && (
+        <dl className="stat-grid rec-props" data-testid="edge-details">
+          {Object.entries(e.props).map(([k, v]) => (
+            <div key={k} className="rec-prop">
+              <dt>{k}</dt>
+              <dd>{v === null ? '—' : formatValue(v, types.get(k) ?? 'string')}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {(e.rows ?? 0) > 1 && <div className="faint">{e.rows} rows link these two; the first is shown.</div>}
+      {l?.kind === 'direct' && (
+        <div className="faint">
+          {o.type(l.a)?.name}.{l.aCol} = {o.type(l.b)?.name}.{l.bCol}
+        </div>
+      )}
+    </div>
+  );
+}

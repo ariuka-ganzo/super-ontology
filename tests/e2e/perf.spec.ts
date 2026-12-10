@@ -37,6 +37,7 @@ test('1 million row CSV: import and first chart', async () => {
   // Explore on the same million rows: the suggested graph, then moving the time window.
   const tExplore = Date.now();
   await page.getByTestId('nav-explore').click();
+  await page.getByRole('tab', { name: 'Patterns' }).click();
   const canvas = page.getByTestId('graph-canvas');
   await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 60_000 });
   const tGraph = Date.now();

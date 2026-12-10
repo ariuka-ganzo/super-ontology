@@ -53,8 +53,8 @@ export interface GraphCanvasProps {
   onSelect(id: string | null): void;
 }
 
-type NodeAttrs = { x: number; y: number; size: number; color: string; label: string; field: number; target: number };
-type EdgeAttrs = { size: number; color: string; weight: number; curvature: number };
+export type NodeAttrs = { x: number; y: number; size: number; color: string; label: string; field: number; target: number };
+export type EdgeAttrs = { size: number; color: string; weight: number; curvature: number };
 
 /** What the label and hover drawers read from each node's display data. */
 type Drawn = {
@@ -70,11 +70,11 @@ type Drawn = {
   strong?: boolean;
 };
 
-const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const FADE_MS = 170;
 const GROW_MS = 320;
 
-const drawLabel: NodeLabelDrawingFunction<NodeAttrs, EdgeAttrs> = (ctx, data, settings) => {
+export const drawLabel: NodeLabelDrawingFunction<NodeAttrs, EdgeAttrs> = (ctx, data, settings) => {
   const d = data as unknown as Drawn;
   if (!d.label) return;
   const size = settings.labelSize;
@@ -97,7 +97,7 @@ const drawLabel: NodeLabelDrawingFunction<NodeAttrs, EdgeAttrs> = (ctx, data, se
 };
 
 /** A soft halo and a ring around hovered, selected and highlighted values, then the label on top. */
-const drawHover: NodeHoverDrawingFunction<NodeAttrs, EdgeAttrs> = (ctx, data, settings) => {
+export const drawHover: NodeHoverDrawingFunction<NodeAttrs, EdgeAttrs> = (ctx, data, settings) => {
   const d = data as unknown as Drawn;
   ctx.beginPath();
   ctx.arc(d.x, d.y, d.size + 9, 0, Math.PI * 2);
@@ -112,7 +112,7 @@ const drawHover: NodeHoverDrawingFunction<NodeAttrs, EdgeAttrs> = (ctx, data, se
   drawLabel(ctx, { ...data, strong: true } as typeof data, settings);
 };
 
-const NodeProgram = createNodeBorderProgram<NodeAttrs, EdgeAttrs>({
+export const NodeProgram = createNodeBorderProgram<NodeAttrs, EdgeAttrs>({
   borders: [
     { size: { attribute: 'ringSize', defaultValue: 0.16 }, color: { attribute: 'ringColor', defaultValue: '#ffffff' } },
     { size: { fill: true }, color: { attribute: 'color' } }
@@ -128,14 +128,14 @@ function seed(n: GNode, index: number, fields: number): { x: number; y: number }
   return { x: Math.cos(angle) * r, y: Math.sin(angle) * r };
 }
 
-const ease = (t: number): number => 1 - (1 - t) ** 3;
+export const ease = (t: number): number => 1 - (1 - t) ** 3;
 
 /**
  * Pushes apart nodes that still overlap once the layout has run, leaving room for a label's height.
  * ForceAtlas2 stops before every pair is resolved; a few direct passes finish the job. Sizes and
  * positions share units in the layout, so the gap is a node's own size plus a margin.
  */
-function separate(g: Graph<NodeAttrs, EdgeAttrs>, passes = 24): void {
+export function separate(g: Graph<NodeAttrs, EdgeAttrs>, passes = 24): void {
   const ids = g.nodes();
   const pos = ids.map((id) => g.getNodeAttributes(id));
   for (let pass = 0; pass < passes; pass++) {
@@ -452,6 +452,15 @@ export function GraphCanvas({ data, edges, style, selected, highlight, flyTo, on
           The graph needs WebGL, which this computer's graphics driver does not offer ({failed}). Insights and details still work.
         </div>
       )}
+      <GraphTools camera={camera} />
+    </div>
+  );
+}
+
+/** Zoom in, zoom out and fit, floating over a graph. */
+export function GraphTools({ camera }: { camera(): ReturnType<Sigma['getCamera']> | undefined }): React.JSX.Element {
+  return (
+    <>
       <div className="graph-tools" role="toolbar" aria-label="Graph view">
         <button onClick={() => void camera()?.animatedZoom({ duration: 220 })} aria-label="Zoom in" title="Zoom in">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
@@ -480,7 +489,7 @@ export function GraphCanvas({ data, edges, style, selected, highlight, flyTo, on
           </svg>
         </button>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -522,7 +531,7 @@ function NodeCard({
   );
 }
 
-function Sparkline({ series, color }: { series: number[]; color: string }): React.JSX.Element | null {
+export function Sparkline({ series, color }: { series: number[]; color: string }): React.JSX.Element | null {
   if (series.length < 2) return null;
   const w = 196;
   const h = 34;

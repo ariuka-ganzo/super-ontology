@@ -24,6 +24,7 @@ test('explores the sample: suggests a graph, writes a briefing, ranks insights, 
   await expect(page.getByTestId('dashboard-canvas')).toBeVisible();
   const started = Date.now();
   await page.getByTestId('nav-explore').click();
+  await page.getByRole('tab', { name: 'Patterns' }).click();
 
   // A suggested exploration builds on its own.
   const canvas = page.getByTestId('graph-canvas');
@@ -102,6 +103,7 @@ test('searches around a value, shows its rows, and runs a what-if scenario', asy
   const { page } = l;
   await expect(page.getByTestId('dashboard-canvas')).toBeVisible();
   await page.getByTestId('nav-explore').click();
+  await page.getByRole('tab', { name: 'Patterns' }).click();
   const canvas = page.getByTestId('graph-canvas');
   await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 20_000 });
   const nodes = Number(await canvas.getAttribute('data-nodes'));

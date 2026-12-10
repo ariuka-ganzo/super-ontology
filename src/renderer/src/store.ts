@@ -74,6 +74,8 @@ interface State {
   live: Record<string, LiveState>;
   /** Tables being reloaded right now. */
   refreshing: Record<string, boolean>;
+  /** Explore shows records and their links, or patterns among values. Not saved. */
+  exploreMode: 'records' | 'patterns';
 
   /**
    * Applies a change to the project. Changes are undoable unless `history` is false, and mark the
@@ -97,6 +99,7 @@ interface State {
   setBusy(text: string | null): void;
   setLive(tableId: string, state: LiveState | null): void;
   setRefreshing(tableId: string, on: boolean): void;
+  setExploreMode(mode: 'records' | 'patterns'): void;
 }
 
 export const useStore = create<State>((set, get) => ({
@@ -118,6 +121,7 @@ export const useStore = create<State>((set, get) => ({
   toasts: [],
   crossFilters: {},
   busy: null,
+  exploreMode: 'records',
   live: {},
   refreshing: {},
 
@@ -232,6 +236,9 @@ export const useStore = create<State>((set, get) => ({
     if (on) next[tableId] = true;
     else delete next[tableId];
     set({ refreshing: next });
+  },
+  setExploreMode(mode) {
+    set({ exploreMode: mode });
   }
 }));
 

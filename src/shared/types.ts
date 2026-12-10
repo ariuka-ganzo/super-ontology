@@ -279,6 +279,22 @@ export interface Exploration {
   whatIf?: Lever[];
 }
 
+/**
+ * Settings of Explore's records view, where each row of a table is a record and the model's
+ * relationships are the links between them. Everything is optional: the view guesses sensible
+ * defaults from the model. See docs/EXPLORE.md.
+ */
+export interface OntologySettings {
+  /** Per table id: the column that identifies a record and the one that names it. */
+  types?: Record<string, { key?: string; label?: string }>;
+  /** Per link id (see src/shared/ontology/ontology.ts): followed or not, overriding the default. */
+  links?: Record<string, boolean>;
+  /** Text columns whose shared values become nodes of their own ("same city"), as "tableId.column". */
+  valueLinks?: string[];
+  /** Per table id: filters on its records. */
+  filters?: Record<string, FilterDef[]>;
+}
+
 /** One value of one field: identifies a node in an Explore graph. */
 export interface ValueRef {
   field: FieldRef;
@@ -303,10 +319,11 @@ export interface Lever {
 /**
  * Project file format. 2 added data cleaning steps (TableDef.steps); 3 added Explore graphs
  * (Project.explorations); 4 added expansions and what-if scenarios to them; 5 added folder sources
- * (TableSource.folder) and automatic refresh (TableDef.refresh). Older files open unchanged.
+ * (TableSource.folder) and automatic refresh (TableDef.refresh); 6 added the records view's settings
+ * (Project.ontology). Older files open unchanged.
  * Older app versions refuse newer files instead of silently ignoring what they do not understand.
  */
-export const FORMAT_VERSION = 5;
+export const FORMAT_VERSION = 6;
 
 export interface Project {
   formatVersion: number;
@@ -316,6 +333,8 @@ export interface Project {
   dashboards: Dashboard[];
   /** Explore graphs (format 3; expansions and what-if in format 4). */
   explorations?: Exploration[];
+  /** Explore's records view: how tables read as types of records, and which links it follows (format 6). */
+  ontology?: OntologySettings;
   theme?: ThemeName;
 }
 

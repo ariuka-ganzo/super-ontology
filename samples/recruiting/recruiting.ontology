@@ -1,0 +1,413 @@
+{
+  "formatVersion": 6,
+  "name": "Recruiting sample",
+  "model": {
+    "tables": [
+      {
+        "id": "candidates",
+        "name": "Candidates",
+        "source": {
+          "path": "candidates.csv",
+          "format": "csv"
+        },
+        "rowCount": 1200,
+        "columns": [
+          {
+            "name": "candidate_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "candidate_name",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "city",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "source",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "primary_skill",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "years_experience",
+            "sourceType": "BIGINT",
+            "type": "integer"
+          },
+          {
+            "name": "created_date",
+            "sourceType": "DATE",
+            "type": "date"
+          }
+        ]
+      },
+      {
+        "id": "job_orders",
+        "name": "Job orders",
+        "source": {
+          "path": "job_orders.csv",
+          "format": "csv"
+        },
+        "rowCount": 220,
+        "columns": [
+          {
+            "name": "job_order_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "job_title",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "client_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "department",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "location",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "employment_type",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "salary",
+            "sourceType": "BIGINT",
+            "type": "integer"
+          },
+          {
+            "name": "opened_date",
+            "sourceType": "DATE",
+            "type": "date"
+          },
+          {
+            "name": "recruiter",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "id": "applications",
+        "name": "Applications",
+        "source": {
+          "path": "applications.csv",
+          "format": "csv"
+        },
+        "rowCount": 2292,
+        "columns": [
+          {
+            "name": "application_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "candidate_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "job_order_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "applied_date",
+            "sourceType": "DATE",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "id": "clients",
+        "name": "Clients",
+        "source": {
+          "path": "clients.csv",
+          "format": "csv"
+        },
+        "rowCount": 36,
+        "columns": [
+          {
+            "name": "client_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "client_name",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "industry",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "city",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "account_manager",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "app_candidate",
+        "fromTable": "applications",
+        "fromColumn": "candidate_id",
+        "toTable": "candidates",
+        "toColumn": "candidate_id",
+        "cardinality": "many-to-one"
+      },
+      {
+        "id": "app_job",
+        "fromTable": "applications",
+        "fromColumn": "job_order_id",
+        "toTable": "job_orders",
+        "toColumn": "job_order_id",
+        "cardinality": "many-to-one"
+      },
+      {
+        "id": "job_client",
+        "fromTable": "job_orders",
+        "fromColumn": "client_id",
+        "toTable": "clients",
+        "toColumn": "client_id",
+        "cardinality": "many-to-one"
+      }
+    ],
+    "calcs": []
+  },
+  "worksheets": [
+    {
+      "id": "pipeline",
+      "name": "Applications by status",
+      "spec": {
+        "chartType": "bar",
+        "columns": [
+          {
+            "id": "i3",
+            "field": {
+              "kind": "column",
+              "table": "applications",
+              "column": "status"
+            },
+            "role": "dimension"
+          }
+        ],
+        "rows": [
+          {
+            "id": "i1",
+            "field": {
+              "kind": "column",
+              "table": "applications",
+              "column": "application_id"
+            },
+            "role": "measure",
+            "agg": "COUNT"
+          }
+        ],
+        "tooltip": [],
+        "filters": [],
+        "sort": {
+          "itemId": "i1",
+          "dir": "desc"
+        }
+      }
+    },
+    {
+      "id": "sources",
+      "name": "Applications by source and status",
+      "spec": {
+        "chartType": "stackedBar",
+        "columns": [
+          {
+            "id": "i4",
+            "field": {
+              "kind": "column",
+              "table": "candidates",
+              "column": "source"
+            },
+            "role": "dimension"
+          }
+        ],
+        "rows": [
+          {
+            "id": "i2",
+            "field": {
+              "kind": "column",
+              "table": "applications",
+              "column": "application_id"
+            },
+            "role": "measure",
+            "agg": "COUNT"
+          }
+        ],
+        "tooltip": [],
+        "filters": [],
+        "color": {
+          "id": "i5",
+          "field": {
+            "kind": "column",
+            "table": "applications",
+            "column": "status"
+          },
+          "role": "dimension"
+        }
+      }
+    },
+    {
+      "id": "monthly",
+      "name": "Applications per month",
+      "spec": {
+        "chartType": "line",
+        "columns": [
+          {
+            "id": "i6",
+            "field": {
+              "kind": "column",
+              "table": "applications",
+              "column": "applied_date"
+            },
+            "role": "dimension",
+            "dateLevel": "month"
+          }
+        ],
+        "rows": [
+          {
+            "id": "i7",
+            "field": {
+              "kind": "column",
+              "table": "applications",
+              "column": "application_id"
+            },
+            "role": "measure",
+            "agg": "COUNT"
+          }
+        ],
+        "tooltip": [],
+        "filters": []
+      }
+    },
+    {
+      "id": "clients",
+      "name": "Job orders by client",
+      "spec": {
+        "chartType": "table",
+        "columns": [],
+        "rows": [
+          {
+            "id": "i8",
+            "field": {
+              "kind": "column",
+              "table": "clients",
+              "column": "client_name"
+            },
+            "role": "dimension"
+          },
+          {
+            "id": "i9",
+            "field": {
+              "kind": "column",
+              "table": "job_orders",
+              "column": "status"
+            },
+            "role": "dimension"
+          },
+          {
+            "id": "i10",
+            "field": {
+              "kind": "column",
+              "table": "job_orders",
+              "column": "job_order_id"
+            },
+            "role": "measure",
+            "agg": "COUNTD"
+          }
+        ],
+        "tooltip": [],
+        "filters": []
+      }
+    }
+  ],
+  "dashboards": [
+    {
+      "id": "recruiting",
+      "name": "Recruiting overview",
+      "pages": [
+        {
+          "id": "p1",
+          "name": "Page 1",
+          "tiles": [
+            {
+              "id": "t1",
+              "kind": "worksheet",
+              "worksheetId": "pipeline",
+              "layout": {
+                "x": 0,
+                "y": 0,
+                "w": 6,
+                "h": 6
+              }
+            },
+            {
+              "id": "t2",
+              "kind": "worksheet",
+              "worksheetId": "sources",
+              "layout": {
+                "x": 6,
+                "y": 0,
+                "w": 6,
+                "h": 6
+              }
+            },
+            {
+              "id": "t3",
+              "kind": "worksheet",
+              "worksheetId": "monthly",
+              "layout": {
+                "x": 0,
+                "y": 6,
+                "w": 12,
+                "h": 5
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
