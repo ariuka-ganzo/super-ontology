@@ -21,6 +21,8 @@
   },
   "dependencies": {
     "@duckdb/node-api": "1.5.6-r.2",
+    "@sigma/edge-curve": "3.1.0",
+    "@sigma/node-border": "3.0.0",
     "fflate": "0.8.3",
     "graphology": "0.26.0",
     "graphology-layout-forceatlas2": "0.10.1",
