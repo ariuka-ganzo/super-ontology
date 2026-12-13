@@ -32,6 +32,7 @@ import { Timeline } from '../explore/Timeline';
 import { fieldName, IDISH, makeLabels, makeRunner, measurePhrase, suggestExploration } from '../explore/data';
 import { newId } from '../ids';
 import { useStore } from '../store';
+import { RecordsView } from './RecordsView';
 
 const PALETTE = {
   light: ['#2f6fdf', '#e8833a', '#2b9a74', '#d64f6b', '#8a63d2', '#c9a227'],
@@ -65,7 +66,26 @@ type Tab = 'briefing' | 'insights' | 'whatif';
 
 const signedPct = (v: number): string => `${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)}%`;
 
+/** Explore: records and their links, or patterns among values. */
 export function ExploreView(): React.JSX.Element {
+  const mode = useStore((s) => s.exploreMode);
+  const setMode = useStore((s) => s.setExploreMode);
+  return (
+    <div className="explore-shell">
+      <div className="segmented explore-modes" role="tablist" aria-label="Explore">
+        <button role="tab" aria-selected={mode === 'records'} className={mode === 'records' ? 'active' : ''} onClick={() => setMode('records')}>
+          Records
+        </button>
+        <button role="tab" aria-selected={mode === 'patterns'} className={mode === 'patterns' ? 'active' : ''} onClick={() => setMode('patterns')}>
+          Patterns
+        </button>
+      </div>
+      {mode === 'records' ? <RecordsView /> : <PatternsView />}
+    </div>
+  );
+}
+
+function PatternsView(): React.JSX.Element {
   const model = useStore((s) => s.project.model);
   const stored = useStore((s) => s.project.explorations);
   const explorations = useMemo(() => stored ?? [], [stored]);

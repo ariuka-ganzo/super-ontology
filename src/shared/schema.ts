@@ -217,6 +217,14 @@ export const projectSchema = z.object({
     )
     .max(200)
     .optional(),
+  ontology: z
+    .object({
+      types: z.record(z.string().max(256), z.object({ key: z.string().max(1024).optional(), label: z.string().max(1024).optional() })).optional(),
+      links: z.record(z.string().max(4096), z.boolean()).optional(),
+      valueLinks: z.array(z.string().max(2048)).max(500).optional(),
+      filters: z.record(z.string().max(256), z.array(filterSchema).max(100)).optional()
+    })
+    .optional(),
   theme: z.enum(['light', 'dark']).optional()
 });
 

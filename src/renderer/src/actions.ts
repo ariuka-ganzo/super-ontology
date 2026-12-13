@@ -365,11 +365,11 @@ export async function openProject(path?: string): Promise<void> {
   }
 }
 
-export async function openSample(skipConfirm = false): Promise<void> {
+export async function openSample(skipConfirm = false, which: 'sales' | 'recruiting' = 'sales'): Promise<void> {
   if (!skipConfirm && !confirmDiscard()) return;
   s().setBusy('Opening sample project…');
   try {
-    applyOpened(await window.ontology.openSample());
+    applyOpened(await window.ontology.openSample(which));
   } catch (e) {
     s().toast('error', errText(e));
   } finally {

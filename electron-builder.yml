@@ -28,6 +28,8 @@ extraResources:
     filter:
       - '*.csv'
       - '*.ontology'
+      - 'recruiting/*.csv'
+      - 'recruiting/*.ontology'
 fileAssociations:
   - ext: ontology
     name: Super Ontology project

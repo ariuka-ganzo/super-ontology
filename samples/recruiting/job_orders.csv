@@ -1,0 +1,221 @@
+job_order_id,job_title,client_id,department,location,employment_type,status,salary,opened_date,recruiter
+J0001,Buyer,CL005,Sales,Midfield,Full-time,Open,35500,2024-09-23,Jonah Velde
+J0002,Risk Analyst,CL004,Finance,Westmere,Full-time,Open,61500,2025-02-02,Leo Marsh
+J0003,Payroll Specialist,CL011,Finance,Redcliff,Full-time,Open,54000,2025-02-05,Ada Brightwell
+J0004,Lead Buyer,CL010,Sales,Redcliff,Contract,Filled,62500,2024-02-10,Ada Brightwell
+J0005,Senior Buyer,CL005,Sales,Northwick,Full-time,Open,53000,2024-09-24,Leo Marsh
+J0006,Senior Driver,CL029,Operations,Kingsreach,Full-time,Open,49500,2024-12-15,Jonah Velde
+J0007,Accountant,CL004,Finance,Copperton,Full-time,Filled,70000,2024-08-29,Mira Okafor
+J0008,Store Manager,CL008,Sales,Westmere,Full-time,Open,31500,2024-04-28,Priya Castell
+J0009,Senior Sales Associate,CL005,Sales,Westmere,Full-time,Open,50000,2024-01-10,Ada Brightwell
+J0010,Accountant,CL025,Finance,Eastvale,Part-time,Filled,58500,2025-07-27,Jonah Velde
+J0011,Sales Associate,CL008,Sales,Southport Bay,Full-time,Filled,31500,2025-02-06,Priya Castell
+J0012,Senior Registered Nurse,CL019,Clinical,Midfield,Full-time,Filled,71500,2025-01-28,Leo Marsh
+J0013,Supply Chain Planner,CL001,Operations,Midfield,Full-time,Open,44500,2025-03-17,Priya Castell
+J0014,Risk Analyst,CL004,Finance,Midfield,Contract,On hold,72500,2024-10-05,Priya Castell
+J0015,Lead Buyer,CL023,Sales,Copperton,Full-time,Filled,47500,2024-07-15,Mira Okafor
+J0016,Senior Accountant,CL004,Finance,Redcliff,Contract,Open,68000,2024-05-18,Ada Brightwell
+J0017,Senior Dispatcher,CL029,Operations,Midfield,Contract,On hold,53000,2025-04-20,Tomas Reyne
+J0018,Buyer,CL005,Sales,Northwick,Full-time,Open,36000,2024-10-15,Mira Okafor
+J0019,QA Engineer,CL018,Engineering,Midfield,Contract,Filled,67500,2025-03-08,Jonah Velde
+J0020,Lead Store Manager,CL002,Sales,Halden Falls,Contract,On hold,59000,2024-06-09,Priya Castell
+J0021,Supply Chain Planner,CL017,Operations,Kingsreach,Full-time,Filled,44000,2025-08-01,Ada Brightwell
+J0022,Merchandiser,CL007,Sales,Southport Bay,Full-time,Filled,38000,2024-11-25,Tomas Reyne
+J0023,Merchandiser,CL010,Sales,Brightmoor,Full-time,Filled,33000,2025-01-02,Ada Brightwell
+J0024,Registered Nurse,CL031,Clinical,Westmere,Full-time,Open,42000,2025-08-19,Jonah Velde
+J0025,Maintenance Technician,CL006,Operations,Westmere,Full-time,Closed,46000,2025-09-10,Mira Okafor
+J0026,Senior Risk Analyst,CL021,Finance,Brightmoor,Full-time,Filled,89500,2024-03-03,Ada Brightwell
+J0027,Lead Merchandiser,CL010,Sales,Westmere,Part-time,Open,55000,2024-06-02,Jonah Velde
+J0028,Senior Dispatcher,CL001,Operations,Northwick,Contract,On hold,50000,2025-02-22,Jonah Velde
+J0029,Merchandiser,CL002,Sales,Midfield,Contract,Open,39500,2024-11-14,Jonah Velde
+J0030,Merchandiser,CL002,Sales,Redcliff,Full-time,Open,34000,2024-02-05,Priya Castell
+J0031,Quality Inspector,CL009,Operations,Midfield,Full-time,Open,51000,2025-09-25,Priya Castell
+J0032,Warehouse Lead,CL001,Operations,Kingsreach,Full-time,Filled,38500,2024-01-05,Mira Okafor
+J0033,Senior Supply Chain Planner,CL026,Operations,Kingsreach,Full-time,Open,51500,2024-10-17,Tomas Reyne
+J0034,Clinic Manager,CL019,Clinical,Southport Bay,Full-time,Filled,51000,2024-03-18,Mira Okafor
+J0035,Registered Nurse,CL019,Clinical,Redcliff,Full-time,Filled,41000,2025-01-04,Leo Marsh
+J0036,Payroll Specialist,CL004,Finance,Halden Falls,Full-time,Open,58000,2025-05-24,Leo Marsh
+J0037,Senior Sales Associate,CL007,Sales,Southport Bay,Full-time,Open,51500,2025-01-07,Priya Castell
+J0038,Buyer,CL002,Sales,Kingsreach,Contract,Filled,36000,2025-05-27,Ada Brightwell
+J0039,Senior Sales Associate,CL027,Sales,Copperton,Full-time,Open,44000,2025-02-16,Mira Okafor
+J0040,Machine Operator,CL015,Operations,Kingsreach,Contract,Filled,48000,2025-01-04,Leo Marsh
+J0041,Payroll Specialist,CL004,Finance,Westmere,Full-time,Filled,67500,2024-01-09,Priya Castell
+J0042,Machine Operator,CL009,Operations,Copperton,Full-time,Open,41500,2024-12-19,Priya Castell
+J0043,Maintenance Technician,CL006,Operations,Midfield,Contract,Open,43500,2024-05-27,Ada Brightwell
+J0044,Lead Machine Operator,CL006,Operations,Kingsreach,Part-time,Open,65500,2024-04-29,Mira Okafor
+J0045,Buyer,CL005,Sales,Southport Bay,Contract,Filled,36000,2025-08-08,Ada Brightwell
+J0046,Machine Operator,CL028,Operations,Westmere,Part-time,On hold,40000,2025-01-30,Mira Okafor
+J0047,Store Manager,CL013,Sales,Copperton,Full-time,Open,32500,2024-01-13,Mira Okafor
+J0048,Senior Risk Analyst,CL025,Finance,Westmere,Contract,Closed,68500,2025-04-23,Leo Marsh
+J0049,Risk Analyst,CL011,Finance,Halden Falls,Contract,Filled,53500,2024-07-22,Priya Castell
+J0050,Senior Machine Operator,CL006,Operations,Kingsreach,Part-time,Filled,53000,2024-08-03,Leo Marsh
+J0051,Financial Analyst,CL011,Finance,Kingsreach,Full-time,On hold,52500,2025-06-26,Tomas Reyne
+J0052,Risk Analyst,CL025,Finance,Southport Bay,Contract,Open,66500,2025-02-27,Priya Castell
+J0053,Lead Accountant,CL025,Finance,Midfield,Part-time,Open,96500,2024-10-22,Mira Okafor
+J0054,Senior Supply Chain Planner,CL001,Operations,Southport Bay,Contract,Open,44000,2025-03-27,Priya Castell
+J0055,Financial Analyst,CL004,Finance,Brightmoor,Full-time,Filled,57500,2025-09-09,Tomas Reyne
+J0056,Merchandiser,CL005,Sales,Kingsreach,Contract,Open,31500,2024-03-24,Jonah Velde
+J0057,Quality Inspector,CL036,Operations,Redcliff,Full-time,Filled,50000,2024-03-22,Leo Marsh
+J0058,Production Supervisor,CL024,Operations,Eastvale,Full-time,Filled,49500,2025-05-24,Jonah Velde
+J0059,Supply Chain Planner,CL003,Operations,Brightmoor,Full-time,On hold,45000,2024-12-07,Tomas Reyne
+J0060,Merchandiser,CL007,Sales,Eastvale,Contract,Open,35500,2025-08-30,Jonah Velde
+J0061,Senior Machine Operator,CL022,Operations,Copperton,Full-time,Filled,50000,2025-04-12,Mira Okafor
+J0062,Store Manager,CL010,Sales,Copperton,Full-time,Filled,31000,2025-01-24,Mira Okafor
+J0063,Lead Financial Analyst,CL011,Finance,Midfield,Full-time,Filled,92500,2025-04-22,Jonah Velde
+J0064,Senior Risk Analyst,CL004,Finance,Redcliff,Full-time,Filled,70000,2024-09-02,Priya Castell
+J0065,Senior DevOps Engineer,CL035,Engineering,Redcliff,Full-time,Filled,103000,2025-09-01,Leo Marsh
+J0066,Maintenance Technician,CL009,Operations,Kingsreach,Full-time,Open,40000,2024-06-10,Mira Okafor
+J0067,Senior Care Assistant,CL031,Clinical,Brightmoor,Full-time,Open,59500,2024-06-05,Tomas Reyne
+J0068,Warehouse Lead,CL029,Operations,Eastvale,Full-time,Open,43500,2024-06-04,Mira Okafor
+J0069,Senior Quality Inspector,CL009,Operations,Kingsreach,Full-time,Filled,47500,2025-08-06,Mira Okafor
+J0070,Machine Operator,CL006,Operations,Eastvale,Contract,Open,44000,2024-12-22,Jonah Velde
+J0071,Supply Chain Planner,CL001,Operations,Northwick,Contract,Filled,38500,2025-05-24,Priya Castell
+J0072,Senior Merchandiser,CL005,Sales,Kingsreach,Full-time,Filled,48500,2024-11-30,Leo Marsh
+J0073,Senior Financial Analyst,CL004,Finance,Brightmoor,Contract,Filled,84000,2025-05-20,Ada Brightwell
+J0074,Senior Driver,CL001,Operations,Brightmoor,Contract,Open,56000,2025-01-13,Ada Brightwell
+J0075,Store Manager,CL007,Sales,Redcliff,Contract,Filled,35500,2024-08-02,Priya Castell
+J0076,Store Manager,CL030,Sales,Eastvale,Full-time,Filled,42000,2025-06-03,Ada Brightwell
+J0077,Warehouse Lead,CL003,Operations,Copperton,Full-time,Closed,35500,2024-02-21,Leo Marsh
+J0078,Senior Dispatcher,CL001,Operations,Copperton,Contract,On hold,47000,2024-05-31,Priya Castell
+J0079,Senior Merchandiser,CL008,Sales,Midfield,Full-time,Filled,39500,2024-01-12,Ada Brightwell
+J0080,Quality Inspector,CL022,Operations,Copperton,Contract,Filled,40500,2025-05-03,Jonah Velde
+J0081,Lead Buyer,CL010,Sales,Halden Falls,Part-time,Filled,62500,2025-09-09,Jonah Velde
+J0082,Senior Store Manager,CL010,Sales,Southport Bay,Full-time,Filled,53000,2024-06-10,Tomas Reyne
+J0083,DevOps Engineer,CL032,Engineering,Redcliff,Full-time,Open,74000,2025-04-21,Tomas Reyne
+J0084,Risk Analyst,CL025,Finance,Copperton,Full-time,Filled,55500,2025-05-24,Tomas Reyne
+J0085,Senior Buyer,CL002,Sales,Halden Falls,Part-time,Open,40500,2025-05-08,Leo Marsh
+J0086,Sales Associate,CL005,Sales,Midfield,Full-time,Filled,40500,2025-06-14,Leo Marsh
+J0087,Merchandiser,CL005,Sales,Northwick,Full-time,Filled,42000,2025-10-03,Tomas Reyne
+J0088,Warehouse Lead,CL033,Operations,Halden Falls,Contract,Filled,37500,2025-02-27,Tomas Reyne
+J0089,Buyer,CL002,Sales,Copperton,Full-time,Filled,38500,2024-09-20,Tomas Reyne
+J0090,Senior Merchandiser,CL002,Sales,Southport Bay,Full-time,Filled,51500,2025-05-30,Leo Marsh
+J0091,Machine Operator,CL006,Operations,Westmere,Contract,Closed,45500,2025-08-26,Priya Castell
+J0092,Store Manager,CL007,Sales,Midfield,Full-time,Filled,32000,2025-01-28,Jonah Velde
+J0093,Production Supervisor,CL006,Operations,Southport Bay,Full-time,Closed,42500,2024-08-27,Ada Brightwell
+J0094,Accountant,CL004,Finance,Midfield,Full-time,Closed,58500,2024-07-04,Priya Castell
+J0095,Risk Analyst,CL011,Finance,Brightmoor,Full-time,Filled,59000,2025-06-22,Ada Brightwell
+J0096,Payroll Specialist,CL004,Finance,Copperton,Full-time,Open,72000,2024-12-30,Priya Castell
+J0097,Senior Quality Inspector,CL022,Operations,Kingsreach,Full-time,Filled,63500,2024-03-22,Ada Brightwell
+J0098,Warehouse Lead,CL003,Operations,Westmere,Contract,Filled,34000,2025-03-29,Leo Marsh
+J0099,Senior Dispatcher,CL003,Operations,Kingsreach,Full-time,Filled,45000,2025-09-14,Mira Okafor
+J0100,Payroll Specialist,CL004,Finance,Northwick,Full-time,Open,66000,2024-07-28,Jonah Velde
+J0101,Supply Chain Planner,CL001,Operations,Southport Bay,Full-time,Filled,44000,2024-01-22,Ada Brightwell
+J0102,Accountant,CL011,Finance,Brightmoor,Contract,Filled,61000,2024-10-21,Mira Okafor
+J0103,Senior Risk Analyst,CL011,Finance,Southport Bay,Full-time,Filled,67000,2025-07-20,Mira Okafor
+J0104,Buyer,CL030,Sales,Copperton,Contract,Open,39000,2025-03-02,Jonah Velde
+J0105,Driver,CL016,Operations,Kingsreach,Full-time,Filled,43000,2024-01-15,Priya Castell
+J0106,Senior Supply Chain Planner,CL029,Operations,Copperton,Contract,Open,50000,2024-04-18,Tomas Reyne
+J0107,Machine Operator,CL009,Operations,Brightmoor,Full-time,Filled,40500,2025-04-07,Ada Brightwell
+J0108,Production Supervisor,CL006,Operations,Copperton,Full-time,Closed,39500,2024-11-22,Priya Castell
+J0109,Production Supervisor,CL036,Operations,Copperton,Contract,Closed,38500,2024-07-11,Ada Brightwell
+J0110,Lead Supply Chain Planner,CL001,Operations,Brightmoor,Full-time,Closed,67500,2024-02-15,Priya Castell
+J0111,Senior Buyer,CL005,Sales,Westmere,Full-time,Open,38500,2025-05-21,Ada Brightwell
+J0112,Senior Driver,CL003,Operations,Westmere,Full-time,Open,46000,2025-09-14,Leo Marsh
+J0113,Lead Supply Chain Planner,CL003,Operations,Halden Falls,Contract,Closed,63000,2024-01-06,Tomas Reyne
+J0114,Senior Store Manager,CL008,Sales,Copperton,Part-time,Open,45000,2024-03-30,Priya Castell
+J0115,Risk Analyst,CL004,Finance,Southport Bay,Full-time,Filled,70500,2025-07-06,Mira Okafor
+J0116,QA Engineer,CL035,Engineering,Copperton,Contract,Filled,71500,2024-04-26,Tomas Reyne
+J0117,Lead Accountant,CL004,Finance,Kingsreach,Contract,Filled,79500,2024-12-31,Ada Brightwell
+J0118,Driver,CL029,Operations,Westmere,Full-time,Filled,42000,2024-08-13,Ada Brightwell
+J0119,Dispatcher,CL003,Operations,Midfield,Contract,Open,35000,2025-06-25,Leo Marsh
+J0120,Payroll Specialist,CL004,Finance,Midfield,Full-time,Open,72000,2024-01-22,Priya Castell
+J0121,Merchandiser,CL008,Sales,Westmere,Full-time,Filled,32500,2024-07-18,Leo Marsh
+J0122,Senior Merchandiser,CL002,Sales,Midfield,Full-time,Open,40000,2025-02-27,Priya Castell
+J0123,Senior Warehouse Lead,CL003,Operations,Copperton,Full-time,Filled,47500,2025-01-23,Mira Okafor
+J0124,Risk Analyst,CL011,Finance,Southport Bay,Full-time,Filled,68000,2025-04-19,Tomas Reyne
+J0125,Accountant,CL004,Finance,Northwick,Full-time,Open,62000,2024-04-26,Tomas Reyne
+J0126,Product Manager,CL018,Engineering,Kingsreach,Full-time,Open,71500,2024-02-06,Mira Okafor
+J0127,Lead Supply Chain Planner,CL033,Operations,Kingsreach,Full-time,Open,52500,2025-09-22,Mira Okafor
+J0128,Sales Associate,CL002,Sales,Kingsreach,Full-time,Open,41000,2025-03-27,Ada Brightwell
+J0129,Senior Merchandiser,CL007,Sales,Westmere,Full-time,On hold,49500,2024-03-11,Leo Marsh
+J0130,Senior Accountant,CL004,Finance,Westmere,Contract,Open,83000,2025-05-25,Leo Marsh
+J0131,Warehouse Lead,CL033,Operations,Redcliff,Contract,Filled,37500,2025-01-17,Ada Brightwell
+J0132,Care Assistant,CL014,Clinical,Halden Falls,Part-time,Filled,53000,2025-02-13,Mira Okafor
+J0133,Lab Technician,CL012,Clinical,Halden Falls,Full-time,Filled,51500,2025-10-15,Leo Marsh
+J0134,Buyer,CL010,Sales,Eastvale,Full-time,Filled,35000,2024-03-23,Jonah Velde
+J0135,Buyer,CL002,Sales,Midfield,Part-time,Open,34500,2024-09-20,Tomas Reyne
+J0136,Production Supervisor,CL009,Operations,Kingsreach,Full-time,Open,39500,2024-11-14,Jonah Velde
+J0137,Clinic Manager,CL012,Clinical,Brightmoor,Full-time,On hold,50000,2024-04-21,Ada Brightwell
+J0138,Lead Driver,CL001,Operations,Northwick,Full-time,Open,53000,2024-02-13,Priya Castell
+J0139,Senior Warehouse Lead,CL003,Operations,Eastvale,Full-time,Filled,54500,2025-01-28,Jonah Velde
+J0140,Senior Sales Associate,CL008,Sales,Kingsreach,Contract,Filled,41000,2024-09-18,Ada Brightwell
+J0141,Dispatcher,CL016,Operations,Kingsreach,Full-time,Open,37000,2025-09-27,Mira Okafor
+J0142,Buyer,CL005,Sales,Kingsreach,Contract,Open,43000,2025-07-15,Tomas Reyne
+J0143,Warehouse Lead,CL026,Operations,Southport Bay,Full-time,Open,45500,2025-03-28,Tomas Reyne
+J0144,Production Supervisor,CL006,Operations,Eastvale,Full-time,Closed,40500,2025-09-15,Mira Okafor
+J0145,Lead Sales Associate,CL013,Sales,Redcliff,Full-time,Closed,60500,2024-02-19,Jonah Velde
+J0146,Store Manager,CL008,Sales,Halden Falls,Contract,Open,33500,2024-07-23,Priya Castell
+J0147,Merchandiser,CL002,Sales,Redcliff,Full-time,Filled,41000,2024-02-21,Tomas Reyne
+J0148,Software Engineer,CL018,Engineering,Eastvale,Full-time,Filled,72500,2025-08-15,Leo Marsh
+J0149,Senior Supply Chain Planner,CL001,Operations,Copperton,Full-time,Filled,45500,2025-09-04,Priya Castell
+J0150,Care Assistant,CL019,Clinical,Southport Bay,Full-time,Filled,43000,2024-07-07,Leo Marsh
+J0151,Senior Buyer,CL007,Sales,Midfield,Full-time,Closed,50000,2024-03-22,Ada Brightwell
+J0152,Senior Sales Associate,CL008,Sales,Northwick,Full-time,Filled,43500,2024-03-24,Tomas Reyne
+J0153,Merchandiser,CL002,Sales,Northwick,Full-time,Filled,33000,2024-04-30,Jonah Velde
+J0154,Lead Store Manager,CL005,Sales,Southport Bay,Full-time,Filled,55000,2025-09-25,Tomas Reyne
+J0155,Clinic Manager,CL014,Clinical,Southport Bay,Full-time,Open,57000,2024-02-07,Leo Marsh
+J0156,Senior Store Manager,CL002,Sales,Halden Falls,Contract,Filled,40000,2025-04-10,Mira Okafor
+J0157,Lead Machine Operator,CL036,Operations,Brightmoor,Full-time,Filled,56000,2024-07-02,Tomas Reyne
+J0158,Risk Analyst,CL011,Finance,Northwick,Full-time,On hold,71000,2025-10-12,Ada Brightwell
+J0159,Merchandiser,CL005,Sales,Southport Bay,Full-time,Open,41500,2024-01-17,Jonah Velde
+J0160,Production Supervisor,CL006,Operations,Midfield,Contract,Filled,38000,2025-06-14,Leo Marsh
+J0161,Senior Supply Chain Planner,CL001,Operations,Southport Bay,Full-time,Open,54000,2024-08-24,Tomas Reyne
+J0162,Financial Analyst,CL020,Finance,Copperton,Part-time,Filled,70500,2025-06-06,Leo Marsh
+J0163,Lab Technician,CL034,Clinical,Kingsreach,Full-time,On hold,46000,2024-05-22,Mira Okafor
+J0164,Lead Store Manager,CL030,Sales,Halden Falls,Full-time,Filled,47500,2024-08-06,Mira Okafor
+J0165,Warehouse Lead,CL001,Operations,Brightmoor,Full-time,Open,37500,2025-07-03,Tomas Reyne
+J0166,Registered Nurse,CL034,Clinical,Brightmoor,Contract,On hold,53500,2025-04-14,Ada Brightwell
+J0167,Store Manager,CL002,Sales,Kingsreach,Full-time,Closed,39000,2025-03-10,Tomas Reyne
+J0168,Quality Inspector,CL036,Operations,Eastvale,Full-time,Filled,42500,2025-08-07,Priya Castell
+J0169,Merchandiser,CL002,Sales,Northwick,Full-time,Closed,34500,2025-06-21,Ada Brightwell
+J0170,Driver,CL003,Operations,Eastvale,Full-time,Open,35500,2025-10-16,Priya Castell
+J0171,Payroll Specialist,CL021,Finance,Northwick,Full-time,Filled,58500,2025-03-12,Tomas Reyne
+J0172,Senior Sales Associate,CL010,Sales,Midfield,Contract,Closed,42000,2024-03-26,Mira Okafor
+J0173,Clinic Manager,CL014,Clinical,Halden Falls,Full-time,Filled,49000,2025-01-30,Ada Brightwell
+J0174,Senior Care Assistant,CL012,Clinical,Westmere,Full-time,Filled,71000,2025-08-19,Jonah Velde
+J0175,Lead Warehouse Lead,CL017,Operations,Halden Falls,Full-time,Open,69000,2024-03-14,Mira Okafor
+J0176,Senior Lab Technician,CL019,Clinical,Brightmoor,Full-time,Open,67000,2024-01-01,Priya Castell
+J0177,Merchandiser,CL010,Sales,Eastvale,Full-time,Open,39000,2025-05-12,Priya Castell
+J0178,Senior Sales Associate,CL002,Sales,Westmere,Contract,Open,42000,2024-10-30,Leo Marsh
+J0179,Lead Machine Operator,CL006,Operations,Kingsreach,Full-time,Open,59500,2024-10-17,Jonah Velde
+J0180,Senior Lab Technician,CL031,Clinical,Northwick,Contract,Open,69500,2024-09-16,Leo Marsh
+J0181,Merchandiser,CL007,Sales,Copperton,Contract,Filled,36500,2024-04-20,Priya Castell
+J0182,Supply Chain Planner,CL016,Operations,Southport Bay,Full-time,Open,39500,2024-11-04,Jonah Velde
+J0183,Driver,CL029,Operations,Copperton,Full-time,Open,34500,2024-10-02,Tomas Reyne
+J0184,Buyer,CL002,Sales,Halden Falls,Full-time,Filled,40500,2024-10-01,Tomas Reyne
+J0185,Senior Financial Analyst,CL004,Finance,Westmere,Full-time,Filled,90500,2024-07-20,Jonah Velde
+J0186,Store Manager,CL027,Sales,Copperton,Contract,Open,31000,2025-04-17,Jonah Velde
+J0187,Senior Clinic Manager,CL012,Clinical,Halden Falls,Full-time,Filled,65000,2024-01-16,Priya Castell
+J0188,Store Manager,CL005,Sales,Copperton,Contract,Filled,33500,2025-05-04,Tomas Reyne
+J0189,Buyer,CL008,Sales,Northwick,Full-time,Filled,33500,2025-07-02,Leo Marsh
+J0190,Accountant,CL020,Finance,Kingsreach,Contract,On hold,61000,2025-06-04,Mira Okafor
+J0191,Senior Supply Chain Planner,CL003,Operations,Copperton,Part-time,Open,42500,2025-06-09,Priya Castell
+J0192,Financial Analyst,CL004,Finance,Brightmoor,Full-time,Filled,62500,2025-01-06,Leo Marsh
+J0193,Senior Data Analyst,CL035,Engineering,Eastvale,Full-time,Filled,88500,2024-08-12,Ada Brightwell
+J0194,Accountant,CL004,Finance,Eastvale,Contract,Open,54000,2025-01-16,Priya Castell
+J0195,Risk Analyst,CL011,Finance,Copperton,Full-time,Filled,59000,2025-01-18,Tomas Reyne
+J0196,Buyer,CL027,Sales,Northwick,Full-time,Open,43000,2025-03-07,Priya Castell
+J0197,Accountant,CL021,Finance,Brightmoor,Full-time,Filled,56500,2024-02-03,Jonah Velde
+J0198,Senior Quality Inspector,CL009,Operations,Northwick,Full-time,Closed,51000,2024-03-11,Mira Okafor
+J0199,Risk Analyst,CL004,Finance,Westmere,Full-time,Filled,60500,2024-05-10,Ada Brightwell
+J0200,Driver,CL001,Operations,Copperton,Contract,Open,37000,2024-07-04,Ada Brightwell
+J0201,Merchandiser,CL005,Sales,Redcliff,Full-time,Closed,34500,2025-07-04,Priya Castell
+J0202,Senior Quality Inspector,CL028,Operations,Halden Falls,Full-time,Closed,50000,2025-10-18,Leo Marsh
+J0203,Registered Nurse,CL012,Clinical,Brightmoor,Full-time,Open,53000,2024-05-12,Priya Castell
+J0204,Senior Driver,CL029,Operations,Brightmoor,Full-time,Filled,45000,2024-09-27,Mira Okafor
+J0205,Lead Machine Operator,CL028,Operations,Westmere,Contract,On hold,61000,2024-03-24,Jonah Velde
+J0206,Senior Sales Associate,CL005,Sales,Kingsreach,Full-time,Open,40000,2025-09-22,Leo Marsh
+J0207,Senior Registered Nurse,CL019,Clinical,Kingsreach,Full-time,Filled,57500,2024-10-08,Tomas Reyne
+J0208,Merchandiser,CL002,Sales,Redcliff,Contract,Filled,36000,2024-05-26,Ada Brightwell
+J0209,Buyer,CL027,Sales,Kingsreach,Contract,Open,34500,2024-05-03,Leo Marsh
+J0210,Supply Chain Planner,CL016,Operations,Kingsreach,Full-time,Open,35500,2025-09-21,Tomas Reyne
+J0211,Buyer,CL005,Sales,Brightmoor,Full-time,Open,31000,2024-09-27,Jonah Velde
+J0212,Senior Warehouse Lead,CL003,Operations,Westmere,Contract,Filled,57000,2025-06-24,Priya Castell
+J0213,Senior Risk Analyst,CL004,Finance,Midfield,Full-time,Filled,89000,2024-02-28,Priya Castell
+J0214,Sales Associate,CL007,Sales,Midfield,Contract,Filled,43000,2024-10-05,Priya Castell
+J0215,DevOps Engineer,CL018,Engineering,Midfield,Contract,Filled,79500,2024-07-23,Priya Castell
+J0216,Dispatcher,CL017,Operations,Midfield,Part-time,Open,46000,2025-01-31,Ada Brightwell
+J0217,Senior Merchandiser,CL027,Sales,Redcliff,Contract,Open,43500,2025-02-14,Jonah Velde
+J0218,Care Assistant,CL012,Clinical,Northwick,Full-time,Filled,52500,2025-03-22,Tomas Reyne
+J0219,Buyer,CL005,Sales,Brightmoor,Contract,Open,40500,2024-07-01,Mira Okafor
+J0220,Machine Operator,CL009,Operations,Westmere,Part-time,Open,48500,2024-06-09,Tomas Reyne

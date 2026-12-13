@@ -71,7 +71,13 @@ function sample(dataPath: string): Project {
         ],
         whatIf: [{ target: { field: { kind: 'column', table: 't1', column: 'a' }, value: 3 }, change: -0.5 }]
       }
-    ]
+    ],
+    ontology: {
+      types: { t1: { label: 'a' } },
+      links: { 'rel:r1': false },
+      valueLinks: ['t1.a'],
+      filters: { t1: [{ id: 'f1', kind: 'values', field: { kind: 'column', table: 't1', column: 'a' }, values: ['East'] }] }
+    }
   };
 }
 
@@ -82,7 +88,7 @@ describe('project files', () => {
     const data = join(dir, 'data', 'sales.csv');
     await saveProject(sample(data), file);
     const text = readFileSync(file, 'utf8');
-    expect(text).toContain('\n  "formatVersion": 5,');
+    expect(text).toContain('\n  "formatVersion": 6,');
     expect(JSON.parse(text).model.tables[0].source.path).toBe('data/sales.csv');
     expect(JSON.parse(text).model.tables[1].source.path).toBe('data/daily');
     const loaded = await loadProject(file);
@@ -92,6 +98,7 @@ describe('project files', () => {
     expect(loaded.worksheets[0].spec.rows[0].agg).toBe('SUM');
     expect(loaded.explorations?.[0]).toMatchObject({ name: 'Links', topN: 25, links: 'surprising', time: { kind: 'column', column: 'a' } });
     expect(loaded.explorations?.[0].expansions?.[0]).toMatchObject({ id: 'x1', limit: 15, from: { value: 'East' } });
+    expect(loaded.ontology).toEqual(sample(data).ontology);
     expect(loaded.explorations?.[0].whatIf).toEqual([{ target: { field: { kind: 'column', table: 't1', column: 'a' }, value: 3 }, change: -0.5 }]);
     // No temporary files left behind.
     expect(readdirSync(dir).filter((f) => f.endsWith('.ontology-tmp'))).toEqual([]);
