@@ -1,0 +1,344 @@
+job_post_id,job_title,store_id,department,employment_type,contracted_hours,reason,status,posted_date,filled_date,recruiter
+JP0001,Cashier,S02,Front End,Part-time,16,Replacement,Filled,2024-01-09,2024-01-27,Tomas Reyne
+JP0002,Night Shift Associate,S07,Night,Part-time,30,Replacement,Filled,2024-01-09,2024-03-10,Ada Brightwell
+JP0003,Cashier,S08,Front End,Full-time,30,Replacement,Filled,2024-01-05,2024-02-07,Jonah Pell
+JP0004,Cashier,S08,Front End,Part-time,20,Replacement,Closed,2024-01-11,,Tomas Reyne
+JP0005,Store Associate,S08,Grocery,Part-time,32,Replacement,Filled,2024-01-11,2024-02-06,Tomas Reyne
+JP0006,Store Associate,S19,Grocery,Part-time,24,Replacement,Filled,2024-01-13,2024-02-10,Priya Castell
+JP0007,Store Associate,S07,Grocery,Full-time,38,Growth,Filled,2024-01-07,2024-01-25,Priya Castell
+JP0008,Night Shift Associate,S13,Night,Part-time,32,Replacement,Filled,2024-01-13,2024-02-24,Jonah Pell
+JP0009,Cashier,S20,Front End,Part-time,18,Growth,Filled,2024-01-08,2024-02-02,Jonah Pell
+JP0010,Cashier,S01,Front End,Part-time,16,Replacement,Filled,2024-01-19,2024-02-21,Jonah Pell
+JP0011,Cashier,S21,Front End,Full-time,30,Replacement,Filled,2024-01-20,2024-02-20,Tomas Reyne
+JP0012,Deli Assistant,S05,Fresh,Full-time,38,Growth,Filled,2024-01-17,2024-02-28,Ada Brightwell
+JP0013,Store Associate,S12,Grocery,Full-time,38,Replacement,Filled,2024-02-01,2024-02-27,Tomas Reyne
+JP0014,Cashier,S03,Front End,Full-time,30,Replacement,Filled,2024-02-17,2024-03-31,Priya Castell
+JP0015,Night Shift Associate,S05,Night,Part-time,32,Replacement,Filled,2024-02-14,2024-03-10,Tomas Reyne
+JP0016,Shift Lead,S08,Management,Full-time,38,Growth,Filled,2024-02-09,2024-03-08,Jonah Pell
+JP0017,Deli Assistant,S07,Fresh,Part-time,24,Replacement,Filled,2024-02-25,2024-03-30,Priya Castell
+JP0018,Store Associate,S13,Grocery,Full-time,38,Replacement,Filled,2024-02-23,2024-03-12,Priya Castell
+JP0019,Cashier,S16,Front End,Part-time,24,Replacement,Filled,2024-02-20,2024-03-16,Priya Castell
+JP0020,Assistant Manager,S17,Management,Full-time,40,Replacement,Filled,2024-02-17,2024-04-20,Ada Brightwell
+JP0021,Shift Lead,S07,Management,Full-time,38,Replacement,Closed,2024-02-29,,Tomas Reyne
+JP0022,Cashier,S10,Front End,Full-time,30,Replacement,Filled,2024-02-29,2024-03-18,Ada Brightwell
+JP0023,Cashier,S23,Front End,Part-time,18,Replacement,Filled,2024-02-24,2024-03-18,Tomas Reyne
+JP0024,Assistant Manager,S07,Management,Full-time,40,Replacement,Filled,2024-03-06,2024-05-21,Tomas Reyne
+JP0025,Night Shift Associate,S08,Night,Full-time,38,Replacement,Filled,2024-03-10,2024-04-10,Priya Castell
+JP0026,Deli Assistant,S12,Fresh,Part-time,30,Replacement,Filled,2024-03-07,2024-03-30,Priya Castell
+JP0027,Cashier,S02,Front End,Part-time,16,Replacement,Filled,2024-02-26,2024-03-31,Jonah Pell
+JP0028,Cashier,S08,Front End,Part-time,20,Growth,Filled,2024-02-26,2024-03-24,Tomas Reyne
+JP0029,Store Associate,S04,Grocery,Full-time,38,Replacement,Filled,2024-03-12,2024-04-22,Ada Brightwell
+JP0030,Night Shift Associate,S07,Night,Part-time,32,Replacement,Closed,2024-03-16,,Ada Brightwell
+JP0031,Deli Assistant,S07,Fresh,Part-time,30,Replacement,Filled,2024-03-08,2024-04-11,Tomas Reyne
+JP0032,Store Associate,S13,Grocery,Full-time,38,Replacement,Filled,2024-03-09,2024-04-04,Jonah Pell
+JP0033,Store Associate,S09,Grocery,Full-time,38,Replacement,Filled,2024-03-16,2024-04-10,Tomas Reyne
+JP0034,Shift Lead,S16,Management,Full-time,38,Replacement,Filled,2024-03-18,2024-04-23,Priya Castell
+JP0035,Shift Lead,S24,Management,Full-time,38,Replacement,Filled,2024-03-19,2024-04-15,Jonah Pell
+JP0036,Night Shift Associate,S10,Night,Part-time,32,Growth,Filled,2024-03-12,2024-05-16,Priya Castell
+JP0037,Store Associate,S07,Grocery,Part-time,20,Replacement,Filled,2024-04-06,2024-05-12,Tomas Reyne
+JP0038,Night Shift Associate,S09,Night,Full-time,38,Replacement,Filled,2024-03-30,2024-05-12,Jonah Pell
+JP0039,Night Shift Associate,S12,Night,Full-time,38,Replacement,Filled,2024-04-01,2024-04-26,Priya Castell
+JP0040,Cashier,S11,Front End,Part-time,20,Growth,Filled,2024-03-26,2024-04-22,Ada Brightwell
+JP0041,Store Associate,S18,Grocery,Part-time,28,Replacement,Filled,2024-04-05,2024-05-07,Priya Castell
+JP0042,Store Associate,S21,Grocery,Part-time,28,Replacement,Closed,2024-04-10,,Tomas Reyne
+JP0043,Cashier,S13,Front End,Part-time,18,Growth,Filled,2024-04-06,2024-05-04,Priya Castell
+JP0044,Shift Lead,S13,Management,Full-time,38,Replacement,Filled,2024-04-08,2024-05-01,Priya Castell
+JP0045,Deli Assistant,S10,Fresh,Part-time,26,Growth,Filled,2024-04-13,2024-05-13,Jonah Pell
+JP0046,Cashier,S15,Front End,Full-time,30,Replacement,Filled,2024-04-25,2024-06-08,Ada Brightwell
+JP0047,Deli Assistant,S15,Fresh,Full-time,38,Replacement,Filled,2024-04-22,2024-05-15,Ada Brightwell
+JP0048,Night Shift Associate,S24,Night,Full-time,38,Replacement,Closed,2024-04-26,,Tomas Reyne
+JP0049,Night Shift Associate,S13,Night,Part-time,30,Replacement,Filled,2024-04-29,2024-06-18,Jonah Pell
+JP0050,Night Shift Associate,S17,Night,Part-time,32,Growth,Filled,2024-04-21,2024-06-07,Priya Castell
+JP0051,Store Associate,S01,Grocery,Part-time,32,Replacement,Filled,2024-05-05,2024-06-01,Tomas Reyne
+JP0052,Cashier,S08,Front End,Full-time,30,Replacement,Filled,2024-04-25,2024-05-22,Tomas Reyne
+JP0053,Deli Assistant,S21,Fresh,Full-time,38,Replacement,Filled,2024-05-03,2024-05-27,Priya Castell
+JP0054,Deli Assistant,S24,Fresh,Full-time,38,Replacement,Filled,2024-04-22,2024-05-15,Tomas Reyne
+JP0055,Night Shift Associate,S02,Night,Part-time,30,Growth,Filled,2024-04-28,2024-06-20,Ada Brightwell
+JP0056,Cashier,S01,Front End,Full-time,30,Replacement,Filled,2024-05-05,2024-06-07,Ada Brightwell
+JP0057,Store Associate,S15,Grocery,Full-time,38,Growth,Filled,2024-04-29,2024-06-18,Tomas Reyne
+JP0058,Cashier,S05,Front End,Part-time,20,Replacement,Filled,2024-05-12,2024-06-24,Priya Castell
+JP0059,Deli Assistant,S19,Fresh,Part-time,24,Replacement,Closed,2024-05-14,,Jonah Pell
+JP0060,Store Associate,S22,Grocery,Part-time,22,Replacement,Filled,2024-05-19,2024-06-12,Priya Castell
+JP0061,Night Shift Associate,S03,Night,Full-time,38,Growth,Closed,2024-05-15,,Priya Castell
+JP0062,Store Associate,S19,Grocery,Full-time,38,Replacement,Filled,2024-05-31,2024-06-27,Jonah Pell
+JP0063,Store Associate,S19,Grocery,Part-time,32,Replacement,Filled,2024-06-02,2024-06-19,Priya Castell
+JP0064,Cashier,S01,Front End,Part-time,16,Replacement,Filled,2024-06-03,2024-06-26,Jonah Pell
+JP0065,Cashier,S01,Front End,Full-time,30,Replacement,Filled,2024-05-30,2024-06-26,Tomas Reyne
+JP0066,Night Shift Associate,S08,Night,Part-time,32,Replacement,Closed,2024-06-05,,Jonah Pell
+JP0067,Store Associate,S24,Grocery,Part-time,26,Replacement,Filled,2024-05-28,2024-06-17,Priya Castell
+JP0068,Store Associate,S13,Grocery,Part-time,26,Replacement,Filled,2024-06-12,2024-07-08,Priya Castell
+JP0069,Cashier,S22,Front End,Part-time,24,Replacement,Filled,2024-06-13,2024-07-07,Jonah Pell
+JP0070,Store Associate,S24,Grocery,Full-time,38,Replacement,Filled,2024-06-08,2024-07-02,Priya Castell
+JP0071,Night Shift Associate,S10,Night,Full-time,38,Replacement,Filled,2024-06-07,2024-07-26,Priya Castell
+JP0072,Deli Assistant,S15,Fresh,Full-time,38,Replacement,Filled,2024-06-16,2024-07-26,Jonah Pell
+JP0073,Store Associate,S19,Grocery,Full-time,38,Growth,Filled,2024-06-04,2024-06-16,Priya Castell
+JP0074,Deli Assistant,S02,Fresh,Part-time,26,Replacement,Filled,2024-06-18,2024-07-21,Tomas Reyne
+JP0075,Cashier,S08,Front End,Part-time,18,Replacement,Filled,2024-06-17,2024-07-13,Priya Castell
+JP0076,Store Associate,S24,Grocery,Full-time,38,Replacement,Filled,2024-06-16,2024-06-30,Ada Brightwell
+JP0077,Cashier,S21,Front End,Full-time,30,Replacement,Filled,2024-06-16,2024-07-06,Jonah Pell
+JP0078,Store Associate,S21,Grocery,Part-time,32,Replacement,Filled,2024-06-27,2024-07-16,Tomas Reyne
+JP0079,Store Associate,S24,Grocery,Part-time,32,Replacement,Filled,2024-06-25,2024-07-15,Ada Brightwell
+JP0080,Store Associate,S20,Grocery,Part-time,22,Growth,Filled,2024-06-20,2024-07-22,Ada Brightwell
+JP0081,Night Shift Associate,S15,Night,Full-time,38,Replacement,Filled,2024-06-26,2024-08-14,Ada Brightwell
+JP0082,Store Associate,S22,Grocery,Full-time,38,Replacement,Filled,2024-07-04,2024-08-02,Priya Castell
+JP0083,Shift Lead,S22,Management,Full-time,38,Growth,Filled,2024-06-28,2024-08-19,Tomas Reyne
+JP0084,Cashier,S24,Front End,Part-time,16,Replacement,Filled,2024-07-11,2024-08-09,Ada Brightwell
+JP0085,Deli Assistant,S21,Fresh,Full-time,38,Replacement,Filled,2024-07-11,2024-08-02,Priya Castell
+JP0086,Cashier,S15,Front End,Full-time,30,Replacement,Filled,2024-07-05,2024-08-24,Jonah Pell
+JP0087,Store Associate,S06,Grocery,Full-time,38,Replacement,Filled,2024-07-20,2024-08-23,Tomas Reyne
+JP0088,Shift Lead,S08,Management,Full-time,38,Replacement,Filled,2024-07-13,2024-08-08,Tomas Reyne
+JP0089,Cashier,S01,Front End,Full-time,30,Replacement,Filled,2024-07-13,2024-07-26,Tomas Reyne
+JP0090,Deli Assistant,S07,Fresh,Part-time,28,Growth,Filled,2024-07-09,2024-08-17,Priya Castell
+JP0091,Cashier,S12,Front End,Part-time,22,Replacement,Filled,2024-07-27,2024-08-21,Tomas Reyne
+JP0092,Cashier,S22,Front End,Part-time,24,Replacement,Filled,2024-07-22,2024-08-16,Priya Castell
+JP0093,Store Associate,S07,Grocery,Part-time,20,Replacement,Filled,2024-07-24,2024-08-20,Tomas Reyne
+JP0094,Shift Lead,S16,Management,Full-time,38,Replacement,Filled,2024-07-21,2024-08-17,Ada Brightwell
+JP0095,Cashier,S24,Front End,Full-time,30,Growth,Filled,2024-07-17,2024-08-16,Jonah Pell
+JP0096,Cashier,S03,Front End,Part-time,20,Replacement,Filled,2024-07-31,2024-09-03,Tomas Reyne
+JP0097,Night Shift Associate,S13,Night,Full-time,38,Replacement,Filled,2024-07-28,2024-08-16,Ada Brightwell
+JP0098,Store Associate,S12,Grocery,Full-time,38,Replacement,Filled,2024-08-03,2024-08-18,Jonah Pell
+JP0099,Deli Assistant,S07,Fresh,Full-time,38,Replacement,Filled,2024-08-06,2024-09-06,Tomas Reyne
+JP0100,Store Associate,S01,Grocery,Full-time,38,Replacement,Filled,2024-08-14,2024-09-11,Jonah Pell
+JP0101,Night Shift Associate,S10,Night,Full-time,38,Replacement,Filled,2024-08-07,2024-10-10,Jonah Pell
+JP0102,Store Associate,S19,Grocery,Full-time,38,Replacement,Filled,2024-08-12,2024-08-31,Priya Castell
+JP0103,Shift Lead,S23,Management,Full-time,38,Replacement,Filled,2024-08-14,2024-09-09,Ada Brightwell
+JP0104,Assistant Manager,S07,Management,Full-time,40,Replacement,Filled,2024-08-07,2024-10-05,Ada Brightwell
+JP0105,Store Associate,S17,Grocery,Full-time,38,Growth,Filled,2024-08-05,2024-08-21,Tomas Reyne
+JP0106,Deli Assistant,S15,Fresh,Part-time,30,Replacement,Filled,2024-08-16,2024-10-03,Jonah Pell
+JP0107,Cashier,S10,Front End,Part-time,22,Growth,Filled,2024-08-16,2024-09-19,Jonah Pell
+JP0108,Night Shift Associate,S20,Night,Part-time,30,Replacement,Filled,2024-08-28,2024-09-22,Priya Castell
+JP0109,Night Shift Associate,S23,Night,Part-time,30,Replacement,Filled,2024-08-25,2024-09-17,Ada Brightwell
+JP0110,Cashier,S16,Front End,Full-time,30,Growth,Filled,2024-08-22,2024-09-09,Jonah Pell
+JP0111,Deli Assistant,S18,Fresh,Part-time,30,Replacement,Closed,2024-08-31,,Priya Castell
+JP0112,Store Associate,S07,Grocery,Full-time,38,Replacement,Filled,2024-09-13,2024-10-11,Jonah Pell
+JP0113,Store Associate,S08,Grocery,Part-time,30,Replacement,Filled,2024-09-11,2024-10-17,Priya Castell
+JP0114,Night Shift Associate,S02,Night,Part-time,30,Replacement,Closed,2024-09-16,,Tomas Reyne
+JP0115,Cashier,S22,Front End,Part-time,20,Replacement,Filled,2024-09-09,2024-09-27,Ada Brightwell
+JP0116,Store Associate,S19,Grocery,Part-time,22,Replacement,Filled,2024-09-18,2024-10-04,Ada Brightwell
+JP0117,Store Associate,S24,Grocery,Part-time,30,Replacement,Filled,2024-09-13,2024-10-06,Tomas Reyne
+JP0118,Cashier,S15,Front End,Full-time,30,Replacement,Filled,2024-09-19,2024-10-23,Tomas Reyne
+JP0119,Night Shift Associate,S12,Night,Part-time,32,Growth,Filled,2024-09-10,2024-10-23,Tomas Reyne
+JP0120,Cashier,S19,Front End,Full-time,30,Replacement,Filled,2024-09-23,2024-10-24,Tomas Reyne
+JP0121,Night Shift Associate,S15,Night,Full-time,38,Replacement,Filled,2024-09-22,2024-12-04,Priya Castell
+JP0122,Store Associate,S22,Grocery,Part-time,22,Replacement,Filled,2024-10-03,2024-11-04,Jonah Pell
+JP0123,Store Associate,S04,Grocery,Full-time,38,Growth,Filled,2024-09-25,2024-10-28,Ada Brightwell
+JP0124,Shift Lead,S07,Management,Full-time,38,Replacement,Filled,2024-10-08,2024-10-30,Tomas Reyne
+JP0125,Night Shift Associate,S12,Night,Part-time,32,Replacement,Filled,2024-10-08,2024-11-06,Priya Castell
+JP0126,Store Associate,S04,Grocery,Part-time,30,Replacement,Filled,2024-10-06,2024-11-07,Priya Castell
+JP0127,Store Associate,S19,Grocery,Full-time,38,Replacement,Filled,2024-10-06,2024-11-04,Priya Castell
+JP0128,Cashier,S04,Front End,Part-time,16,Replacement,Filled,2024-10-17,2024-11-14,Tomas Reyne
+JP0129,Assistant Manager,S13,Management,Full-time,40,Replacement,Filled,2024-10-19,2024-12-11,Priya Castell
+JP0130,Cashier,S13,Front End,Part-time,20,Replacement,Filled,2024-10-10,2024-10-29,Tomas Reyne
+JP0131,Store Associate,S17,Grocery,Part-time,24,Replacement,Filled,2024-10-12,2024-11-20,Ada Brightwell
+JP0132,Store Associate,S18,Grocery,Part-time,22,Replacement,Filled,2024-10-17,2024-11-01,Ada Brightwell
+JP0133,Cashier,S10,Front End,Part-time,20,Replacement,Closed,2024-10-13,,Jonah Pell
+JP0134,Store Associate,S11,Grocery,Part-time,28,Growth,Filled,2024-10-09,2024-10-28,Priya Castell
+JP0135,Cashier,S07,Front End,Part-time,24,Replacement,Filled,2024-10-21,2024-11-24,Jonah Pell
+JP0136,Night Shift Associate,S15,Night,Full-time,38,Replacement,Filled,2024-10-21,2024-11-23,Jonah Pell
+JP0137,Store Associate,S18,Grocery,Full-time,38,Replacement,Filled,2024-10-19,2024-11-10,Priya Castell
+JP0138,Deli Assistant,S06,Fresh,Full-time,38,Replacement,Filled,2024-11-03,2024-11-21,Ada Brightwell
+JP0139,Store Associate,S22,Grocery,Full-time,38,Replacement,Filled,2024-10-26,2024-11-21,Tomas Reyne
+JP0140,Shift Lead,S08,Management,Full-time,38,Replacement,Filled,2024-10-30,2024-12-19,Tomas Reyne
+JP0141,Deli Assistant,S07,Fresh,Full-time,38,Replacement,Filled,2024-10-27,2024-11-28,Jonah Pell
+JP0142,Store Associate,S15,Grocery,Full-time,38,Replacement,Filled,2024-11-04,2024-11-24,Tomas Reyne
+JP0143,Deli Assistant,S12,Fresh,Part-time,32,Replacement,Closed,2024-11-07,,Ada Brightwell
+JP0144,Store Associate,S08,Grocery,Full-time,38,Replacement,Filled,2024-11-08,2024-11-30,Priya Castell
+JP0145,Shift Lead,S02,Management,Full-time,38,Replacement,Filled,2024-11-14,2024-12-17,Tomas Reyne
+JP0146,Deli Assistant,S12,Fresh,Part-time,24,Replacement,Filled,2024-11-12,2024-11-28,Jonah Pell
+JP0147,Store Associate,S13,Grocery,Part-time,30,Replacement,Filled,2024-11-13,2024-12-16,Jonah Pell
+JP0148,Cashier,S19,Front End,Part-time,18,Replacement,Filled,2024-11-11,2024-12-09,Priya Castell
+JP0149,Cashier,S15,Front End,Part-time,16,Replacement,Filled,2024-11-18,2024-12-27,Priya Castell
+JP0150,Store Associate,S21,Grocery,Part-time,26,Replacement,Filled,2024-11-25,2024-12-12,Ada Brightwell
+JP0151,Store Associate,S19,Grocery,Part-time,22,Replacement,Filled,2024-11-11,2024-12-07,Ada Brightwell
+JP0152,Cashier,S23,Front End,Part-time,22,Growth,Filled,2024-11-13,2024-12-14,Jonah Pell
+JP0153,Cashier,S07,Front End,Full-time,30,Replacement,Filled,2024-11-29,2025-01-08,Priya Castell
+JP0154,Cashier,S01,Front End,Part-time,18,Replacement,Filled,2024-12-05,2025-01-07,Jonah Pell
+JP0155,Shift Lead,S19,Management,Full-time,38,Replacement,Filled,2024-11-30,2025-01-07,Priya Castell
+JP0156,Store Associate,S24,Grocery,Full-time,38,Replacement,Filled,2024-12-06,2024-12-30,Jonah Pell
+JP0157,Cashier,S06,Front End,Full-time,30,Replacement,Filled,2024-12-06,2024-12-25,Jonah Pell
+JP0158,Night Shift Associate,S21,Night,Part-time,32,Replacement,Closed,2024-12-09,,Jonah Pell
+JP0159,Store Associate,S23,Grocery,Part-time,22,Replacement,Closed,2024-12-14,,Jonah Pell
+JP0160,Cashier,S01,Front End,Part-time,22,Replacement,Filled,2024-12-16,2025-01-06,Tomas Reyne
+JP0161,Night Shift Associate,S01,Night,Part-time,32,Replacement,Filled,2024-12-19,2025-01-20,Tomas Reyne
+JP0162,Store Associate,S06,Grocery,Part-time,32,Replacement,Filled,2024-12-18,2025-01-03,Jonah Pell
+JP0163,Store Associate,S17,Grocery,Part-time,28,Replacement,Filled,2024-12-20,2025-01-08,Tomas Reyne
+JP0164,Store Associate,S08,Grocery,Full-time,38,Replacement,Filled,2024-12-20,2025-01-23,Tomas Reyne
+JP0165,Store Associate,S18,Grocery,Part-time,20,Growth,Filled,2024-12-09,2025-01-04,Tomas Reyne
+JP0166,Deli Assistant,S15,Fresh,Part-time,28,Replacement,Filled,2024-12-22,2025-02-04,Tomas Reyne
+JP0167,Night Shift Associate,S12,Night,Part-time,32,Replacement,Filled,2024-12-24,2025-01-17,Jonah Pell
+JP0168,Shift Lead,S17,Management,Full-time,38,Replacement,Filled,2024-12-27,2025-02-21,Jonah Pell
+JP0169,Shift Lead,S16,Management,Full-time,38,Replacement,Filled,2025-01-04,2025-01-31,Priya Castell
+JP0170,Shift Lead,S07,Management,Full-time,38,Replacement,Filled,2024-12-26,2025-01-31,Priya Castell
+JP0171,Deli Assistant,S07,Fresh,Full-time,38,Replacement,Filled,2025-01-04,2025-01-28,Ada Brightwell
+JP0172,Store Associate,S24,Grocery,Part-time,28,Replacement,Closed,2025-01-06,,Jonah Pell
+JP0173,Store Associate,S19,Grocery,Part-time,32,Replacement,Filled,2025-01-04,2025-01-19,Tomas Reyne
+JP0174,Store Associate,S24,Grocery,Part-time,28,Replacement,Closed,2025-01-05,,Priya Castell
+JP0175,Shift Lead,S15,Management,Full-time,38,Replacement,Filled,2025-01-17,2025-02-28,Tomas Reyne
+JP0176,Deli Assistant,S18,Fresh,Full-time,38,Replacement,Closed,2025-01-20,,Jonah Pell
+JP0177,Deli Assistant,S21,Fresh,Full-time,38,Replacement,Filled,2025-01-19,2025-02-21,Ada Brightwell
+JP0178,Cashier,S08,Front End,Part-time,20,Replacement,Filled,2025-01-20,2025-02-24,Priya Castell
+JP0179,Cashier,S15,Front End,Full-time,30,Replacement,Filled,2025-01-19,2025-02-24,Priya Castell
+JP0180,Deli Assistant,S07,Fresh,Part-time,24,Growth,Filled,2025-01-15,2025-02-10,Jonah Pell
+JP0181,Deli Assistant,S04,Fresh,Full-time,38,Replacement,Filled,2025-01-28,2025-03-04,Tomas Reyne
+JP0182,Deli Assistant,S07,Fresh,Part-time,32,Replacement,Filled,2025-01-27,2025-02-20,Jonah Pell
+JP0183,Store Associate,S24,Grocery,Full-time,38,Replacement,Filled,2025-01-30,2025-02-27,Ada Brightwell
+JP0184,Shift Lead,S07,Management,Full-time,38,Growth,Filled,2025-01-22,2025-03-07,Priya Castell
+JP0185,Assistant Manager,S17,Management,Full-time,40,Replacement,Closed,2025-02-14,,Tomas Reyne
+JP0186,Store Associate,S17,Grocery,Full-time,38,Replacement,Filled,2025-02-16,2025-03-17,Ada Brightwell
+JP0187,Store Associate,S17,Grocery,Part-time,20,Replacement,Filled,2025-02-10,2025-03-10,Ada Brightwell
+JP0188,Store Associate,S03,Grocery,Part-time,20,Replacement,Filled,2025-02-17,2025-03-26,Jonah Pell
+JP0189,Night Shift Associate,S24,Night,Part-time,30,Replacement,Filled,2025-02-15,2025-03-28,Ada Brightwell
+JP0190,Deli Assistant,S07,Fresh,Full-time,38,Replacement,Filled,2025-02-16,2025-03-17,Jonah Pell
+JP0191,Store Associate,S23,Grocery,Part-time,24,Growth,Filled,2025-02-13,2025-02-27,Ada Brightwell
+JP0192,Store Associate,S07,Grocery,Part-time,26,Replacement,Filled,2025-02-22,2025-04-01,Tomas Reyne
+JP0193,Cashier,S15,Front End,Part-time,16,Replacement,Filled,2025-02-25,2025-04-14,Tomas Reyne
+JP0194,Cashier,S18,Front End,Full-time,30,Replacement,Filled,2025-02-24,2025-03-15,Jonah Pell
+JP0195,Night Shift Associate,S07,Night,Full-time,38,Replacement,Filled,2025-02-25,2025-04-20,Tomas Reyne
+JP0196,Night Shift Associate,S13,Night,Part-time,30,Replacement,Filled,2025-03-03,2025-04-04,Ada Brightwell
+JP0197,Deli Assistant,S15,Fresh,Part-time,30,Replacement,Filled,2025-02-24,2025-04-03,Ada Brightwell
+JP0198,Night Shift Associate,S19,Night,Full-time,38,Growth,Filled,2025-02-17,2025-03-11,Jonah Pell
+JP0199,Cashier,S16,Front End,Full-time,30,Replacement,Filled,2025-03-06,2025-03-26,Tomas Reyne
+JP0200,Store Associate,S18,Grocery,Part-time,24,Replacement,Filled,2025-02-27,2025-03-14,Ada Brightwell
+JP0201,Night Shift Associate,S12,Night,Part-time,30,Replacement,Filled,2025-03-10,2025-04-23,Priya Castell
+JP0202,Night Shift Associate,S13,Night,Full-time,38,Replacement,Filled,2025-03-13,2025-04-17,Ada Brightwell
+JP0203,Cashier,S22,Front End,Full-time,30,Replacement,Filled,2025-03-13,2025-04-14,Jonah Pell
+JP0204,Cashier,S08,Front End,Full-time,30,Replacement,Filled,2025-03-10,2025-04-09,Ada Brightwell
+JP0205,Store Associate,S21,Grocery,Full-time,38,Growth,Filled,2025-03-03,2025-04-02,Tomas Reyne
+JP0206,Deli Assistant,S01,Fresh,Part-time,24,Replacement,Filled,2025-03-22,2025-04-21,Ada Brightwell
+JP0207,Cashier,S08,Front End,Part-time,18,Replacement,Closed,2025-03-19,,Ada Brightwell
+JP0208,Store Associate,S24,Grocery,Full-time,38,Replacement,Filled,2025-03-16,2025-04-01,Tomas Reyne
+JP0209,Cashier,S23,Front End,Part-time,24,Replacement,Filled,2025-03-16,2025-04-11,Ada Brightwell
+JP0210,Deli Assistant,S07,Fresh,Full-time,38,Replacement,Filled,2025-03-14,2025-04-04,Priya Castell
+JP0211,Deli Assistant,S18,Fresh,Full-time,38,Growth,Filled,2025-03-12,2025-04-09,Tomas Reyne
+JP0212,Shift Lead,S19,Management,Full-time,38,Replacement,Filled,2025-03-21,2025-04-15,Priya Castell
+JP0213,Cashier,S15,Front End,Part-time,24,Replacement,Filled,2025-03-19,2025-04-20,Priya Castell
+JP0214,Night Shift Associate,S21,Night,Full-time,38,Growth,Filled,2025-03-23,2025-04-21,Priya Castell
+JP0215,Store Associate,S17,Grocery,Part-time,24,Replacement,Closed,2025-03-29,,Priya Castell
+JP0216,Cashier,S02,Front End,Full-time,30,Replacement,Filled,2025-04-10,2025-04-26,Tomas Reyne
+JP0217,Cashier,S01,Front End,Part-time,22,Replacement,Filled,2025-04-08,2025-05-10,Ada Brightwell
+JP0218,Shift Lead,S16,Management,Full-time,38,Replacement,Filled,2025-04-12,2025-05-14,Tomas Reyne
+JP0219,Store Associate,S24,Grocery,Full-time,38,Replacement,Filled,2025-04-10,2025-05-09,Tomas Reyne
+JP0220,Cashier,S14,Front End,Part-time,16,Growth,Filled,2025-04-01,2025-04-16,Ada Brightwell
+JP0221,Cashier,S02,Front End,Part-time,24,Replacement,Filled,2025-04-15,2025-05-11,Priya Castell
+JP0222,Deli Assistant,S04,Fresh,Full-time,38,Replacement,Closed,2025-04-17,,Priya Castell
+JP0223,Night Shift Associate,S07,Night,Part-time,30,Replacement,Filled,2025-04-07,2025-05-22,Jonah Pell
+JP0224,Deli Assistant,S15,Fresh,Part-time,28,Replacement,Filled,2025-04-11,2025-05-04,Tomas Reyne
+JP0225,Cashier,S21,Front End,Part-time,20,Replacement,Filled,2025-04-16,2025-05-06,Priya Castell
+JP0226,Assistant Manager,S22,Management,Full-time,40,Replacement,Filled,2025-04-09,2025-06-10,Jonah Pell
+JP0227,Assistant Manager,S13,Management,Full-time,40,Growth,Filled,2025-04-07,2025-05-29,Priya Castell
+JP0228,Cashier,S04,Front End,Full-time,30,Replacement,Filled,2025-04-19,2025-05-09,Jonah Pell
+JP0229,Shift Lead,S08,Management,Full-time,38,Replacement,Filled,2025-04-17,2025-05-09,Priya Castell
+JP0230,Deli Assistant,S07,Fresh,Part-time,32,Replacement,Filled,2025-04-23,2025-05-21,Priya Castell
+JP0231,Store Associate,S20,Grocery,Part-time,24,Growth,Filled,2025-04-27,2025-05-16,Tomas Reyne
+JP0232,Store Associate,S12,Grocery,Full-time,38,Replacement,Filled,2025-05-10,2025-05-31,Ada Brightwell
+JP0233,Shift Lead,S24,Management,Full-time,38,Replacement,Filled,2025-05-04,2025-05-21,Jonah Pell
+JP0234,Store Associate,S07,Grocery,Full-time,38,Replacement,Filled,2025-05-11,2025-06-03,Jonah Pell
+JP0235,Cashier,S06,Front End,Part-time,16,Growth,Filled,2025-05-08,2025-05-25,Jonah Pell
+JP0236,Store Associate,S17,Grocery,Part-time,20,Replacement,Filled,2025-05-21,2025-06-24,Tomas Reyne
+JP0237,Store Associate,S01,Grocery,Part-time,20,Replacement,Filled,2025-05-22,2025-06-15,Tomas Reyne
+JP0238,Shift Lead,S15,Management,Full-time,38,Growth,Filled,2025-05-12,2025-07-07,Priya Castell
+JP0239,Deli Assistant,S02,Fresh,Full-time,38,Replacement,Filled,2025-05-29,2025-06-26,Ada Brightwell
+JP0240,Shift Lead,S12,Management,Full-time,38,Replacement,Filled,2025-05-28,2025-06-21,Ada Brightwell
+JP0241,Cashier,S12,Front End,Full-time,30,Replacement,Filled,2025-05-27,2025-06-26,Jonah Pell
+JP0242,Store Associate,S11,Grocery,Full-time,38,Replacement,Filled,2025-05-27,2025-06-17,Tomas Reyne
+JP0243,Store Associate,S18,Grocery,Full-time,38,Replacement,Filled,2025-06-01,2025-06-17,Jonah Pell
+JP0244,Store Associate,S09,Grocery,Part-time,30,Growth,Filled,2025-05-24,2025-06-19,Jonah Pell
+JP0245,Store Associate,S02,Grocery,Part-time,26,Growth,Filled,2025-05-30,2025-06-15,Tomas Reyne
+JP0246,Shift Lead,S04,Management,Full-time,38,Replacement,Filled,2025-06-11,2025-07-06,Ada Brightwell
+JP0247,Assistant Manager,S15,Management,Full-time,40,Replacement,Filled,2025-06-12,2025-07-20,Priya Castell
+JP0248,Cashier,S07,Front End,Part-time,20,Replacement,Closed,2025-06-10,,Ada Brightwell
+JP0249,Cashier,S08,Front End,Full-time,30,Replacement,Filled,2025-06-11,2025-07-07,Priya Castell
+JP0250,Cashier,S24,Front End,Part-time,24,Growth,Filled,2025-06-02,2025-06-21,Priya Castell
+JP0251,Shift Lead,S05,Management,Full-time,38,Replacement,Filled,2025-06-20,2025-08-07,Priya Castell
+JP0252,Cashier,S15,Front End,Part-time,18,Replacement,Filled,2025-06-20,2025-07-22,Ada Brightwell
+JP0253,Store Associate,S19,Grocery,Part-time,20,Replacement,Filled,2025-06-20,2025-07-18,Ada Brightwell
+JP0254,Store Associate,S19,Grocery,Part-time,20,Replacement,Filled,2025-06-27,2025-07-11,Priya Castell
+JP0255,Cashier,S20,Front End,Part-time,24,Replacement,Filled,2025-07-03,2025-07-17,Ada Brightwell
+JP0256,Store Associate,S09,Grocery,Part-time,26,Replacement,Filled,2025-06-28,2025-07-18,Tomas Reyne
+JP0257,Assistant Manager,S13,Management,Full-time,40,Replacement,Filled,2025-06-28,2025-08-21,Tomas Reyne
+JP0258,Deli Assistant,S07,Fresh,Part-time,30,Replacement,Filled,2025-07-01,2025-08-08,Tomas Reyne
+JP0259,Store Associate,S18,Grocery,Part-time,26,Replacement,Filled,2025-06-28,2025-07-17,Priya Castell
+JP0260,Store Associate,S01,Grocery,Part-time,20,Replacement,Filled,2025-07-06,2025-08-08,Jonah Pell
+JP0261,Shift Lead,S08,Management,Full-time,38,Replacement,Filled,2025-07-02,2025-08-03,Priya Castell
+JP0262,Night Shift Associate,S10,Night,Full-time,38,Replacement,Filled,2025-07-03,2025-09-01,Jonah Pell
+JP0263,Deli Assistant,S07,Fresh,Full-time,38,Replacement,Filled,2025-07-16,2025-08-26,Tomas Reyne
+JP0264,Store Associate,S24,Grocery,Part-time,24,Replacement,Filled,2025-07-11,2025-08-04,Jonah Pell
+JP0265,Night Shift Associate,S07,Night,Full-time,38,Replacement,Filled,2025-07-23,2025-08-24,Tomas Reyne
+JP0266,Store Associate,S09,Grocery,Part-time,26,Replacement,Filled,2025-07-24,2025-08-11,Priya Castell
+JP0267,Store Associate,S15,Grocery,Part-time,24,Replacement,Filled,2025-07-22,2025-09-09,Ada Brightwell
+JP0268,Store Associate,S20,Grocery,Full-time,38,Replacement,Closed,2025-07-18,,Ada Brightwell
+JP0269,Store Associate,S21,Grocery,Full-time,38,Growth,Filled,2025-07-20,2025-08-05,Priya Castell
+JP0270,Deli Assistant,S19,Fresh,Full-time,38,Growth,Filled,2025-07-23,2025-08-22,Tomas Reyne
+JP0271,Night Shift Associate,S22,Night,Full-time,38,Replacement,Filled,2025-08-01,2025-09-08,Priya Castell
+JP0272,Store Associate,S09,Grocery,Part-time,30,Replacement,Filled,2025-08-06,2025-08-27,Tomas Reyne
+JP0273,Deli Assistant,S11,Fresh,Part-time,28,Growth,Filled,2025-08-02,2025-08-20,Tomas Reyne
+JP0274,Night Shift Associate,S20,Night,Full-time,38,Replacement,Filled,2025-08-19,2025-10-09,Tomas Reyne
+JP0275,Cashier,S15,Front End,Part-time,22,Replacement,Filled,2025-08-10,2025-09-09,Ada Brightwell
+JP0276,Night Shift Associate,S23,Night,Full-time,38,Replacement,Filled,2025-08-18,2025-09-27,Priya Castell
+JP0277,Shift Lead,S15,Management,Full-time,38,Replacement,Filled,2025-08-20,2025-10-28,Priya Castell
+JP0278,Deli Assistant,S16,Fresh,Part-time,24,Growth,Filled,2025-08-16,2025-08-28,Ada Brightwell
+JP0279,Night Shift Associate,S04,Night,Part-time,32,Replacement,Filled,2025-08-22,2025-09-24,Ada Brightwell
+JP0280,Night Shift Associate,S05,Night,Full-time,38,Replacement,Filled,2025-08-27,2025-10-08,Priya Castell
+JP0281,Store Associate,S14,Grocery,Part-time,22,Replacement,Filled,2025-08-26,2025-10-02,Ada Brightwell
+JP0282,Cashier,S12,Front End,Part-time,18,Replacement,Filled,2025-08-24,2025-09-09,Priya Castell
+JP0283,Store Associate,S08,Grocery,Full-time,38,Replacement,Filled,2025-08-26,2025-09-17,Jonah Pell
+JP0284,Assistant Manager,S17,Management,Full-time,40,Replacement,Filled,2025-08-27,2025-11-09,Priya Castell
+JP0285,Night Shift Associate,S21,Night,Part-time,30,Replacement,Filled,2025-08-28,2025-10-19,Ada Brightwell
+JP0286,Store Associate,S22,Grocery,Full-time,38,Replacement,Closed,2025-08-28,,Priya Castell
+JP0287,Night Shift Associate,S23,Night,Full-time,38,Replacement,Filled,2025-09-04,2025-10-24,Priya Castell
+JP0288,Store Associate,S20,Grocery,Part-time,24,Replacement,Filled,2025-09-03,2025-09-18,Priya Castell
+JP0289,Cashier,S08,Front End,Part-time,22,Replacement,Filled,2025-09-06,2025-09-30,Ada Brightwell
+JP0290,Store Associate,S01,Grocery,Part-time,28,Replacement,Filled,2025-09-12,2025-10-01,Ada Brightwell
+JP0291,Night Shift Associate,S23,Night,Full-time,38,Replacement,Filled,2025-09-11,2025-10-20,Ada Brightwell
+JP0292,Store Associate,S23,Grocery,Part-time,28,Replacement,Filled,2025-09-08,2025-09-24,Jonah Pell
+JP0293,Cashier,S01,Front End,Part-time,18,Replacement,Filled,2025-09-09,2025-10-03,Priya Castell
+JP0294,Cashier,S24,Front End,Part-time,22,Growth,Closed,2025-09-04,,Ada Brightwell
+JP0295,Store Associate,S07,Grocery,Part-time,28,Replacement,Filled,2025-09-13,2025-10-23,Jonah Pell
+JP0296,Store Associate,S02,Grocery,Part-time,32,Replacement,Filled,2025-09-12,2025-10-05,Ada Brightwell
+JP0297,Store Associate,S19,Grocery,Full-time,38,Growth,Filled,2025-09-08,2025-10-09,Priya Castell
+JP0298,Store Associate,S19,Grocery,Full-time,38,Replacement,Filled,2025-09-19,2025-10-21,Jonah Pell
+JP0299,Store Associate,S03,Grocery,Full-time,38,Growth,Filled,2025-09-15,2025-10-19,Tomas Reyne
+JP0300,Shift Lead,S13,Management,Full-time,38,Replacement,Filled,2025-09-29,2025-10-20,Ada Brightwell
+JP0301,Shift Lead,S23,Management,Full-time,38,Replacement,Closed,2025-09-25,,Jonah Pell
+JP0302,Deli Assistant,S01,Fresh,Part-time,28,Replacement,Filled,2025-10-01,2025-10-23,Ada Brightwell
+JP0303,Assistant Manager,S13,Management,Full-time,40,Replacement,Filled,2025-10-02,2025-10-28,Priya Castell
+JP0304,Cashier,S12,Front End,Part-time,16,Replacement,Filled,2025-10-05,2025-10-22,Jonah Pell
+JP0305,Deli Assistant,S02,Fresh,Full-time,38,Growth,Filled,2025-09-24,2025-10-09,Priya Castell
+JP0306,Store Associate,S23,Grocery,Part-time,26,Replacement,Filled,2025-10-07,2025-11-08,Tomas Reyne
+JP0307,Cashier,S04,Front End,Part-time,24,Replacement,Filled,2025-10-01,2025-10-25,Tomas Reyne
+JP0308,Cashier,S15,Front End,Part-time,18,Replacement,Filled,2025-10-24,2025-11-23,Ada Brightwell
+JP0309,Deli Assistant,S13,Fresh,Full-time,38,Replacement,Filled,2025-10-29,2025-11-29,Ada Brightwell
+JP0310,Cashier,S23,Front End,Full-time,30,Replacement,Filled,2025-10-30,2025-11-28,Tomas Reyne
+JP0311,Deli Assistant,S07,Fresh,Full-time,38,Replacement,Filled,2025-10-22,2025-11-20,Jonah Pell
+JP0312,Deli Assistant,S19,Fresh,Part-time,28,Replacement,Filled,2025-11-01,2025-11-29,Ada Brightwell
+JP0313,Store Associate,S16,Grocery,Part-time,28,Replacement,Filled,2025-11-05,2025-11-29,Priya Castell
+JP0314,Assistant Manager,S07,Management,Full-time,40,Replacement,Filled,2025-11-08,2025-12-14,Priya Castell
+JP0315,Store Associate,S22,Grocery,Full-time,38,Replacement,Filled,2025-11-08,2025-12-15,Tomas Reyne
+JP0316,Night Shift Associate,S04,Night,Full-time,38,Replacement,Filled,2025-10-30,2025-12-22,Ada Brightwell
+JP0317,Store Associate,S19,Grocery,Part-time,26,Replacement,Filled,2025-11-05,2025-11-25,Priya Castell
+JP0318,Night Shift Associate,S07,Night,Full-time,38,Replacement,Filled,2025-11-07,2025-12-09,Jonah Pell
+JP0319,Deli Assistant,S14,Fresh,Part-time,30,Replacement,Closed,2025-11-15,,Tomas Reyne
+JP0320,Cashier,S24,Front End,Part-time,24,Replacement,Filled,2025-11-17,2025-12-16,Tomas Reyne
+JP0321,Cashier,S15,Front End,Full-time,30,Growth,Filled,2025-11-12,2025-12-02,Tomas Reyne
+JP0322,Store Associate,S24,Grocery,Part-time,32,Replacement,Filled,2025-11-23,2025-12-13,Priya Castell
+JP0323,Store Associate,S03,Grocery,Full-time,38,Replacement,Filled,2025-11-19,2025-12-13,Tomas Reyne
+JP0324,Store Associate,S19,Grocery,Part-time,32,Replacement,Open,2025-11-29,,Ada Brightwell
+JP0325,Shift Lead,S15,Management,Full-time,38,Replacement,Filled,2025-11-19,2025-12-18,Jonah Pell
+JP0326,Store Associate,S14,Grocery,Full-time,38,Replacement,Open,2025-12-05,,Priya Castell
+JP0327,Cashier,S11,Front End,Full-time,30,Growth,Filled,2025-11-29,2025-12-15,Tomas Reyne
+JP0328,Cashier,S11,Front End,Full-time,30,Replacement,Open,2025-12-02,,Jonah Pell
+JP0329,Shift Lead,S21,Management,Full-time,38,Replacement,Open,2025-12-09,,Tomas Reyne
+JP0330,Assistant Manager,S04,Management,Full-time,40,Replacement,Closed,2025-12-19,,Tomas Reyne
+JP0331,Night Shift Associate,S07,Night,Full-time,38,Replacement,Open,2025-12-16,,Tomas Reyne
+JP0332,Night Shift Associate,S12,Night,Part-time,32,Replacement,Open,2025-12-17,,Priya Castell
+JP0333,Night Shift Associate,S12,Night,Part-time,30,Replacement,Open,2025-12-16,,Tomas Reyne
+JP0334,Deli Assistant,S15,Fresh,Full-time,38,Replacement,Closed,2025-12-18,,Ada Brightwell
+JP0335,Cashier,S12,Front End,Full-time,30,Replacement,Open,2025-12-16,,Priya Castell
+JP0336,Night Shift Associate,S05,Night,Part-time,32,Replacement,Open,2025-12-24,,Priya Castell
+JP0337,Deli Assistant,S05,Fresh,Part-time,30,Replacement,Open,2025-12-19,,Priya Castell
+JP0338,Night Shift Associate,S17,Night,Part-time,30,Replacement,Open,2025-12-25,,Ada Brightwell
+JP0339,Shift Lead,S08,Management,Full-time,38,Replacement,Open,2025-12-24,,Priya Castell
+JP0340,Store Associate,S21,Grocery,Full-time,38,Replacement,Open,2025-12-25,,Jonah Pell
+JP0341,Night Shift Associate,S21,Night,Full-time,38,Replacement,Open,2025-12-17,,Ada Brightwell
+JP0342,Deli Assistant,S19,Fresh,Part-time,30,Replacement,Open,2025-12-25,,Priya Castell
+JP0343,Cashier,S15,Front End,Part-time,16,Replacement,Open,2025-12-25,,Priya Castell

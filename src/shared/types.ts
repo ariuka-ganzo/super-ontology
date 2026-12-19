@@ -285,8 +285,12 @@ export interface Exploration {
  * defaults from the model. See docs/EXPLORE.md.
  */
 export interface OntologySettings {
-  /** Per table id: the column that identifies a record and the one that names it. */
-  types?: Record<string, { key?: string; label?: string }>;
+  /**
+   * Per table id: the column that identifies a record and the one that names it; whether its rows are
+   * records, a weekly series shown inside the records it points at, or hidden; and which columns hold
+   * the dates and hours the HR measures use (see src/shared/ontology/workforce.ts; empty for none).
+   */
+  types?: Record<string, { key?: string; label?: string; show?: 'records' | 'series' | 'hidden'; roles?: Record<string, string> }>;
   /** Per link id (see src/shared/ontology/ontology.ts): followed or not, overriding the default. */
   links?: Record<string, boolean>;
   /** Text columns whose shared values become nodes of their own ("same city"), as "tableId.column". */

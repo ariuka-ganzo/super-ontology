@@ -84,6 +84,7 @@ export type MenuAction =
   | 'redo'
   | 'openSample'
   | 'openRecruitingSample'
+  | 'openWorkforceSample'
   | 'toggleTheme'
   | 'about';
 
@@ -125,8 +126,8 @@ export interface OntologyApi {
   query(req: QueryRequest): Promise<QueryResult>;
   cancel(requestId: string): Promise<void>;
   openProject(path?: string): Promise<OpenProjectResult | null>;
-  /** The sales sample, or the recruiting sample (candidates, job orders, applications and clients). */
-  openSample(which?: 'sales' | 'recruiting'): Promise<OpenProjectResult>;
+  /** The sales sample, the recruiting sample (candidates, job orders, applications and clients) or the workforce sample. */
+  openSample(which?: 'sales' | 'recruiting' | 'workforce'): Promise<OpenProjectResult>;
   saveProject(project: Project, path: string | null, saveAs: boolean): Promise<string | null>;
   exportPng(dataUrl: string, name: string): Promise<string | null>;
   exportCsv(req: QueryRequest, name: string): Promise<string | null>;

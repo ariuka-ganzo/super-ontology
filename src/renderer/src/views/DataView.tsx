@@ -58,6 +58,7 @@ export function DataView(): React.JSX.Element {
             <button onClick={() => setConnecting(true)}>Connect to a database…</button>
             <button onClick={() => void openSample()}>Open the sample project</button>
             <button onClick={() => void openSample(false, 'recruiting')}>Open the recruiting sample</button>
+            <button onClick={() => void openSample(false, 'workforce')}>Open the workforce sample</button>
           </div>
         </div>
         {dialog}

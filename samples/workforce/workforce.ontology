@@ -1,0 +1,661 @@
+{
+  "formatVersion": 6,
+  "name": "Workforce sample",
+  "model": {
+    "tables": [
+      {
+        "id": "stores",
+        "name": "Stores",
+        "source": {
+          "path": "stores.csv",
+          "format": "csv"
+        },
+        "columns": [
+          {
+            "name": "store_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "store_name",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "region",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "city",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "format",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "store_manager",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "opened_date",
+            "sourceType": "DATE",
+            "type": "date"
+          }
+        ],
+        "rowCount": 24
+      },
+      {
+        "id": "job_posts",
+        "name": "Job posts",
+        "source": {
+          "path": "job_posts.csv",
+          "format": "csv"
+        },
+        "columns": [
+          {
+            "name": "job_post_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "job_title",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "store_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "department",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "employment_type",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "contracted_hours",
+            "sourceType": "BIGINT",
+            "type": "integer"
+          },
+          {
+            "name": "reason",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "posted_date",
+            "sourceType": "DATE",
+            "type": "date"
+          },
+          {
+            "name": "filled_date",
+            "sourceType": "DATE",
+            "type": "date"
+          },
+          {
+            "name": "recruiter",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          }
+        ],
+        "rowCount": 343
+      },
+      {
+        "id": "candidates",
+        "name": "Candidates",
+        "source": {
+          "path": "candidates.csv",
+          "format": "csv"
+        },
+        "columns": [
+          {
+            "name": "candidate_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "candidate_name",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "email",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "city",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "source",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "created_date",
+            "sourceType": "DATE",
+            "type": "date"
+          }
+        ],
+        "rowCount": 4366
+      },
+      {
+        "id": "applications",
+        "name": "Applications",
+        "source": {
+          "path": "applications.csv",
+          "format": "csv"
+        },
+        "columns": [
+          {
+            "name": "application_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "candidate_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "job_post_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "applied_date",
+            "sourceType": "DATE",
+            "type": "date"
+          },
+          {
+            "name": "status",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          }
+        ],
+        "rowCount": 5549
+      },
+      {
+        "id": "employees_exited",
+        "name": "Exited employees",
+        "source": {
+          "path": "employees_exited.csv",
+          "format": "csv"
+        },
+        "columns": [
+          {
+            "name": "employee_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "candidate_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "employee_name",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "store_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "job_title",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "department",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "employment_type",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "contracted_hours",
+            "sourceType": "BIGINT",
+            "type": "integer"
+          },
+          {
+            "name": "manager",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "hire_date",
+            "sourceType": "DATE",
+            "type": "date"
+          },
+          {
+            "name": "hourly_rate",
+            "sourceType": "DOUBLE",
+            "type": "number"
+          },
+          {
+            "name": "exit_date",
+            "sourceType": "DATE",
+            "type": "date"
+          },
+          {
+            "name": "exit_type",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "exit_reason",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          }
+        ],
+        "rowCount": 317
+      },
+      {
+        "id": "employees",
+        "name": "Employees",
+        "source": {
+          "path": "employees_active.csv",
+          "format": "csv"
+        },
+        "columns": [
+          {
+            "name": "employee_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "candidate_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "employee_name",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "store_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "job_title",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "department",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "employment_type",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "contracted_hours",
+            "sourceType": "BIGINT",
+            "type": "integer"
+          },
+          {
+            "name": "manager",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "hire_date",
+            "sourceType": "DATE",
+            "type": "date"
+          },
+          {
+            "name": "hourly_rate",
+            "sourceType": "DOUBLE",
+            "type": "number"
+          },
+          {
+            "name": "exit_date",
+            "sourceType": "DATE",
+            "type": "date"
+          },
+          {
+            "name": "exit_type",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "exit_reason",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          }
+        ],
+        "rowCount": 840,
+        "steps": [
+          {
+            "id": "append_exited",
+            "kind": "append",
+            "tableId": "employees_exited"
+          }
+        ]
+      },
+      {
+        "id": "weekly_hours",
+        "name": "Weekly hours",
+        "source": {
+          "path": "weekly_hours.csv",
+          "format": "csv"
+        },
+        "columns": [
+          {
+            "name": "employee_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "store_id",
+            "sourceType": "VARCHAR",
+            "type": "string"
+          },
+          {
+            "name": "week_start",
+            "sourceType": "DATE",
+            "type": "date"
+          },
+          {
+            "name": "hours_worked",
+            "sourceType": "DOUBLE",
+            "type": "number"
+          }
+        ],
+        "rowCount": 52475
+      }
+    ],
+    "relationships": [
+      {
+        "id": "app_candidate",
+        "fromTable": "applications",
+        "fromColumn": "candidate_id",
+        "toTable": "candidates",
+        "toColumn": "candidate_id",
+        "cardinality": "many-to-one"
+      },
+      {
+        "id": "app_post",
+        "fromTable": "applications",
+        "fromColumn": "job_post_id",
+        "toTable": "job_posts",
+        "toColumn": "job_post_id",
+        "cardinality": "many-to-one"
+      },
+      {
+        "id": "post_store",
+        "fromTable": "job_posts",
+        "fromColumn": "store_id",
+        "toTable": "stores",
+        "toColumn": "store_id",
+        "cardinality": "many-to-one"
+      },
+      {
+        "id": "emp_store",
+        "fromTable": "employees",
+        "fromColumn": "store_id",
+        "toTable": "stores",
+        "toColumn": "store_id",
+        "cardinality": "many-to-one"
+      },
+      {
+        "id": "emp_candidate",
+        "fromTable": "employees",
+        "fromColumn": "candidate_id",
+        "toTable": "candidates",
+        "toColumn": "candidate_id",
+        "cardinality": "one-to-one"
+      },
+      {
+        "id": "hours_emp",
+        "fromTable": "weekly_hours",
+        "fromColumn": "employee_id",
+        "toTable": "employees",
+        "toColumn": "employee_id",
+        "cardinality": "many-to-one"
+      },
+      {
+        "id": "hours_store",
+        "fromTable": "weekly_hours",
+        "fromColumn": "store_id",
+        "toTable": "stores",
+        "toColumn": "store_id",
+        "cardinality": "many-to-one"
+      }
+    ],
+    "calcs": []
+  },
+  "worksheets": [
+    {
+      "id": "exits",
+      "name": "Exits by reason",
+      "spec": {
+        "chartType": "bar",
+        "columns": [
+          {
+            "id": "i2",
+            "field": {
+              "kind": "column",
+              "table": "employees",
+              "column": "exit_reason"
+            },
+            "role": "dimension"
+          }
+        ],
+        "rows": [
+          {
+            "id": "i1",
+            "field": {
+              "kind": "column",
+              "table": "employees",
+              "column": "employee_id"
+            },
+            "role": "measure",
+            "agg": "COUNTD"
+          }
+        ],
+        "tooltip": [],
+        "filters": [
+          {
+            "id": "f1",
+            "kind": "values",
+            "field": {
+              "kind": "column",
+              "table": "employees",
+              "column": "exit_reason"
+            },
+            "values": [
+              null
+            ],
+            "exclude": true
+          }
+        ],
+        "sort": {
+          "itemId": "i1",
+          "dir": "desc"
+        }
+      }
+    },
+    {
+      "id": "hours",
+      "name": "Hours worked per week",
+      "spec": {
+        "chartType": "line",
+        "columns": [
+          {
+            "id": "i3",
+            "field": {
+              "kind": "column",
+              "table": "weekly_hours",
+              "column": "week_start"
+            },
+            "role": "dimension",
+            "dateLevel": "week"
+          }
+        ],
+        "rows": [
+          {
+            "id": "i4",
+            "field": {
+              "kind": "column",
+              "table": "weekly_hours",
+              "column": "hours_worked"
+            },
+            "role": "measure",
+            "agg": "SUM"
+          }
+        ],
+        "tooltip": [],
+        "filters": []
+      }
+    },
+    {
+      "id": "headcount",
+      "name": "Employees by store",
+      "spec": {
+        "chartType": "stackedBar",
+        "columns": [
+          {
+            "id": "i5",
+            "field": {
+              "kind": "column",
+              "table": "stores",
+              "column": "store_name"
+            },
+            "role": "dimension"
+          }
+        ],
+        "rows": [
+          {
+            "id": "i6",
+            "field": {
+              "kind": "column",
+              "table": "employees",
+              "column": "employee_id"
+            },
+            "role": "measure",
+            "agg": "COUNTD"
+          }
+        ],
+        "tooltip": [],
+        "filters": [],
+        "color": {
+          "id": "i7",
+          "field": {
+            "kind": "column",
+            "table": "employees",
+            "column": "exit_type"
+          },
+          "role": "dimension"
+        }
+      }
+    },
+    {
+      "id": "posts",
+      "name": "Job posts by status",
+      "spec": {
+        "chartType": "bar",
+        "columns": [
+          {
+            "id": "i8",
+            "field": {
+              "kind": "column",
+              "table": "job_posts",
+              "column": "status"
+            },
+            "role": "dimension"
+          }
+        ],
+        "rows": [
+          {
+            "id": "i9",
+            "field": {
+              "kind": "column",
+              "table": "job_posts",
+              "column": "job_post_id"
+            },
+            "role": "measure",
+            "agg": "COUNTD"
+          }
+        ],
+        "tooltip": [],
+        "filters": []
+      }
+    }
+  ],
+  "dashboards": [
+    {
+      "id": "workforce",
+      "name": "Workforce overview",
+      "pages": [
+        {
+          "id": "p1",
+          "name": "Page 1",
+          "tiles": [
+            {
+              "id": "t1",
+              "kind": "worksheet",
+              "worksheetId": "exits",
+              "layout": {
+                "x": 0,
+                "y": 0,
+                "w": 6,
+                "h": 6
+              }
+            },
+            {
+              "id": "t2",
+              "kind": "worksheet",
+              "worksheetId": "posts",
+              "layout": {
+                "x": 6,
+                "y": 0,
+                "w": 6,
+                "h": 6
+              }
+            },
+            {
+              "id": "t3",
+              "kind": "worksheet",
+              "worksheetId": "hours",
+              "layout": {
+                "x": 0,
+                "y": 6,
+                "w": 12,
+                "h": 5
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

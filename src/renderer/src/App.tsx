@@ -75,6 +75,8 @@ export function App(): React.JSX.Element {
           return void openSample();
         case 'openRecruitingSample':
           return void openSample(false, 'recruiting');
+        case 'openWorkforceSample':
+          return void openSample(false, 'workforce');
         case 'save':
           return void saveProject(false);
         case 'saveAs':
