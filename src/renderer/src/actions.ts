@@ -365,7 +365,7 @@ export async function openProject(path?: string): Promise<void> {
   }
 }
 
-export async function openSample(skipConfirm = false, which: 'sales' | 'recruiting' = 'sales'): Promise<void> {
+export async function openSample(skipConfirm = false, which: 'sales' | 'recruiting' | 'workforce' = 'sales'): Promise<void> {
   if (!skipConfirm && !confirmDiscard()) return;
   s().setBusy('Opening sample project…');
   try {

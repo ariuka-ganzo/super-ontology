@@ -30,6 +30,8 @@ extraResources:
       - '*.ontology'
       - 'recruiting/*.csv'
       - 'recruiting/*.ontology'
+      - 'workforce/*.csv'
+      - 'workforce/*.ontology'
 fileAssociations:
   - ext: ontology
     name: Super Ontology project

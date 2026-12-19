@@ -6,6 +6,7 @@
 // Everything here is pure. Queries are ordinary view queries run through a Runner, so cleaning
 // steps, data source filters and the query cache all apply. See docs/EXPLORE.md.
 import type { Runner } from '../explore/graph';
+import { appendSources } from '../prep/prep';
 import type { ColumnDef, DataType, FieldRef, FilterDef, Model, OntologySettings, Scalar, ShelfItem, SortSpec, TableDef, VizSpec } from '../types';
 
 /** Names of columns that identify records rather than describe them. */
@@ -19,6 +20,8 @@ const CATEGORY_HINTS = [
   /region|city|country|location/i
 ];
 const DATE_HINT = /date|created|opened|applied|ordered|time/i;
+/** A date column naming a period: a table of measurements per week reads as a series, not as records. */
+const PERIOD_HINT = /week|period|month|shift|pay|day/i;
 const MEASURE_HINTS = [/sales|revenue|amount|value|salary|fee|price|total|spend/i, /profit|margin|cost/i, /quantity|qty|units|days|hours|score/i];
 /** Outcomes counted as success, to turn a breakdown into a rate ("14% hired"). */
 const SUCCESS = /^(hired|placed|won|closed won|accepted|offer accepted|completed|filled|converted|success|successful|delivered|paid)$/i;
@@ -41,6 +44,20 @@ export interface ObjectType {
   /** Position, for a stable colour. */
   index: number;
   table: TableDef;
+  /**
+   * records: its rows are records in the graph. series: measurements over time (weekly hours), shown
+   * inside the records it points at. hidden: not shown (for example a table appended to another).
+   */
+  show: 'records' | 'series' | 'hidden';
+}
+
+/** A table of measurements over time, read as a series inside the records it points at. */
+export interface SeriesType {
+  type: ObjectType;
+  date: string;
+  measures: string[];
+  /** The record types it points at, and through which columns. */
+  parents: { type: string; col: string; parentCol: string }[];
 }
 
 /**
@@ -97,6 +114,22 @@ function guessKey(t: TableDef, model: Model): string {
   return (t.columns.find((c) => IDISH.test(c.name) && !pointing.has(c.name)) ?? t.columns[0])?.name ?? '';
 }
 
+/**
+ * A table that measures something per period: a date column naming a period (week_start), a number
+ * that is not an id (hours_worked), and nothing pointing at it.
+ */
+function seriesColumns(t: TableDef, model: Model): { date: string; measures: string[] } | null {
+  const pointedAt = model.relationships.some(
+    (r) => (r.toTable === t.id && r.cardinality !== 'one-to-many') || (r.fromTable === t.id && r.cardinality === 'one-to-many')
+  );
+  const pointsOut = model.relationships.some(
+    (r) => (r.fromTable === t.id && r.cardinality === 'many-to-one') || (r.toTable === t.id && r.cardinality === 'one-to-many')
+  );
+  const date = t.columns.find((c) => (typeOf(c) === 'date' || typeOf(c) === 'datetime') && PERIOD_HINT.test(c.name));
+  const measures = t.columns.filter((c) => (typeOf(c) === 'number' || typeOf(c) === 'integer') && !IDISH.test(c.name)).map((c) => c.name);
+  return !pointedAt && pointsOut && date && measures.length ? { date: date.name, measures: measures.slice(0, 3) } : null;
+}
+
 function guessLabel(t: TableDef, key: string): string {
   const one = norm(singular(t.name));
   const names = t.columns.filter((c) => c.name !== key && typeOf(c) === 'string' && NAMEISH.test(c.name));
@@ -109,17 +142,22 @@ export class Ontology {
   readonly links: LinkType[];
   /** Text columns that could link records sharing a value, per table. */
   readonly valueColumns: Map<string, string[]>;
+  readonly series: SeriesType[];
   private readonly byId: Map<string, ObjectType>;
 
   constructor(
     readonly model: Model,
     readonly settings: OntologySettings = {}
   ) {
+    const appended = new Set(model.tables.flatMap((t) => appendSources(t.steps)));
     this.types = model.tables.map((t, index) => {
       const s = settings.types?.[t.id];
       const key = s?.key && t.columns.some((c) => c.name === s.key) ? s.key : guessKey(t, model);
       const label = s?.label && t.columns.some((c) => c.name === s.label) ? s.label : guessLabel(t, key);
-      return { id: t.id, name: t.name, one: singular(t.name), key, label, index, table: t };
+      const canSeries = !!seriesColumns(t, model);
+      const guess = canSeries && label === key ? 'series' : appended.has(t.id) ? 'hidden' : 'records';
+      const show = s?.show === 'series' && !canSeries ? 'records' : (s?.show ?? guess);
+      return { id: t.id, name: t.name, one: singular(t.name), key, label, index, table: t, show };
     });
     this.byId = new Map(this.types.map((t) => [t.id, t]));
     this.valueColumns = new Map(
@@ -129,6 +167,23 @@ export class Ontology {
       ])
     );
     this.links = this.findLinks();
+    this.series = this.types.flatMap((t): SeriesType[] => {
+      const cols = t.show === 'series' ? seriesColumns(t.table, model) : null;
+      if (!cols) return [];
+      const parents = model.relationships.flatMap((r) =>
+        r.fromTable === t.id && r.cardinality === 'many-to-one' && this.byId.get(r.toTable)?.show === 'records'
+          ? [{ type: r.toTable, col: r.fromColumn, parentCol: r.toColumn }]
+          : r.toTable === t.id && r.cardinality === 'one-to-many' && this.byId.get(r.fromTable)?.show === 'records'
+            ? [{ type: r.fromTable, col: r.toColumn, parentCol: r.fromColumn }]
+            : []
+      );
+      return parents.length ? [{ type: t, ...cols, parents }] : [];
+    });
+  }
+
+  /** The types whose rows are records in the graph. */
+  get recordTypes(): ObjectType[] {
+    return this.types.filter((t) => t.show === 'records');
   }
 
   type(id: string): ObjectType | undefined {
@@ -146,7 +201,9 @@ export class Ontology {
 
   private findLinks(): LinkType[] {
     const { model, settings } = this;
-    const rels = model.relationships.filter((r) => this.byId.has(r.fromTable) && this.byId.has(r.toTable));
+    // Only tables shown as records take part in links; series appear inside the records they point at.
+    const shown = (id: string): boolean => this.byId.get(id)?.show === 'records';
+    const rels = model.relationships.filter((r) => shown(r.fromTable) && shown(r.toTable));
     // Joining tables: on the many side of two or more relationships, pointed at by none, and with no
     // name of their own. Their rows read better as details of a direct link than as records.
     const manySide = (tableId: string): { rel: (typeof rels)[number]; own: string; other: string; otherCol: string }[] =>
@@ -159,7 +216,7 @@ export class Ontology {
       );
     const bridges = new Set<string>();
     const out: LinkType[] = [];
-    for (const t of this.types) {
+    for (const t of this.recordTypes) {
       const sides = manySide(t.id).filter((s) => s.other !== t.id);
       const pointedAt = rels.some((r) => (r.toTable === t.id && r.cardinality !== 'one-to-many') || (r.fromTable === t.id && r.cardinality === 'one-to-many'));
       if (sides.length < 2 || pointedAt || t.label !== t.key) continue;
@@ -202,7 +259,7 @@ export class Ontology {
         on: settings.links?.[id] ?? !(bridges.has(r.fromTable) || bridges.has(r.toTable))
       });
     }
-    for (const t of this.types)
+    for (const t of this.recordTypes)
       for (const c of this.valueColumns.get(t.id) ?? []) {
         const id = `val:${t.id}.${c}`;
         out.push({
@@ -267,11 +324,11 @@ export interface Side {
 
 // ------------------------------------------------------------------ query helpers
 
-const col = (table: string, column: string): FieldRef => ({ kind: 'column', table, column });
-const dimItem = (id: string, table: string, column: string): ShelfItem => ({ id, field: col(table, column), role: 'dimension' });
-const countItem = (table: string, column: string, agg: 'COUNT' | 'COUNTD'): ShelfItem => ({ id: 'n', field: col(table, column), role: 'measure', agg });
-const isIn = (id: string, table: string, column: string, values: Scalar[]): FilterDef => ({ id, kind: 'values', field: col(table, column), values });
-const spec = (columns: ShelfItem[], rows: ShelfItem[], filters: FilterDef[], sort?: SortSpec): VizSpec => ({
+export const col = (table: string, column: string): FieldRef => ({ kind: 'column', table, column });
+export const dimItem = (id: string, table: string, column: string): ShelfItem => ({ id, field: col(table, column), role: 'dimension' });
+export const countItem = (table: string, column: string, agg: 'COUNT' | 'COUNTD'): ShelfItem => ({ id: 'n', field: col(table, column), role: 'measure', agg });
+export const isIn = (id: string, table: string, column: string, values: Scalar[]): FilterDef => ({ id, kind: 'values', field: col(table, column), values });
+export const spec = (columns: ShelfItem[], rows: ShelfItem[], filters: FilterDef[], sort?: SortSpec): VizSpec => ({
   chartType: 'table',
   columns,
   rows,
@@ -279,9 +336,9 @@ const spec = (columns: ShelfItem[], rows: ShelfItem[], filters: FilterDef[], sor
   filters,
   ...(sort ? { sort } : {})
 });
-const present = (vals: Scalar[]): Scalar[] => [...new Set(vals.filter((v) => v !== null && v !== undefined))].slice(0, MAX_VALUES);
+export const present = (vals: Scalar[]): Scalar[] => [...new Set(vals.filter((v) => v !== null && v !== undefined))].slice(0, MAX_VALUES);
 
-async function count(run: Runner, table: string, column: string, filters: FilterDef[], agg: 'COUNT' | 'COUNTD' = 'COUNTD'): Promise<number> {
+export async function count(run: Runner, table: string, column: string, filters: FilterDef[], agg: 'COUNT' | 'COUNTD' = 'COUNTD'): Promise<number> {
   const r = await run({ ...spec([], [countItem(table, column, agg)], filters), chartType: 'kpi' }, 1);
   return Number(r.rows[0]?.[0] ?? 0);
 }
@@ -291,7 +348,7 @@ export interface RecordItem {
   label: string;
 }
 
-const labelOf = (v: Scalar): string => (v === null || v === undefined || v === '' ? '(blank)' : String(v));
+export const labelOf = (v: Scalar): string => (v === null || v === undefined || v === '' ? '(blank)' : String(v));
 
 /** Records of a type, by name. With `keys`, only those. */
 export async function listRecords(
@@ -508,7 +565,7 @@ function reach(o: Ontology, link: LinkType, s: Side): { table: string; join: str
   return { table: s.other, join: s.toCol, countCol: o.type(s.other)?.key ?? s.toCol, agg: 'COUNTD' };
 }
 
-function categoryColumns(o: Ontology, table: string, skip: string[]): string[] {
+export function categoryColumns(o: Ontology, table: string, skip: string[]): string[] {
   const t = o.type(table);
   if (!t) return [];
   const cols = t.table.columns

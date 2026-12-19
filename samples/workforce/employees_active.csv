@@ -1,0 +1,524 @@
+employee_id,candidate_id,employee_name,store_id,job_title,department,employment_type,contracted_hours,manager,hire_date,hourly_rate
+E0001,,Lena Parkford,S01,Assistant Manager,Management,Full-time,40,Hugo Hartfield,2020-12-19,20.6
+E0002,,Jade Brookfield,S01,Shift Lead,Management,Full-time,38,Hugo Hartfield,2023-11-27,17.03
+E0005,,Sana Fairmore,S01,Cashier,Front End,Part-time,22,Hugo Hartfield,2021-11-08,12.13
+E0010,,Hugo Glenridge,S01,Night Shift Associate,Night,Full-time,38,Hugo Hartfield,2022-05-12,14.6
+E0011,,Ivo Stoneworth,S01,Cashier,Front End,Full-time,30,Hugo Hartfield,2022-07-08,12.6
+E0012,,Pia Elmridge,S01,Shift Lead,Management,Full-time,38,Hugo Hartfield,2018-08-20,16.63
+E0014,,Ava Clayfield,S01,Store Associate,Grocery,Part-time,30,Hugo Hartfield,2019-08-08,13.82
+E0016,,Ava Oakfield,S01,Store Associate,Grocery,Part-time,24,Hugo Hartfield,2019-02-06,13.76
+E0019,,Gia Kentwell,S01,Shift Lead,Management,Full-time,38,Hugo Hartfield,2021-05-07,16.48
+E0020,,Hugo Ashton,S01,Night Shift Associate,Night,Full-time,38,Hugo Hartfield,2023-11-01,15.11
+E0021,,Sana Glenridge,S01,Store Associate,Grocery,Full-time,38,Hugo Hartfield,2021-03-20,12.76
+E0022,,Zed Parkridge,S01,Shift Lead,Management,Full-time,38,Hugo Hartfield,2023-06-10,16.46
+E0023,,Jon Elmby,S01,Cashier,Front End,Full-time,30,Hugo Hartfield,2014-12-20,12.7
+E0024,,Sana Westwood,S01,Night Shift Associate,Night,Part-time,32,Hugo Hartfield,2018-05-23,15.41
+E0025,,Noel Northworth,S02,Assistant Manager,Management,Full-time,40,Milo Ironley,2020-05-26,19.54
+E0026,,Ivo Clayridge,S02,Shift Lead,Management,Full-time,38,Milo Ironley,2022-10-22,15.97
+E0027,,Wren Reedton,S02,Shift Lead,Management,Full-time,38,Milo Ironley,2020-03-29,16.27
+E0028,,Fay Thornfield,S02,Shift Lead,Management,Full-time,38,Milo Ironley,2016-01-05,17.05
+E0029,,Ivo Hartmore,S02,Deli Assistant,Fresh,Part-time,26,Milo Ironley,2023-09-06,14.4
+E0030,,Pia Marshridge,S02,Night Shift Associate,Night,Full-time,38,Milo Ironley,2022-03-20,15.02
+E0031,,Mara Brookwell,S02,Night Shift Associate,Night,Full-time,38,Milo Ironley,2015-03-18,15.15
+E0032,,Gus Stonefield,S02,Store Associate,Grocery,Part-time,32,Milo Ironley,2020-03-06,13.61
+E0033,,Zed Lakewood,S02,Shift Lead,Management,Full-time,38,Milo Ironley,2018-09-03,16.25
+E0034,,Cole Elmwood,S02,Shift Lead,Management,Full-time,38,Milo Ironley,2022-07-18,16.87
+E0035,,Jon Elmworth,S02,Store Associate,Grocery,Part-time,26,Milo Ironley,2022-01-09,12.57
+E0037,,Uma Ironley,S02,Cashier,Front End,Part-time,24,Milo Ironley,2020-11-11,12.99
+E0040,,Pia Elmridge,S02,Store Associate,Grocery,Full-time,38,Milo Ironley,2016-05-05,13.77
+E0041,,Kai Stoneby,S02,Deli Assistant,Fresh,Full-time,38,Milo Ironley,2022-11-13,14.08
+E0042,,Ava Reedley,S02,Store Associate,Grocery,Part-time,20,Milo Ironley,2017-03-06,13.36
+E0043,,Omar Northby,S02,Cashier,Front End,Part-time,20,Milo Ironley,2020-01-21,13.56
+E0044,,Quinn Hartmore,S02,Cashier,Front End,Part-time,20,Milo Ironley,2021-10-03,13.62
+E0045,,Finn Reedton,S02,Night Shift Associate,Night,Full-time,38,Milo Ironley,2020-12-24,15.34
+E0047,,Noel Valewell,S02,Store Associate,Grocery,Full-time,38,Milo Ironley,2022-09-23,13
+E0049,,Gus Thornmore,S03,Assistant Manager,Management,Full-time,40,Omar Ashby,2022-10-02,19.61
+E0050,,Quinn Dalemore,S03,Shift Lead,Management,Full-time,38,Omar Ashby,2022-07-31,15.92
+E0051,,Dev Oakwood,S03,Shift Lead,Management,Full-time,38,Omar Ashby,2023-06-25,16.96
+E0052,,Kai Thornmore,S03,Night Shift Associate,Night,Full-time,38,Omar Ashby,2023-09-27,14.43
+E0053,,Hana Brookford,S03,Cashier,Front End,Part-time,20,Omar Ashby,2017-11-03,12.16
+E0054,,Pia Glenfield,S03,Store Associate,Grocery,Full-time,38,Omar Ashby,2021-02-16,13.58
+E0055,,Eli Elmton,S03,Deli Assistant,Fresh,Part-time,30,Omar Ashby,2021-12-02,13.03
+E0056,,Jade Glenworth,S03,Cashier,Front End,Full-time,30,Omar Ashby,2022-09-04,13.7
+E0057,,Dev Thornford,S03,Cashier,Front End,Full-time,30,Omar Ashby,2023-01-01,12.91
+E0058,,Ben Daleworth,S03,Deli Assistant,Fresh,Full-time,38,Omar Ashby,2021-05-23,13.75
+E0059,,Ezra Glenworth,S03,Night Shift Associate,Night,Part-time,32,Omar Ashby,2023-09-22,15.23
+E0060,,Bea Valeford,S03,Store Associate,Grocery,Full-time,38,Omar Ashby,2022-10-04,13.54
+E0061,,Rui Parkton,S03,Store Associate,Grocery,Full-time,38,Omar Ashby,2023-10-14,12.71
+E0062,,Hugo Glenton,S03,Store Associate,Grocery,Part-time,30,Omar Ashby,2020-03-15,12.83
+E0063,,Cara Reedwood,S03,Store Associate,Grocery,Part-time,30,Omar Ashby,2023-06-16,13.35
+E0064,,Ari Marshley,S03,Shift Lead,Management,Full-time,38,Omar Ashby,2020-06-05,15.78
+E0065,,Mara Brookley,S03,Store Associate,Grocery,Part-time,28,Omar Ashby,2023-08-03,12.97
+E0066,,Ivo Elmfield,S03,Night Shift Associate,Night,Full-time,38,Omar Ashby,2017-12-20,14.86
+E0067,,Jade Daleton,S03,Store Associate,Grocery,Full-time,38,Omar Ashby,2021-05-03,12.99
+E0068,,Ivo Reedford,S03,Store Associate,Grocery,Full-time,38,Omar Ashby,2023-12-16,12.53
+E0069,,Isla Kentby,S03,Cashier,Front End,Full-time,30,Omar Ashby,2020-11-01,12.53
+E0070,,Yara Glenworth,S03,Cashier,Front End,Full-time,30,Omar Ashby,2014-12-25,13.34
+E0075,,Gia Kentfield,S04,Shift Lead,Management,Full-time,38,Sana Daleby,2018-09-11,17.17
+E0078,,Quinn Daleford,S04,Cashier,Front End,Full-time,30,Sana Daleby,2016-05-31,13.34
+E0079,,Orla Daleley,S04,Store Associate,Grocery,Full-time,38,Sana Daleby,2022-09-28,13.23
+E0080,,Omar Fairton,S04,Cashier,Front End,Full-time,30,Sana Daleby,2014-12-16,13.78
+E0081,,Dev Reedton,S04,Shift Lead,Management,Full-time,38,Sana Daleby,2023-05-07,16.16
+E0082,,Ari Daleford,S04,Night Shift Associate,Night,Full-time,38,Sana Daleby,2023-07-05,14.88
+E0083,,Quinn Thornton,S04,Store Associate,Grocery,Full-time,38,Sana Daleby,2023-01-14,13.43
+E0084,,Omar Westford,S04,Cashier,Front End,Part-time,18,Sana Daleby,2023-03-16,13.57
+E0085,,Isla Stoneridge,S04,Night Shift Associate,Night,Part-time,32,Sana Daleby,2023-03-10,14.75
+E0086,,Ben Stoneridge,S04,Assistant Manager,Management,Full-time,40,Sana Daleby,2018-10-17,20.7
+E0088,,Lena Northby,S04,Deli Assistant,Fresh,Part-time,24,Sana Daleby,2023-11-01,14.51
+E0089,,Mara Fairfield,S04,Store Associate,Grocery,Part-time,32,Sana Daleby,2021-10-04,14.04
+E0090,,Ivo Kentwell,S04,Assistant Manager,Management,Full-time,40,Sana Daleby,2023-01-22,20.1
+E0093,,Leo Elmwell,S04,Shift Lead,Management,Full-time,38,Sana Daleby,2023-10-08,16.07
+E0094,,Noel Daleworth,S04,Store Associate,Grocery,Full-time,38,Sana Daleby,2022-04-02,14.06
+E0095,,Wren Oakley,S04,Deli Assistant,Fresh,Full-time,38,Sana Daleby,2022-06-18,13.9
+E0096,,Kira Kentby,S04,Deli Assistant,Fresh,Part-time,26,Sana Daleby,2023-02-15,14.06
+E0097,,Wren Elmford,S04,Cashier,Front End,Full-time,30,Sana Daleby,2022-01-20,13.72
+E0099,,Tom Hartridge,S04,Shift Lead,Management,Full-time,38,Sana Daleby,2023-11-23,17
+E0100,,Hana Reedwell,S04,Store Associate,Grocery,Part-time,26,Sana Daleby,2014-12-20,13.51
+E0101,,Tom Reedwood,S04,Night Shift Associate,Night,Full-time,38,Sana Daleby,2020-07-21,14.33
+E0103,,Yara Reedworth,S04,Shift Lead,Management,Full-time,38,Sana Daleby,2018-09-30,17.06
+E0104,,Tom Lakeley,S04,Cashier,Front End,Full-time,30,Sana Daleby,2023-07-31,13.63
+E0105,,Zed Clayton,S04,Shift Lead,Management,Full-time,38,Sana Daleby,2020-03-03,16.93
+E0106,,Cara Northton,S04,Cashier,Front End,Full-time,30,Sana Daleby,2023-04-08,13.86
+E0107,,Vik Oakwell,S05,Assistant Manager,Management,Full-time,40,Hana Northridge,2022-04-20,20.81
+E0108,,Cole Fairfield,S05,Shift Lead,Management,Full-time,38,Hana Northridge,2023-01-16,16.13
+E0110,,Pia Ironworth,S05,Assistant Manager,Management,Full-time,40,Hana Northridge,2023-04-23,19.83
+E0111,,Orla Brookton,S05,Cashier,Front End,Part-time,18,Hana Northridge,2021-02-13,12.39
+E0112,,Cole Reedby,S05,Shift Lead,Management,Full-time,38,Hana Northridge,2023-03-14,16.69
+E0115,,Quinn Brookfield,S05,Store Associate,Grocery,Full-time,38,Hana Northridge,2023-09-07,13.85
+E0116,,Leo Oakford,S05,Deli Assistant,Fresh,Part-time,30,Hana Northridge,2023-03-26,13.47
+E0117,,Ivo Ashworth,S05,Store Associate,Grocery,Part-time,32,Hana Northridge,2020-02-29,12.69
+E0118,,Rui Westworth,S05,Store Associate,Grocery,Part-time,32,Hana Northridge,2020-08-23,13.25
+E0119,,Rui Brookfield,S05,Cashier,Front End,Part-time,24,Hana Northridge,2021-09-25,12.31
+E0120,,Omar Glenwood,S05,Night Shift Associate,Night,Part-time,30,Hana Northridge,2022-01-28,14.94
+E0121,,Cara Ironley,S05,Night Shift Associate,Night,Full-time,38,Hana Northridge,2020-04-22,14.05
+E0122,,Gus Westwood,S05,Cashier,Front End,Full-time,30,Hana Northridge,2022-06-13,12.53
+E0123,,Lena Daleford,S05,Night Shift Associate,Night,Part-time,32,Hana Northridge,2022-08-27,15.19
+E0124,,Fay Northworth,S05,Deli Assistant,Fresh,Part-time,24,Hana Northridge,2023-01-22,12.98
+E0128,,Cole Ashford,S05,Assistant Manager,Management,Full-time,40,Hana Northridge,2022-05-27,19.89
+E0129,,Milo Glenwell,S05,Shift Lead,Management,Full-time,38,Hana Northridge,2022-11-28,17
+E0130,,Kira Kentford,S05,Cashier,Front End,Full-time,30,Hana Northridge,2023-03-21,13.27
+E0131,,Leo Stonewood,S06,Assistant Manager,Management,Full-time,40,Isla Northfield,2023-10-24,20.8
+E0132,,Vik Daleley,S06,Shift Lead,Management,Full-time,38,Isla Northfield,2021-05-31,15.92
+E0133,,Sana Elmford,S06,Shift Lead,Management,Full-time,38,Isla Northfield,2023-09-12,16.16
+E0134,,Fay Westmore,S06,Shift Lead,Management,Full-time,38,Isla Northfield,2023-11-11,16.53
+E0136,,Rui Brookby,S06,Deli Assistant,Fresh,Part-time,28,Isla Northfield,2019-08-30,14.35
+E0139,,Pia Ironford,S06,Store Associate,Grocery,Part-time,30,Isla Northfield,2021-11-24,13.91
+E0140,,Hugo Thornwood,S06,Night Shift Associate,Night,Full-time,38,Isla Northfield,2020-06-05,13.97
+E0141,,Tom Oakley,S06,Store Associate,Grocery,Part-time,22,Isla Northfield,2022-05-18,13.16
+E0146,,Rui Northworth,S07,Deli Assistant,Fresh,Full-time,38,Nia Westton,2021-10-04,13.65
+E0152,,Ezra Valeby,S07,Shift Lead,Management,Full-time,38,Nia Westton,2018-08-01,16.82
+E0154,,Gus Valefield,S07,Store Associate,Grocery,Part-time,32,Nia Westton,2019-08-03,12.83
+E0156,,Orla Elmworth,S07,Cashier,Front End,Full-time,30,Nia Westton,2014-12-13,13.13
+E0157,,Hugo Reedton,S07,Shift Lead,Management,Full-time,38,Nia Westton,2019-03-21,16.98
+E0159,,Cara Valeby,S07,Cashier,Front End,Part-time,22,Nia Westton,2017-04-22,12.88
+E0160,,Vik Oakton,S07,Store Associate,Grocery,Full-time,38,Nia Westton,2023-06-15,13.82
+E0161,,Dev Marshworth,S07,Store Associate,Grocery,Part-time,26,Nia Westton,2023-02-02,13.99
+E0164,,Cara Fairby,S07,Deli Assistant,Fresh,Part-time,30,Nia Westton,2022-08-16,14.08
+E0168,,Ivo Ashley,S07,Shift Lead,Management,Full-time,38,Nia Westton,2023-04-20,16.51
+E0169,,Quinn Elmridge,S07,Deli Assistant,Fresh,Part-time,30,Nia Westton,2023-09-08,14.44
+E0172,,Vik Westton,S07,Store Associate,Grocery,Part-time,20,Nia Westton,2016-08-28,13.23
+E0176,,Ava Reedwell,S07,Assistant Manager,Management,Full-time,40,Nia Westton,2019-08-28,20.09
+E0177,,Cole Oakley,S08,Assistant Manager,Management,Full-time,40,Finn Daleby,2023-09-10,19.64
+E0180,,Uma Fairwell,S08,Store Associate,Grocery,Full-time,38,Finn Daleby,2016-09-17,13.14
+E0181,,Ava Thornby,S08,Store Associate,Grocery,Full-time,38,Finn Daleby,2021-09-11,13.52
+E0188,,Wren Reedley,S08,Cashier,Front End,Part-time,16,Finn Daleby,2023-05-30,12.38
+E0189,,Isla Northridge,S08,Store Associate,Grocery,Part-time,32,Finn Daleby,2023-04-17,13.49
+E0190,,Kai Glenton,S08,Assistant Manager,Management,Full-time,40,Finn Daleby,2020-06-03,19.75
+E0191,,Quinn Westmore,S08,Night Shift Associate,Night,Part-time,30,Finn Daleby,2023-04-02,14.36
+E0193,,Ivo Oakton,S08,Store Associate,Grocery,Full-time,38,Finn Daleby,2022-12-02,13.85
+E0195,,Gus Hartwood,S08,Night Shift Associate,Night,Part-time,32,Finn Daleby,2020-02-22,14.27
+E0197,,Wren Valeby,S08,Shift Lead,Management,Full-time,38,Finn Daleby,2021-12-14,16.66
+E0199,,Gia Glenby,S08,Store Associate,Grocery,Part-time,24,Finn Daleby,2023-03-16,12.74
+E0200,,Vik Northwell,S08,Deli Assistant,Fresh,Part-time,30,Finn Daleby,2022-10-30,13.18
+E0201,,Kai Lakemore,S09,Assistant Manager,Management,Full-time,40,Dev Westfield,2022-12-19,19.54
+E0202,,Uma Parkley,S09,Shift Lead,Management,Full-time,38,Dev Westfield,2022-10-14,16.51
+E0203,,Hana Marshwell,S09,Shift Lead,Management,Full-time,38,Dev Westfield,2023-05-12,16.12
+E0204,,Zed Kentfield,S09,Store Associate,Grocery,Full-time,38,Dev Westfield,2023-01-20,13.08
+E0205,,Dina Marshridge,S09,Store Associate,Grocery,Full-time,38,Dev Westfield,2022-02-28,13.85
+E0206,,Pia Valefield,S09,Store Associate,Grocery,Full-time,38,Dev Westfield,2023-12-17,13.31
+E0208,,Hana Parkwell,S09,Deli Assistant,Fresh,Full-time,38,Dev Westfield,2020-08-07,13.57
+E0209,,Ben Thornby,S09,Store Associate,Grocery,Part-time,20,Dev Westfield,2023-04-01,12.88
+E0210,,Kira Dalewood,S09,Store Associate,Grocery,Part-time,22,Dev Westfield,2021-11-11,13.86
+E0212,,Uma Hartworth,S09,Cashier,Front End,Full-time,30,Dev Westfield,2022-05-30,12.22
+E0213,,Omar Clayby,S09,Store Associate,Grocery,Part-time,28,Dev Westfield,2020-05-01,12.96
+E0215,,Mara Fairford,S09,Night Shift Associate,Night,Part-time,30,Dev Westfield,2023-11-08,14.14
+E0216,,Dina Clayworth,S09,Night Shift Associate,Night,Full-time,38,Dev Westfield,2023-07-28,15.22
+E0217,,Mara Dalefield,S09,Cashier,Front End,Full-time,30,Dev Westfield,2022-04-25,12.23
+E0218,,Cara Ironwell,S09,Store Associate,Grocery,Full-time,38,Dev Westfield,2018-11-01,12.47
+E0219,,Ivo Ashford,S09,Deli Assistant,Fresh,Full-time,38,Dev Westfield,2021-10-27,13.58
+E0220,,Ivo Claymore,S09,Night Shift Associate,Night,Full-time,38,Dev Westfield,2023-09-23,14.59
+E0221,,Isla Hartford,S09,Shift Lead,Management,Full-time,38,Dev Westfield,2023-08-24,16.76
+E0222,,Mara Fairton,S09,Shift Lead,Management,Full-time,38,Dev Westfield,2021-01-30,17.1
+E0223,,Ezra Stonewood,S09,Night Shift Associate,Night,Full-time,38,Dev Westfield,2022-09-08,15.27
+E0224,,Hana Northby,S09,Shift Lead,Management,Full-time,38,Dev Westfield,2023-09-19,16.56
+E0225,,Eli Northley,S10,Assistant Manager,Management,Full-time,40,Fay Lakefield,2022-02-25,20.78
+E0226,,Gus Ironridge,S10,Shift Lead,Management,Full-time,38,Fay Lakefield,2023-01-26,17.11
+E0227,,Uma Lakeford,S10,Shift Lead,Management,Full-time,38,Fay Lakefield,2023-01-07,16.92
+E0228,,Gus Glenfield,S10,Store Associate,Grocery,Part-time,32,Fay Lakefield,2023-10-24,12.96
+E0229,,Tom Kentridge,S10,Night Shift Associate,Night,Full-time,38,Fay Lakefield,2023-08-13,14.31
+E0230,,Ivo Northworth,S10,Store Associate,Grocery,Part-time,30,Fay Lakefield,2022-03-31,12.86
+E0231,,Tom Ashridge,S10,Deli Assistant,Fresh,Full-time,38,Fay Lakefield,2021-12-08,13.22
+E0233,,Ben Glenwood,S10,Store Associate,Grocery,Full-time,38,Fay Lakefield,2022-09-18,13.01
+E0236,,Yara Hartford,S10,Deli Assistant,Fresh,Full-time,38,Fay Lakefield,2022-02-25,13.91
+E0237,,Eli Oakwood,S11,Assistant Manager,Management,Full-time,40,Dev Brookley,2023-11-22,19.95
+E0238,,Nia Reedworth,S11,Shift Lead,Management,Full-time,38,Dev Brookley,2020-11-12,16.56
+E0239,,Milo Daleby,S11,Shift Lead,Management,Full-time,38,Dev Brookley,2021-07-28,16.01
+E0240,,Ezra Daleridge,S11,Store Associate,Grocery,Part-time,26,Dev Brookley,2022-05-15,13.28
+E0241,,Lena Ashmore,S11,Store Associate,Grocery,Full-time,38,Dev Brookley,2023-03-26,12.6
+E0242,,Finn Northford,S11,Night Shift Associate,Night,Full-time,38,Dev Brookley,2020-11-17,14.43
+E0244,,Isla Fairton,S11,Deli Assistant,Fresh,Part-time,28,Dev Brookley,2018-01-30,14.09
+E0245,,Gus Clayworth,S11,Shift Lead,Management,Full-time,38,Dev Brookley,2023-11-26,16.17
+E0246,,Dev Lakewell,S11,Shift Lead,Management,Full-time,38,Dev Brookley,2023-04-18,16.32
+E0247,,Ezra Fairford,S11,Store Associate,Grocery,Part-time,28,Dev Brookley,2023-08-21,13.4
+E0248,,Gus Hartwood,S11,Store Associate,Grocery,Full-time,38,Dev Brookley,2022-11-21,13.71
+E0249,,Pia Lakeley,S12,Assistant Manager,Management,Full-time,40,Nia Clayfield,2018-04-26,19.86
+E0250,,Zed Hartwood,S12,Shift Lead,Management,Full-time,38,Nia Clayfield,2021-08-27,16.74
+E0251,,Dev Lakeley,S12,Shift Lead,Management,Full-time,38,Nia Clayfield,2023-12-18,16.62
+E0252,,Ari Reedford,S12,Cashier,Front End,Full-time,30,Nia Clayfield,2019-03-07,12.43
+E0254,,Cole Ironridge,S12,Cashier,Front End,Part-time,16,Nia Clayfield,2019-05-02,13.33
+E0255,,Eli Reedwood,S12,Cashier,Front End,Full-time,30,Nia Clayfield,2021-11-10,13.45
+E0258,,Ari Marshworth,S12,Assistant Manager,Management,Full-time,40,Nia Clayfield,2022-12-12,20.33
+E0261,,Ezra Oakridge,S12,Cashier,Front End,Part-time,16,Nia Clayfield,2019-10-28,13.28
+E0265,,Rui Ashmore,S12,Cashier,Front End,Full-time,30,Nia Clayfield,2020-09-03,12.3
+E0267,,Vik Glenby,S12,Deli Assistant,Fresh,Part-time,28,Nia Clayfield,2023-04-27,13.54
+E0272,,Orla Daleley,S12,Store Associate,Grocery,Full-time,38,Nia Clayfield,2016-08-20,13.54
+E0274,,Ivo Ashby,S13,Shift Lead,Management,Full-time,38,Dina Hartby,2022-02-18,17.3
+E0276,,Uma Elmridge,S13,Cashier,Front End,Full-time,30,Dina Hartby,2014-12-20,12.89
+E0277,,Tom Hartford,S13,Cashier,Front End,Part-time,16,Dina Hartby,2023-08-13,13.45
+E0278,,Uma Valewell,S13,Shift Lead,Management,Full-time,38,Dina Hartby,2022-07-07,17.14
+E0280,,Rui Reedworth,S13,Cashier,Front End,Full-time,30,Dina Hartby,2021-01-12,12.58
+E0281,,Gia Hartford,S13,Cashier,Front End,Full-time,30,Dina Hartby,2022-09-30,12.64
+E0282,,Dev Stoneford,S13,Night Shift Associate,Night,Part-time,32,Dina Hartby,2018-06-20,14.94
+E0283,,Omar Oakby,S13,Cashier,Front End,Part-time,20,Dina Hartby,2021-01-02,13.92
+E0284,,Leo Westfield,S13,Store Associate,Grocery,Full-time,38,Dina Hartby,2023-04-29,14.02
+E0285,,Rui Glenmore,S13,Store Associate,Grocery,Full-time,38,Dina Hartby,2017-12-28,13.43
+E0286,,Ari Valewell,S13,Store Associate,Grocery,Part-time,20,Dina Hartby,2023-09-09,13.03
+E0289,,Mara Northfield,S13,Night Shift Associate,Night,Part-time,32,Dina Hartby,2022-03-04,15.26
+E0290,,Dev Stoneford,S13,Store Associate,Grocery,Part-time,32,Dina Hartby,2020-11-09,14.02
+E0292,,Ava Daleridge,S13,Store Associate,Grocery,Part-time,20,Dina Hartby,2018-12-10,13.56
+E0296,,Orla Reedwood,S13,Store Associate,Grocery,Full-time,38,Dina Hartby,2023-03-13,13.23
+E0298,,Jade Oakfield,S13,Store Associate,Grocery,Part-time,22,Dina Hartby,2021-04-30,13.21
+E0300,,Dev Parkby,S13,Store Associate,Grocery,Full-time,38,Dina Hartby,2022-10-28,13.04
+E0301,,Eli Ashley,S13,Shift Lead,Management,Full-time,38,Dina Hartby,2018-07-20,16.44
+E0302,,Tom Westwood,S13,Night Shift Associate,Night,Part-time,32,Dina Hartby,2017-08-28,14.45
+E0303,,Ezra Oakton,S13,Shift Lead,Management,Full-time,38,Dina Hartby,2023-07-06,16.28
+E0304,,Mara Marshwell,S13,Cashier,Front End,Part-time,18,Dina Hartby,2022-10-04,13.64
+E0305,,Uma Valewood,S13,Cashier,Front End,Part-time,18,Dina Hartby,2019-10-25,12.71
+E0306,,Wren Ashmore,S13,Store Associate,Grocery,Part-time,22,Dina Hartby,2023-10-17,14.24
+E0307,,Wren Valemore,S14,Assistant Manager,Management,Full-time,40,Kai Oakton,2022-06-24,19.84
+E0308,,Orla Lakeby,S14,Shift Lead,Management,Full-time,38,Kai Oakton,2022-07-19,16.55
+E0309,,Mara Fairwood,S14,Shift Lead,Management,Full-time,38,Kai Oakton,2018-09-26,16.98
+E0310,,Orla Kentton,S14,Night Shift Associate,Night,Part-time,30,Kai Oakton,2020-01-04,15.49
+E0312,,Vik Dalewell,S14,Cashier,Front End,Full-time,30,Kai Oakton,2021-07-10,12.43
+E0314,,Ezra Dalewell,S14,Deli Assistant,Fresh,Part-time,26,Kai Oakton,2023-02-05,13.23
+E0315,,Tom Westford,S14,Deli Assistant,Fresh,Full-time,38,Kai Oakton,2023-11-29,13.87
+E0316,,Noel Elmridge,S14,Store Associate,Grocery,Part-time,22,Kai Oakton,2016-03-19,13.09
+E0318,,Finn Fairridge,S14,Night Shift Associate,Night,Part-time,32,Kai Oakton,2023-06-11,13.91
+E0320,,Hugo Stoneley,S15,Shift Lead,Management,Full-time,38,Quinn Valeley,2023-05-17,17.1
+E0321,,Ari Thornford,S15,Shift Lead,Management,Full-time,38,Quinn Valeley,2018-11-15,15.66
+E0325,,Lena Westfield,S15,Shift Lead,Management,Full-time,38,Quinn Valeley,2021-11-07,16.87
+E0330,,Kira Westworth,S15,Store Associate,Grocery,Full-time,38,Quinn Valeley,2015-01-19,12.74
+E0332,,Orla Thornwood,S15,Cashier,Front End,Part-time,24,Quinn Valeley,2014-12-24,12.84
+E0333,,Hugo Northley,S15,Store Associate,Grocery,Part-time,28,Quinn Valeley,2019-06-14,13.55
+E0334,,Rui Lakeworth,S15,Shift Lead,Management,Full-time,38,Quinn Valeley,2020-12-19,15.91
+E0335,,Eli Westworth,S15,Night Shift Associate,Night,Full-time,38,Quinn Valeley,2023-08-06,15.05
+E0336,,Noel Stoneley,S15,Store Associate,Grocery,Part-time,20,Quinn Valeley,2023-07-22,13.79
+E0337,,Dev Hartley,S15,Shift Lead,Management,Full-time,38,Quinn Valeley,2023-06-26,15.92
+E0339,,Uma Marshworth,S15,Night Shift Associate,Night,Part-time,30,Quinn Valeley,2023-11-22,14.8
+E0340,,Pia Brookworth,S15,Assistant Manager,Management,Full-time,40,Quinn Valeley,2023-12-01,19.52
+E0343,,Hugo Fairford,S16,Assistant Manager,Management,Full-time,40,Bea Stoneley,2023-07-09,19.84
+E0345,,Bea Clayworth,S16,Shift Lead,Management,Full-time,38,Bea Stoneley,2021-02-04,15.63
+E0346,,Yara Oakby,S16,Night Shift Associate,Night,Part-time,30,Bea Stoneley,2021-01-28,14.08
+E0347,,Kira Lakemore,S16,Deli Assistant,Fresh,Part-time,30,Bea Stoneley,2021-07-31,13.93
+E0351,,Ben Elmworth,S16,Deli Assistant,Fresh,Part-time,28,Bea Stoneley,2022-06-05,13.66
+E0353,,Uma Parkfield,S16,Store Associate,Grocery,Full-time,38,Bea Stoneley,2023-09-25,13.55
+E0356,,Finn Ironwell,S17,Shift Lead,Management,Full-time,38,Dina Lakeford,2021-07-09,16.84
+E0358,,Quinn Marshton,S17,Store Associate,Grocery,Full-time,38,Dina Lakeford,2023-08-15,13.03
+E0359,,Pia Reedley,S17,Night Shift Associate,Night,Part-time,32,Dina Lakeford,2020-03-02,14.36
+E0362,,Ava Hartmore,S17,Deli Assistant,Fresh,Part-time,28,Dina Lakeford,2023-11-12,13.99
+E0363,,Sana Oakwood,S17,Shift Lead,Management,Full-time,38,Dina Lakeford,2018-10-18,16.09
+E0364,,Hana Northton,S17,Cashier,Front End,Part-time,24,Dina Lakeford,2023-05-03,13.21
+E0365,,Milo Glenmore,S17,Store Associate,Grocery,Part-time,22,Dina Lakeford,2018-09-14,13.15
+E0366,,Gus Elmworth,S17,Cashier,Front End,Full-time,30,Dina Lakeford,2016-04-23,12.92
+E0368,,Finn Reedford,S17,Store Associate,Grocery,Part-time,20,Dina Lakeford,2023-07-26,12.71
+E0370,,Quinn Brookton,S17,Store Associate,Grocery,Part-time,20,Dina Lakeford,2022-12-03,12.67
+E0371,,Mara Thornley,S17,Deli Assistant,Fresh,Part-time,32,Dina Lakeford,2021-09-12,13.27
+E0372,,Noel Lakewell,S17,Night Shift Associate,Night,Full-time,38,Dina Lakeford,2023-05-15,14.52
+E0374,,Dina Reedfield,S17,Cashier,Front End,Part-time,20,Dina Lakeford,2017-06-07,12.11
+E0375,,Milo Northmore,S17,Store Associate,Grocery,Full-time,38,Dina Lakeford,2015-01-20,13.05
+E0376,,Nia Marshton,S17,Store Associate,Grocery,Part-time,22,Dina Lakeford,2018-05-25,13.9
+E0378,,Noel Westmore,S17,Shift Lead,Management,Full-time,38,Dina Lakeford,2022-10-30,17.03
+E0379,,Kai Elmridge,S18,Assistant Manager,Management,Full-time,40,Jon Daleby,2022-12-05,20.37
+E0380,,Dina Ashwell,S18,Shift Lead,Management,Full-time,38,Jon Daleby,2023-11-27,16.15
+E0381,,Bea Hartridge,S18,Shift Lead,Management,Full-time,38,Jon Daleby,2023-08-15,16.95
+E0386,,Tom Hartwell,S18,Shift Lead,Management,Full-time,38,Jon Daleby,2021-08-26,16.16
+E0387,,Zed Ironwood,S18,Cashier,Front End,Part-time,20,Jon Daleby,2022-04-01,13.34
+E0390,,Gus Kentridge,S18,Cashier,Front End,Part-time,18,Jon Daleby,2023-09-22,13.25
+E0391,,Eli Thornwood,S18,Store Associate,Grocery,Full-time,38,Jon Daleby,2023-04-23,13.69
+E0392,,Sana Reedby,S18,Shift Lead,Management,Full-time,38,Jon Daleby,2020-08-12,16.24
+E0394,,Eli Marshridge,S18,Cashier,Front End,Part-time,18,Jon Daleby,2023-12-02,13.34
+E0396,,Orla Clayford,S18,Night Shift Associate,Night,Part-time,32,Jon Daleby,2020-07-22,14.89
+E0397,,Wren Glenridge,S18,Store Associate,Grocery,Part-time,32,Jon Daleby,2021-08-23,12.89
+E0398,,Bea Parkwood,S18,Deli Assistant,Fresh,Part-time,30,Jon Daleby,2022-08-29,13.87
+E0400,,Leo Reedmore,S18,Store Associate,Grocery,Full-time,38,Jon Daleby,2022-04-26,13.13
+E0401,,Isla Brookmore,S18,Store Associate,Grocery,Full-time,38,Jon Daleby,2022-02-11,12.92
+E0402,,Quinn Marshfield,S18,Store Associate,Grocery,Part-time,26,Jon Daleby,2017-05-27,12.84
+E0403,,Finn Hartmore,S19,Assistant Manager,Management,Full-time,40,Rui Ashton,2022-04-02,19.85
+E0404,,Nia Reedwood,S19,Shift Lead,Management,Full-time,38,Rui Ashton,2022-11-26,15.7
+E0405,,Cole Ashton,S19,Shift Lead,Management,Full-time,38,Rui Ashton,2022-12-21,16.5
+E0406,,Orla Fairmore,S19,Cashier,Front End,Part-time,24,Rui Ashton,2023-07-22,12.59
+E0407,,Gia Fairworth,S19,Night Shift Associate,Night,Part-time,30,Rui Ashton,2023-06-07,13.97
+E0408,,Gia Brookley,S19,Cashier,Front End,Part-time,24,Rui Ashton,2016-10-18,12.2
+E0409,,Sana Reedworth,S19,Cashier,Front End,Part-time,20,Rui Ashton,2021-06-12,12.34
+E0412,,Wren Reedfield,S19,Cashier,Front End,Full-time,30,Rui Ashton,2022-02-24,12.97
+E0413,,Gia Oakwood,S19,Store Associate,Grocery,Full-time,38,Rui Ashton,2023-10-20,12.47
+E0414,,Kai Claymore,S19,Store Associate,Grocery,Full-time,38,Rui Ashton,2022-03-23,12.68
+E0416,,Omar Elmridge,S19,Shift Lead,Management,Full-time,38,Rui Ashton,2021-10-24,16.87
+E0417,,Sana Westfield,S19,Assistant Manager,Management,Full-time,40,Rui Ashton,2023-05-22,20.99
+E0418,,Nia Parkton,S19,Shift Lead,Management,Full-time,38,Rui Ashton,2021-12-14,16.87
+E0422,,Rui Clayby,S19,Cashier,Front End,Part-time,16,Rui Ashton,2021-11-23,13.04
+E0426,,Lena Stoneley,S19,Shift Lead,Management,Full-time,38,Rui Ashton,2014-12-12,16.23
+E0429,,Jon Kentmore,S20,Shift Lead,Management,Full-time,38,Eli Thornton,2023-06-29,16.99
+E0431,,Fay Hartwell,S20,Store Associate,Grocery,Full-time,38,Eli Thornton,2022-08-09,13.41
+E0432,,Mara Northton,S20,Cashier,Front End,Full-time,30,Eli Thornton,2021-10-07,13.46
+E0434,,Orla Hartridge,S20,Cashier,Front End,Full-time,30,Eli Thornton,2023-04-04,13.09
+E0435,,Kai Glenton,S20,Cashier,Front End,Part-time,18,Eli Thornton,2023-08-19,12.94
+E0436,,Ari Elmfield,S20,Cashier,Front End,Full-time,30,Eli Thornton,2022-02-15,13.03
+E0437,,Sana Clayridge,S20,Shift Lead,Management,Full-time,38,Eli Thornton,2022-02-01,17.12
+E0438,,Leo Kentford,S20,Shift Lead,Management,Full-time,38,Eli Thornton,2020-12-19,17.16
+E0439,,Quinn Elmworth,S21,Assistant Manager,Management,Full-time,40,Rui Lakeridge,2018-03-07,20.4
+E0441,,Lena Glenton,S21,Shift Lead,Management,Full-time,38,Rui Lakeridge,2022-08-27,16.93
+E0442,,Jade Westridge,S21,Cashier,Front End,Part-time,22,Rui Lakeridge,2021-06-30,12.82
+E0444,,Gia Parkridge,S21,Deli Assistant,Fresh,Full-time,38,Rui Lakeridge,2022-06-19,12.81
+E0447,,Vik Daleby,S21,Store Associate,Grocery,Part-time,26,Rui Lakeridge,2021-08-19,13.81
+E0448,,Noel Oakmore,S21,Assistant Manager,Management,Full-time,40,Rui Lakeridge,2021-09-03,21.09
+E0450,,Leo Reedby,S21,Night Shift Associate,Night,Full-time,38,Rui Lakeridge,2020-01-22,15.31
+E0451,,Ari Lakeford,S21,Cashier,Front End,Full-time,30,Rui Lakeridge,2023-12-24,12.42
+E0456,,Nia Lakewood,S21,Shift Lead,Management,Full-time,38,Rui Lakeridge,2022-09-18,17.19
+E0458,,Yara Thornmore,S21,Store Associate,Grocery,Full-time,38,Rui Lakeridge,2021-06-29,13.59
+E0459,,Leo Claywood,S21,Store Associate,Grocery,Full-time,38,Rui Lakeridge,2022-03-24,13.25
+E0460,,Ben Hartworth,S21,Night Shift Associate,Night,Full-time,38,Rui Lakeridge,2022-03-10,14.72
+E0461,,Pia Kentby,S21,Cashier,Front End,Part-time,24,Rui Lakeridge,2023-03-09,12.79
+E0464,,Jade Fairwood,S22,Shift Lead,Management,Full-time,38,Cara Reedton,2019-02-15,16.3
+E0465,,Finn Glenby,S22,Shift Lead,Management,Full-time,38,Cara Reedton,2023-01-10,16.89
+E0466,,Gus Stonemore,S22,Night Shift Associate,Night,Full-time,38,Cara Reedton,2022-03-25,14.31
+E0467,,Hana Ironton,S22,Shift Lead,Management,Full-time,38,Cara Reedton,2023-07-30,16.98
+E0468,,Bea Parkwood,S22,Shift Lead,Management,Full-time,38,Cara Reedton,2014-12-23,16.3
+E0470,,Hugo Thornridge,S22,Store Associate,Grocery,Part-time,22,Cara Reedton,2020-12-21,13.9
+E0471,,Pia Northfield,S22,Night Shift Associate,Night,Full-time,38,Cara Reedton,2022-08-09,14.4
+E0472,,Dina Lakefield,S22,Store Associate,Grocery,Part-time,28,Cara Reedton,2020-01-12,13.03
+E0474,,Vik Ironwood,S22,Cashier,Front End,Part-time,18,Cara Reedton,2022-12-30,12.7
+E0477,,Yara Ashby,S22,Night Shift Associate,Night,Part-time,30,Cara Reedton,2014-12-21,14.71
+E0478,,Kai Clayley,S22,Store Associate,Grocery,Part-time,24,Cara Reedton,2023-10-21,13.67
+E0479,,Gia Fairfield,S22,Store Associate,Grocery,Part-time,28,Cara Reedton,2019-02-08,12.68
+E0480,,Mara Parkwood,S22,Store Associate,Grocery,Full-time,38,Cara Reedton,2022-11-24,13.69
+E0481,,Ezra Claymore,S22,Night Shift Associate,Night,Full-time,38,Cara Reedton,2019-06-27,14.94
+E0482,,Bea Marshridge,S22,Night Shift Associate,Night,Full-time,38,Cara Reedton,2017-02-11,14.84
+E0485,,Jon Fairfield,S22,Store Associate,Grocery,Full-time,38,Cara Reedton,2022-08-01,12.75
+E0487,,Ezra Stoneridge,S23,Assistant Manager,Management,Full-time,40,Jon Dalefield,2022-04-19,20.53
+E0488,,Tom Glenmore,S23,Shift Lead,Management,Full-time,38,Jon Dalefield,2021-11-12,16.71
+E0490,,Uma Fairfield,S23,Store Associate,Grocery,Part-time,28,Jon Dalefield,2021-12-09,13.62
+E0491,,Sana Marshley,S23,Assistant Manager,Management,Full-time,40,Jon Dalefield,2015-01-02,19.51
+E0492,,Omar Reedford,S23,Cashier,Front End,Part-time,24,Jon Dalefield,2023-09-10,12.37
+E0493,,Dev Valefield,S23,Shift Lead,Management,Full-time,38,Jon Dalefield,2018-09-07,16.57
+E0494,,Cara Daleworth,S23,Shift Lead,Management,Full-time,38,Jon Dalefield,2022-07-06,15.91
+E0497,,Pia Ironford,S23,Store Associate,Grocery,Part-time,20,Jon Dalefield,2021-07-15,13.73
+E0498,,Mara Reedworth,S23,Store Associate,Grocery,Part-time,20,Jon Dalefield,2020-04-14,12.93
+E0501,,Ari Marshton,S23,Deli Assistant,Fresh,Part-time,32,Jon Dalefield,2022-11-06,13.62
+E0503,,Gus Stonemore,S23,Deli Assistant,Fresh,Full-time,38,Jon Dalefield,2014-12-17,13.99
+E0506,,Noel Daleton,S23,Store Associate,Grocery,Part-time,24,Jon Dalefield,2023-07-31,13.56
+E0507,,Mara Northfield,S23,Store Associate,Grocery,Part-time,26,Jon Dalefield,2023-06-13,13.87
+E0510,,Ivo Marshton,S23,Cashier,Front End,Part-time,16,Jon Dalefield,2023-08-04,13.43
+E0511,,Noel Fairridge,S24,Assistant Manager,Management,Full-time,40,Milo Northwell,2023-11-11,21.33
+E0513,,Nia Parkby,S24,Shift Lead,Management,Full-time,38,Milo Northwell,2023-12-09,17.08
+E0514,,Ivo Elmfield,S24,Store Associate,Grocery,Part-time,22,Milo Northwell,2020-12-27,12.81
+E0516,,Gia Valewell,S24,Store Associate,Grocery,Part-time,28,Milo Northwell,2023-08-13,13.79
+E0517,,Hana Northford,S24,Shift Lead,Management,Full-time,38,Milo Northwell,2022-01-09,16.71
+E0518,,Ava Thornworth,S24,Assistant Manager,Management,Full-time,40,Milo Northwell,2021-12-28,20.26
+E0519,,Nia Glenfield,S24,Night Shift Associate,Night,Full-time,38,Milo Northwell,2023-03-13,14.77
+E0520,,Ari Ironton,S24,Night Shift Associate,Night,Full-time,38,Milo Northwell,2022-09-07,15.74
+E0522,,Gus Parkley,S24,Deli Assistant,Fresh,Part-time,28,Milo Northwell,2021-05-29,14.3
+E0525,,Lena Northmore,S24,Shift Lead,Management,Full-time,38,Milo Northwell,2023-04-24,16.6
+E0529,,Gia Lakewell,S24,Deli Assistant,Fresh,Full-time,38,Milo Northwell,2022-10-25,14.79
+E0532,,Zed Stoneton,S24,Store Associate,Grocery,Part-time,20,Milo Northwell,2019-04-07,12.89
+E0533,,Eli Kentley,S24,Assistant Manager,Management,Full-time,40,Milo Northwell,2015-01-02,20.41
+E0534,,Dev Northford,S24,Cashier,Front End,Part-time,22,Milo Northwell,2017-09-27,13.82
+E0535,,Jade Northford,S24,Cashier,Front End,Part-time,20,Milo Northwell,2020-12-14,12.7
+E0536,,Jon Claywood,S24,Deli Assistant,Fresh,Part-time,32,Milo Northwell,2022-10-10,14.2
+E0538,,Lena Elmwell,S24,Store Associate,Grocery,Part-time,20,Milo Northwell,2023-03-20,13.7
+E0541,,Hana Oakwood,S24,Store Associate,Grocery,Full-time,38,Milo Northwell,2015-09-14,13
+E0542,,Ivo Elmmore,S24,Store Associate,Grocery,Full-time,38,Milo Northwell,2022-12-14,13.36
+E0544,,Kira Ashwell,S24,Store Associate,Grocery,Part-time,32,Milo Northwell,2019-12-30,13.87
+E0554,C00024,Nia Northworth,S05,Deli Assistant,Fresh,Full-time,38,Hana Northridge,2024-03-10,14.05
+E0555,C00180,Ivo Parkley,S12,Store Associate,Grocery,Full-time,38,Nia Clayfield,2024-03-12,13.7
+E0557,C00210,Bea Thornmore,S05,Night Shift Associate,Night,Part-time,32,Hana Northridge,2024-03-20,14.5
+E0559,C00239,Noel Ironworth,S13,Store Associate,Grocery,Full-time,38,Dina Hartby,2024-03-19,14.31
+E0560,C00248,Fay Fairworth,S16,Cashier,Front End,Part-time,24,Bea Stoneley,2024-03-24,12.46
+E0561,C00296,Gia Claymore,S10,Cashier,Front End,Full-time,30,Fay Lakefield,2024-03-28,12.39
+E0562,C00319,Lena Hartworth,S23,Cashier,Front End,Part-time,18,Jon Dalefield,2024-03-28,12.69
+E0564,C00361,Finn Elmford,S08,Cashier,Front End,Part-time,20,Finn Daleby,2024-04-03,12.59
+E0568,C00094,Leo Daleford,S08,Night Shift Associate,Night,Full-time,38,Finn Daleby,2024-04-21,14.93
+E0570,C00406,Jon Fairridge,S13,Store Associate,Grocery,Full-time,38,Dina Hartby,2024-04-16,13.7
+E0571,C00108,Sana Kentworth,S17,Assistant Manager,Management,Full-time,40,Dina Lakeford,2024-04-28,19.77
+E0573,C00201,Ezra Dalemore,S24,Shift Lead,Management,Full-time,38,Milo Northwell,2024-04-27,17.08
+E0576,C00120,Sana Oakwell,S12,Night Shift Associate,Night,Full-time,38,Nia Clayfield,2024-05-04,14.01
+E0577,C00516,Nia Fairford,S11,Cashier,Front End,Part-time,20,Dev Brookley,2024-05-02,13.45
+E0578,C00277,Sana Dalemore,S13,Cashier,Front End,Part-time,18,Dina Hartby,2024-05-11,12.57
+E0579,C00570,Noel Stonefield,S13,Shift Lead,Management,Full-time,38,Dina Hartby,2024-05-12,17.05
+E0580,C00485,Nia Glenfield,S09,Night Shift Associate,Night,Full-time,38,Dev Westfield,2024-05-19,15.34
+E0581,C00193,Pia Clayworth,S18,Store Associate,Grocery,Part-time,28,Jon Daleby,2024-05-14,12.78
+E0583,C00481,Dina Reedridge,S07,Store Associate,Grocery,Part-time,20,Nia Westton,2024-05-26,13.72
+E0587,C00614,Milo Northmore,S08,Cashier,Front End,Full-time,30,Finn Daleby,2024-05-30,12.7
+E0588,C00678,Pia Reedwood,S24,Deli Assistant,Fresh,Full-time,38,Milo Northwell,2024-05-28,13.87
+E0592,C00625,Tom Elmwood,S17,Night Shift Associate,Night,Part-time,32,Dina Lakeford,2024-06-20,14.87
+E0593,C00714,Zed Elmby,S01,Cashier,Front End,Full-time,30,Hugo Hartfield,2024-06-21,13.37
+E0597,C00719,Vik Valewood,S15,Store Associate,Grocery,Full-time,38,Quinn Valeley,2024-06-25,13.59
+E0598,C00522,Gia Northton,S24,Store Associate,Grocery,Part-time,26,Milo Northwell,2024-06-24,13.53
+E0600,C00188,Ben Reedford,S05,Cashier,Front End,Part-time,20,Hana Northridge,2024-07-05,12.95
+E0602,C00710,Uma Westridge,S19,Store Associate,Grocery,Part-time,32,Rui Ashton,2024-07-02,12.85
+E0603,C00032,Cara Dalefield,S01,Cashier,Front End,Part-time,16,Hugo Hartfield,2024-07-07,12.35
+E0606,C00430,Sana Ironby,S24,Store Associate,Grocery,Full-time,38,Milo Northwell,2024-07-12,12.86
+E0607,C00755,Eli Ironworth,S13,Store Associate,Grocery,Part-time,26,Dina Hartby,2024-07-20,12.98
+E0608,C00888,Uma Parkwood,S22,Cashier,Front End,Part-time,24,Cara Reedton,2024-07-15,13.52
+E0609,C00990,Bea Valeton,S21,Cashier,Front End,Full-time,30,Rui Lakeridge,2024-07-19,12.58
+E0613,C00956,Fay Brookmore,S02,Deli Assistant,Fresh,Part-time,26,Milo Ironley,2024-07-31,13.65
+E0614,C01028,Mara Lakeworth,S20,Store Associate,Grocery,Part-time,22,Eli Thornton,2024-08-02,13.02
+E0618,C01092,Hugo Westford,S21,Deli Assistant,Fresh,Full-time,38,Rui Lakeridge,2024-08-09,12.88
+E0623,C01213,Jon Ashfield,S24,Cashier,Front End,Full-time,30,Milo Northwell,2024-08-24,12.62
+E0624,C01065,Kira Hartton,S22,Shift Lead,Management,Full-time,38,Cara Reedton,2024-08-27,16.14
+E0628,C00587,Isla Oakridge,S07,Store Associate,Grocery,Part-time,20,Nia Westton,2024-09-01,13.55
+E0631,C01257,Mara Fairley,S12,Store Associate,Grocery,Full-time,38,Nia Clayfield,2024-08-29,12.94
+E0633,C00827,Cole Westworth,S06,Store Associate,Grocery,Full-time,38,Isla Northfield,2024-09-05,13.08
+E0636,C01221,Orla Glenwell,S03,Cashier,Front End,Part-time,20,Omar Ashby,2024-09-17,12.54
+E0638,C01324,Omar Glenford,S23,Shift Lead,Management,Full-time,38,Jon Dalefield,2024-09-18,15.76
+E0639,C01411,Leo Hartley,S16,Cashier,Front End,Full-time,30,Bea Stoneley,2024-09-16,13.47
+E0640,C00523,Uma Glenworth,S01,Store Associate,Grocery,Full-time,38,Hugo Hartfield,2024-09-23,12.76
+E0641,C01406,Mara Daleton,S23,Night Shift Associate,Night,Part-time,30,Jon Dalefield,2024-09-27,15.08
+E0644,C00567,Ezra Thornwood,S22,Cashier,Front End,Part-time,20,Cara Reedton,2024-10-09,12.99
+E0647,C01434,Kai Elmwood,S07,Store Associate,Grocery,Full-time,38,Nia Westton,2024-10-18,13
+E0650,C01293,Cole Marshton,S10,Night Shift Associate,Night,Full-time,38,Fay Lakefield,2024-10-22,15.32
+E0653,C01570,Bea Valeley,S19,Cashier,Front End,Full-time,30,Rui Ashton,2024-11-03,12.19
+E0655,C01602,Hugo Glenley,S04,Store Associate,Grocery,Full-time,38,Sana Daleby,2024-11-04,14.09
+E0656,C01666,Gia Oakby,S13,Cashier,Front End,Part-time,20,Dina Hartby,2024-11-06,12.79
+E0658,C01585,Cara Lakeley,S22,Store Associate,Grocery,Part-time,22,Cara Reedton,2024-11-12,13.6
+E0660,C01615,Dev Thornmore,S12,Night Shift Associate,Night,Part-time,32,Nia Clayfield,2024-11-15,14.57
+E0661,C01626,Ari Clayton,S19,Store Associate,Grocery,Full-time,38,Rui Ashton,2024-11-11,12.48
+E0662,C01711,Fay Lakewood,S18,Store Associate,Grocery,Part-time,22,Jon Daleby,2024-11-13,12.79
+E0663,C01618,Ava Glenford,S04,Store Associate,Grocery,Part-time,30,Sana Daleby,2024-11-18,13.22
+E0664,C00552,Gia Valeworth,S04,Cashier,Front End,Part-time,16,Sana Daleby,2024-11-23,12.6
+E0665,C01780,Rui Fairley,S18,Store Associate,Grocery,Full-time,38,Jon Daleby,2024-11-24,13.41
+E0668,C01306,Jade Oakby,S07,Cashier,Front End,Part-time,24,Nia Westton,2024-12-06,13.94
+E0669,C01048,Eli Dalewood,S15,Night Shift Associate,Night,Full-time,38,Quinn Valeley,2024-12-03,14.86
+E0670,C01787,Tom Marshford,S06,Deli Assistant,Fresh,Full-time,38,Isla Northfield,2024-12-04,13.36
+E0672,C01850,Yara Clayfield,S15,Store Associate,Grocery,Full-time,38,Quinn Valeley,2024-12-07,13.85
+E0673,C01866,Hugo Thornford,S08,Store Associate,Grocery,Full-time,38,Finn Daleby,2024-12-07,12.53
+E0674,C01117,Finn Elmford,S12,Deli Assistant,Fresh,Part-time,24,Nia Clayfield,2024-12-09,14.06
+E0675,C01970,Orla Fairley,S19,Store Associate,Grocery,Part-time,22,Rui Ashton,2024-12-14,13.47
+E0676,C01575,Pia Oakford,S15,Night Shift Associate,Night,Full-time,38,Quinn Valeley,2024-12-18,15.05
+E0678,C01529,Cara Oakton,S19,Cashier,Front End,Part-time,18,Rui Ashton,2024-12-17,12.54
+E0679,C01943,Ava Hartworth,S21,Store Associate,Grocery,Part-time,26,Rui Lakeridge,2024-12-21,13.54
+E0680,C01916,Zed Parkford,S13,Store Associate,Grocery,Part-time,30,Dina Hartby,2024-12-26,13.03
+E0682,C01820,Rui Oakfield,S08,Shift Lead,Management,Full-time,38,Finn Daleby,2025-01-01,16.69
+E0683,C00645,Leo Dalewell,S02,Shift Lead,Management,Full-time,38,Milo Ironley,2024-12-30,15.66
+E0685,C02018,Wren Clayley,S24,Store Associate,Grocery,Full-time,38,Milo Northwell,2025-01-06,13.6
+E0686,C02034,Orla Claywood,S06,Cashier,Front End,Full-time,30,Isla Northfield,2025-01-08,12.13
+E0687,C02078,Quinn Hartwell,S06,Store Associate,Grocery,Part-time,32,Isla Northfield,2025-01-10,12.55
+E0691,C02052,Pia Ashfield,S01,Cashier,Front End,Part-time,22,Hugo Hartfield,2025-01-15,13.57
+E0694,C02220,Uma Glenwell,S19,Store Associate,Grocery,Part-time,32,Rui Ashton,2025-01-26,12.92
+E0696,C02066,Leo Glenworth,S01,Night Shift Associate,Night,Part-time,32,Hugo Hartfield,2025-02-03,14.41
+E0697,C02101,Tom Lakewood,S08,Store Associate,Grocery,Full-time,38,Finn Daleby,2025-02-04,13.1
+E0700,C02189,Wren Northworth,S07,Shift Lead,Management,Full-time,38,Nia Westton,2025-02-10,16.78
+E0702,C02316,Milo Northwell,S07,Deli Assistant,Fresh,Part-time,24,Nia Westton,2025-02-19,13.32
+E0704,C02162,Ari Brookford,S17,Shift Lead,Management,Full-time,38,Dina Lakeford,2025-03-06,16.74
+E0705,C02232,Hugo Fairwell,S15,Shift Lead,Management,Full-time,38,Quinn Valeley,2025-03-09,17
+E0706,C02275,Noel Northford,S21,Deli Assistant,Fresh,Full-time,38,Rui Lakeridge,2025-03-06,13.3
+E0710,C02334,Dina Reedmore,S04,Deli Assistant,Fresh,Full-time,38,Sana Daleby,2025-03-12,13.81
+E0712,C00351,Isla Lakeley,S07,Shift Lead,Management,Full-time,38,Nia Westton,2025-03-14,17.18
+E0713,C02414,Pia Claywell,S17,Store Associate,Grocery,Part-time,20,Dina Lakeford,2025-03-19,12.86
+E0714,C02548,Pia Brookwood,S19,Night Shift Associate,Night,Full-time,38,Rui Ashton,2025-03-22,14.3
+E0715,C02401,Yara Hartley,S17,Store Associate,Grocery,Full-time,38,Dina Lakeford,2025-03-24,13.73
+E0716,C02511,Gus Reedley,S18,Cashier,Front End,Full-time,30,Jon Daleby,2025-03-27,12.95
+E0718,C02439,Zed Westworth,S03,Store Associate,Grocery,Part-time,20,Omar Ashby,2025-04-05,13.56
+E0720,C02448,Noel Brookton,S24,Night Shift Associate,Night,Part-time,30,Milo Northwell,2025-04-07,15.25
+E0721,C01123,Kira Stoneworth,S15,Deli Assistant,Fresh,Part-time,30,Quinn Valeley,2025-04-11,14.2
+E0722,C00165,Fay Elmford,S16,Cashier,Front End,Full-time,30,Bea Stoneley,2025-04-08,12.14
+E0723,C00506,Sana Ashmore,S21,Store Associate,Grocery,Full-time,38,Rui Lakeridge,2025-04-13,12.89
+E0724,C01811,Isla Northridge,S24,Store Associate,Grocery,Full-time,38,Milo Northwell,2025-04-09,13.72
+E0725,C02476,Sana Stonewell,S07,Store Associate,Grocery,Part-time,26,Nia Westton,2025-04-15,13.48
+E0728,C02724,Hugo Valewell,S18,Deli Assistant,Fresh,Full-time,38,Jon Daleby,2025-04-20,13.05
+E0729,C02608,Wren Valeby,S22,Cashier,Front End,Full-time,30,Cara Reedton,2025-04-25,13.21
+E0730,C02625,Yara Glenfield,S08,Cashier,Front End,Full-time,30,Finn Daleby,2025-04-22,12.41
+E0731,C02690,Hana Oakfield,S23,Cashier,Front End,Part-time,24,Jon Dalefield,2025-04-25,12.4
+E0732,C00685,Isla Marshworth,S15,Cashier,Front End,Part-time,24,Quinn Valeley,2025-04-27,12.67
+E0733,C02495,Gus Hartmore,S15,Cashier,Front End,Part-time,16,Quinn Valeley,2025-04-28,12.95
+E0736,C02029,Isla Stonewell,S13,Night Shift Associate,Night,Full-time,38,Dina Hartby,2025-04-29,14.66
+E0738,C02737,Nia Fairridge,S19,Shift Lead,Management,Full-time,38,Rui Ashton,2025-04-28,16.85
+E0739,C02755,Uma Brookfield,S21,Night Shift Associate,Night,Full-time,38,Rui Lakeridge,2025-05-03,15.18
+E0740,C02810,Ezra Parkwell,S14,Cashier,Front End,Part-time,16,Kai Oakton,2025-04-29,13.45
+E0741,C00229,Ivo Brookfield,S02,Cashier,Front End,Full-time,30,Milo Ironley,2025-05-05,12.57
+E0743,C02836,Fay Fairridge,S02,Cashier,Front End,Part-time,24,Milo Ironley,2025-05-18,12.76
+E0745,C01049,Gia Oakley,S21,Cashier,Front End,Part-time,20,Rui Lakeridge,2025-05-16,12.6
+E0747,C02790,Ben Stoneby,S16,Shift Lead,Management,Full-time,38,Bea Stoneley,2025-05-22,15.99
+E0750,C02856,Ezra Kentmore,S07,Night Shift Associate,Night,Part-time,30,Nia Westton,2025-06-01,14.65
+E0751,C02194,Hugo Brookton,S07,Deli Assistant,Fresh,Part-time,32,Nia Westton,2025-05-28,14.61
+E0753,C02974,Uma Thornwell,S24,Shift Lead,Management,Full-time,38,Milo Northwell,2025-05-30,17.43
+E0754,C02987,Ezra Fairton,S06,Cashier,Front End,Part-time,16,Isla Northfield,2025-06-01,12.77
+E0755,C00087,Nia Ashton,S13,Assistant Manager,Management,Full-time,40,Dina Hartby,2025-06-11,20.06
+E0756,C02966,Ezra Stonewell,S12,Store Associate,Grocery,Full-time,38,Nia Clayfield,2025-06-09,12.94
+E0757,C02975,Rui Hartwood,S07,Store Associate,Grocery,Full-time,38,Nia Westton,2025-06-12,13.34
+E0758,C02892,Kai Parkwell,S22,Assistant Manager,Management,Full-time,40,Cara Reedton,2025-06-17,20.15
+E0760,C01364,Sana Stoneridge,S11,Store Associate,Grocery,Full-time,38,Dev Brookley,2025-06-25,13
+E0761,C03098,Tom Westford,S18,Store Associate,Grocery,Full-time,38,Jon Daleby,2025-06-24,12.66
+E0767,C01445,Cara Thornwood,S24,Cashier,Front End,Part-time,24,Milo Northwell,2025-07-04,12.74
+E0768,C03029,Quinn Fairton,S02,Deli Assistant,Fresh,Full-time,38,Milo Ironley,2025-07-09,12.83
+E0770,C03120,Pia Marshmore,S04,Shift Lead,Management,Full-time,38,Sana Daleby,2025-07-18,16.05
+E0772,C03208,Gus Glenby,S19,Store Associate,Grocery,Part-time,20,Rui Ashton,2025-07-20,13.67
+E0773,C02977,Kai Valeworth,S15,Assistant Manager,Management,Full-time,40,Quinn Valeley,2025-07-27,20.26
+E0775,C03245,Hana Stoneley,S09,Store Associate,Grocery,Part-time,26,Dev Westfield,2025-07-26,12.97
+E0776,C03266,Ari Oakwell,S18,Store Associate,Grocery,Part-time,26,Jon Daleby,2025-07-26,12.4
+E0778,C03234,Wren Hartton,S20,Cashier,Front End,Part-time,24,Eli Thornton,2025-07-28,12.39
+E0780,C03293,Orla Clayfield,S08,Shift Lead,Management,Full-time,38,Finn Daleby,2025-08-11,16.88
+E0781,C03333,Omar Lakefield,S24,Store Associate,Grocery,Part-time,24,Milo Northwell,2025-08-13,13.89
+E0783,C03178,Jon Glenton,S05,Shift Lead,Management,Full-time,38,Hana Northridge,2025-08-19,15.65
+E0784,C01739,Sana Elmton,S01,Store Associate,Grocery,Part-time,20,Hugo Hartfield,2025-08-21,13.12
+E0785,C03355,Ezra Lakewell,S09,Store Associate,Grocery,Part-time,26,Dev Westfield,2025-08-25,13.57
+E0786,C02418,Cara Elmford,S11,Deli Assistant,Fresh,Part-time,28,Dev Brookley,2025-08-28,14.18
+E0788,C03348,Nia Kentwood,S07,Night Shift Associate,Night,Full-time,38,Nia Westton,2025-09-04,15.55
+E0790,C03414,Ezra Hartfield,S09,Store Associate,Grocery,Part-time,30,Dev Westfield,2025-09-07,12.72
+E0791,C03496,Kai Ashby,S16,Deli Assistant,Fresh,Part-time,24,Bea Stoneley,2025-09-05,14.01
+E0792,C01843,Hana Oakridge,S10,Night Shift Associate,Night,Full-time,38,Fay Lakefield,2025-09-13,14.61
+E0793,C03316,Cara Reedridge,S07,Deli Assistant,Fresh,Full-time,38,Nia Westton,2025-09-08,13.66
+E0795,C03409,Ari Reedworth,S22,Night Shift Associate,Night,Full-time,38,Cara Reedton,2025-09-16,15.44
+E0798,C03594,Eli Brookridge,S08,Store Associate,Grocery,Full-time,38,Finn Daleby,2025-09-25,13.57
+E0799,C03649,Kira Westmore,S20,Store Associate,Grocery,Part-time,24,Eli Thornton,2025-09-27,13.96
+E0801,C03478,Vik Marshmore,S23,Night Shift Associate,Night,Full-time,38,Jon Dalefield,2025-10-07,14.65
+E0802,C00974,Jon Valeford,S08,Cashier,Front End,Part-time,22,Finn Daleby,2025-10-09,12.94
+E0803,C03702,Pia Stoneworth,S23,Store Associate,Grocery,Part-time,28,Jon Dalefield,2025-10-06,12.93
+E0804,C03720,Tom Northworth,S01,Cashier,Front End,Part-time,18,Hugo Hartfield,2025-10-11,12.26
+E0806,C03675,Jon Westwell,S01,Store Associate,Grocery,Part-time,28,Hugo Hartfield,2025-10-13,13.51
+E0807,C03746,Dev Kentby,S02,Store Associate,Grocery,Part-time,32,Milo Ironley,2025-10-19,13.65
+E0808,C03440,Hugo Northmore,S20,Night Shift Associate,Night,Full-time,38,Eli Thornton,2025-10-21,15.34
+E0809,C03541,Vik Brookley,S05,Night Shift Associate,Night,Full-time,38,Hana Northridge,2025-10-21,14.68
+E0813,C03861,Jon Parkwood,S02,Deli Assistant,Fresh,Full-time,38,Milo Ironley,2025-10-22,13.3
+E0815,C03017,Eli Ashby,S13,Shift Lead,Management,Full-time,38,Dina Hartby,2025-10-27,17.03
+E0816,C03142,Leo Oakford,S01,Deli Assistant,Fresh,Part-time,28,Hugo Hartfield,2025-11-02,13.56
+E0818,C03627,Ezra Elmmore,S23,Night Shift Associate,Night,Full-time,38,Jon Dalefield,2025-11-06,15.02
+E0819,C00023,Isla Kentby,S23,Night Shift Associate,Night,Full-time,38,Jon Dalefield,2025-11-03,15.41
+E0820,C03736,Jon Stoneridge,S07,Store Associate,Grocery,Part-time,28,Nia Westton,2025-11-05,14.24
+E0821,C03884,Dina Reedley,S04,Cashier,Front End,Part-time,24,Sana Daleby,2025-11-06,13.7
+E0823,C03834,Orla Fairwell,S13,Assistant Manager,Management,Full-time,40,Dina Hartby,2025-11-10,21.47
+E0824,C03611,Quinn Ironton,S17,Assistant Manager,Management,Full-time,40,Dina Lakeford,2025-11-18,20.16
+E0825,C03874,Jon Reedmore,S23,Store Associate,Grocery,Part-time,26,Jon Dalefield,2025-11-20,13.39
+E0826,C03933,Ezra Fairfield,S07,Deli Assistant,Fresh,Full-time,38,Nia Westton,2025-11-29,14.3
+E0827,C03909,Finn Clayworth,S15,Cashier,Front End,Part-time,18,Quinn Valeley,2025-12-02,13.67
+E0828,C03918,Milo Oakwood,S13,Deli Assistant,Fresh,Full-time,38,Dina Hartby,2025-12-06,13.86
+E0829,C04006,Pia Hartby,S19,Store Associate,Grocery,Part-time,26,Rui Ashton,2025-12-03,13.29
+E0830,C03925,Kira Glenwood,S23,Cashier,Front End,Full-time,30,Jon Dalefield,2025-12-10,13.63
+E0832,C03958,Nia Ironridge,S16,Store Associate,Grocery,Part-time,28,Bea Stoneley,2025-12-11,13.81
+E0834,C04024,Noel Oakford,S07,Night Shift Associate,Night,Full-time,38,Nia Westton,2025-12-16,14.47
+E0835,C04101,Gus Kentford,S03,Store Associate,Grocery,Full-time,38,Omar Ashby,2025-12-20,13.41
+E0836,C03972,Leo Elmridge,S07,Assistant Manager,Management,Full-time,40,Nia Westton,2025-12-27,20.17
+E0837,C00527,Zed Oakford,S22,Store Associate,Grocery,Full-time,38,Cara Reedton,2025-12-24,13.36
+E0838,C04076,Isla Ashmore,S24,Store Associate,Grocery,Part-time,32,Milo Northwell,2025-12-24,14.29
+E0839,C04140,Jon Marshwell,S15,Shift Lead,Management,Full-time,38,Quinn Valeley,2025-12-28,15.93
+E0840,C04163,Fay Fairwood,S11,Cashier,Front End,Full-time,30,Dev Brookley,2025-12-24,12.63

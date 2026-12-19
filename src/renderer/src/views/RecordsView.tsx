@@ -24,6 +24,7 @@ import {
   type Trend,
   type TypeInsight
 } from '@shared/ontology/ontology';
+import { recordMeasures, ROLES, rolesOf, typeMeasures, type MetricSection, type MetricSeries } from '@shared/ontology/workforce';
 import type { FieldRef, FilterDef, OntologySettings, Scalar } from '@shared/types';
 import { FilterDialog } from '../components/FilterDialog';
 import { MenuItem, MenuTitle, Popover } from '../components/Popover';
@@ -129,7 +130,7 @@ export function RecordsView(): React.JSX.Element {
 
   // The hub: the type with the most links, a natural place to start.
   const hub = useMemo(() => {
-    const ranked = [...o.types].sort(
+    const ranked = [...o.recordTypes].sort(
       (a, b) => o.linksOf(b.id).filter((l) => l.kind !== 'value').length - o.linksOf(a.id).filter((l) => l.kind !== 'value').length
     );
     return ranked[0]?.id ?? null;
@@ -366,7 +367,7 @@ export function RecordsView(): React.JSX.Element {
   useEffect(() => {
     if (!search.trim() || index) return;
     let alive = true;
-    void Promise.all(o.types.map(async (t) => [t.id, (await listRecords(o, run, t.id, 5000)).items] as const)).then((all) => {
+    void Promise.all(o.recordTypes.map(async (t) => [t.id, (await listRecords(o, run, t.id, 5000)).items] as const)).then((all) => {
       if (alive) setIndex(new Map(all));
     });
     return () => {
@@ -377,7 +378,7 @@ export function RecordsView(): React.JSX.Element {
     const q = search.trim().toLowerCase();
     if (!q || !index) return [];
     const out: { ref: NodeRef; label: string; type: string }[] = [];
-    for (const t of o.types)
+    for (const t of o.recordTypes)
       for (const r of index.get(t.id) ?? []) {
         if (out.length >= 14) break;
         if (r.label.toLowerCase().includes(q) || String(r.key).toLowerCase() === q)
@@ -415,7 +416,7 @@ export function RecordsView(): React.JSX.Element {
     });
   };
 
-  if (!o.types.length) return <div className="empty">Import some data first. Records and their links show up here.</div>;
+  if (!o.recordTypes.length) return <div className="empty">Import some data first. Records and their links show up here.</div>;
 
   const canvasProps: RecordCanvasProps = {
     nodes: nodeViews,
@@ -438,7 +439,7 @@ export function RecordsView(): React.JSX.Element {
     <div className="view explore records">
       <div className="view-header records-header">
         <div className="type-chips" role="group" aria-label="Types of records" data-testid="type-chips">
-          {o.types.map((t) => (
+          {o.recordTypes.map((t) => (
             <button
               key={t.id}
               className={`type-chip${t.id === typeId && !selected && !selectedEdge ? ' active' : ''}`}
@@ -551,6 +552,7 @@ export function RecordsView(): React.JSX.Element {
               onPick={(id) => select(id)}
               onMore={(l) => void expand(selNode.id, [l], MORE_LIMIT)}
               onAll={() => void expand(selNode.id, undefined, MORE_LIMIT)}
+              onOpen={open}
               onRemove={() => removeNode(selNode.id)}
               onIsolate={() => isolate(selNode.id)}
               onBack={() => select(null)}
@@ -590,8 +592,22 @@ function LinksMenu({ o, setSettings }: { o: Ontology; setSettings(fn: (s: Ontolo
     ['Through a joining table', o.links.filter((l) => l.kind === 'via')],
     ['Records that share a value', o.links.filter((l) => l.kind === 'value')]
   ];
+  const setShow = (id: string, show: 'records' | 'series' | 'hidden'): void =>
+    setSettings((s) => void (s.types = { ...(s.types ?? {}), [id]: { ...(s.types?.[id] ?? {}), show } }));
   return (
     <div className="links-menu" data-testid="links-menu">
+      <MenuTitle>Types of record shown</MenuTitle>
+      {o.types.map((t) =>
+        t.show === 'series' ? (
+          <div key={t.id} className="faint links-hint">
+            {t.name}: shown inside the records it belongs to
+          </div>
+        ) : (
+          <MenuItem key={t.id} checked={t.show === 'records'} onClick={() => setShow(t.id, t.show === 'records' ? 'hidden' : 'records')}>
+            {t.name}
+          </MenuItem>
+        )
+      )}
       {groups
         .filter(([, ls]) => ls.length)
         .map(([title, ls]) => (
@@ -694,6 +710,7 @@ function TypePanel({
 }): React.JSX.Element {
   const t = o.type(typeId);
   const { value: ins, error } = useAsync<TypeInsight>(() => typeInsights(o, run, typeId), [o, run, typeId]);
+  const measures = useAsync(() => typeMeasures(o, run, typeId), [o, run, typeId]);
   const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
   const [editing, setEditing] = useState<{ field: FieldRef; filter?: FilterDef; index?: number } | null>(null);
   if (!t) return <div />;
@@ -779,6 +796,8 @@ function TypePanel({
         )}
       </section>
 
+      <Measures state={measures} color={c} onOpen={onOpen} />
+
       {ins?.leaders.map((l) => {
         const max = Math.max(1, ...l.items.map((x) => x.count));
         return (
@@ -839,6 +858,7 @@ function TypePanel({
             ))}
           </select>
         </label>
+        <RoleSettings o={o} typeId={t.id} setSettings={setSettings} />
       </section>
       <div className="faint">Click a record to bring in everything it links to. Click a link to see its details.</div>
     </div>
@@ -912,6 +932,7 @@ function RecordPanel({
   onPick,
   onMore,
   onAll,
+  onOpen,
   onRemove,
   onIsolate,
   onBack
@@ -924,6 +945,7 @@ function RecordPanel({
   onPick(id: string): void;
   onMore(l: LinkType): void;
   onAll(): void;
+  onOpen(ref: NodeRef, label: string): void;
   onRemove(): void;
   onIsolate(): void;
   onBack(): void;
@@ -931,6 +953,7 @@ function RecordPanel({
   const t = o.type(n.ref.type);
   const details = useAsync(() => recordDetails(o, run, n.ref.type, n.ref.key), [o, run, n.id]);
   const insights = useAsync(() => recordInsights(o, run, n.ref.type, n.ref.key), [o, run, n.id]);
+  const measures = useAsync(() => recordMeasures(o, run, n.ref.type, n.ref.key), [o, run, n.id]);
   const shown = g.shown.get(n.id);
   const links = o.linksOf(n.ref.type);
   const c = color(n.ref);
@@ -955,6 +978,7 @@ function RecordPanel({
           {n.label}
         </h2>
       </div>
+      <Measures state={measures} color={c} onOpen={onOpen} />
       {details.value ? (
         <Details d={details.value} o={o} typeId={n.ref.type} />
       ) : details.error ? (
@@ -1197,5 +1221,162 @@ function EdgePanel({ e, o, g, color, onPick }: { e: GEdge; o: Ontology; g: RGrap
         </div>
       )}
     </div>
+  );
+}
+
+/** HR measures: metric rows with their comparison, ranked bars that open a record, and a weekly series. */
+function Measures({
+  state,
+  color,
+  onOpen
+}: {
+  state: { value: MetricSection[] | null; error: string | null };
+  color: string;
+  onOpen(ref: NodeRef, label: string): void;
+}): React.JSX.Element | null {
+  if (state.error) return <div className="banner warning">{state.error}</div>;
+  if (!state.value?.length) return null;
+  return (
+    <>
+      {state.value.map((s) => (
+        <section key={s.id} className="rec-section rec-measures" data-testid="measures" data-section={s.id}>
+          <h3>{s.title}</h3>
+          <dl className="rec-metrics">
+            {s.metrics.map((m) => (
+              <div key={m.id} className={`rec-metric${m.tone ? ` ${m.tone}` : ''}`} data-metric={m.id}>
+                <dt>{m.label}</dt>
+                <dd>
+                  <b>{m.value}</b>
+                  {m.note && <span className="faint"> {m.note}</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {s.series && <SeriesChart s={s.series} color={color} />}
+          {s.bars.map((b) => {
+            const max = Math.max(...b.items.map((x) => x.value), 1e-9);
+            return (
+              <div key={b.title} className="rec-bars" data-testid="measure-bars">
+                <div className="rec-bars-head">
+                  <span className="faint">{b.title}</span>
+                </div>
+                {b.items.map((x) => {
+                  const body = (
+                    <>
+                      <span className="rec-bar-label" title={x.label}>
+                        {x.label}
+                      </span>
+                      <span className="rec-bar-track">
+                        <span
+                          className="rec-bar-fill"
+                          style={{
+                            width: `${(x.value / max) * 100}%`,
+                            background: x.tone === 'bad' ? 'var(--link-less)' : x.tone === 'good' ? 'var(--dim)' : color
+                          }}
+                        />
+                      </span>
+                      <span className="rec-bar-n rec-bar-text">{x.text}</span>
+                    </>
+                  );
+                  return x.open ? (
+                    <button key={x.label} className="rec-leader" onClick={() => x.open && onOpen(x.open.ref, x.open.label)}>
+                      {body}
+                    </button>
+                  ) : (
+                    <div key={x.label} className="rec-bar">
+                      {body}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+          {s.note && <div className="faint">{s.note}</div>}
+        </section>
+      ))}
+    </>
+  );
+}
+
+/** A weekly series as a small line, with a dashed reference level (contracted hours) when there is one. */
+function SeriesChart({ s, color }: { s: MetricSeries; color: string }): React.JSX.Element {
+  const w = 300;
+  const h = 64;
+  const top = Math.max(...s.values, s.reference ?? 0) * 1.08 || 1;
+  const x = (i: number): number => (s.values.length < 2 ? w / 2 : (i / (s.values.length - 1)) * w);
+  const y = (v: number): number => h - (v / top) * h;
+  const line = s.values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  return (
+    <div className="rec-trend" data-testid="measure-series">
+      <div className="rec-bars-head">
+        <span className="faint">{s.label}</span>
+        <span className="faint">
+          {formatDate(s.periods[0], 'day')} – {formatDate(s.periods[s.periods.length - 1], 'day')}
+        </span>
+      </div>
+      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="rec-series" role="img" aria-label={s.label}>
+        <path d={`${line} L${w},${h} L0,${h} Z`} fill={color} opacity={0.12} />
+        <path d={line} fill="none" stroke={color} strokeWidth={1.6} vectorEffect="non-scaling-stroke" />
+        {s.reference !== undefined && (
+          <line
+            x1={0}
+            x2={w}
+            y1={y(s.reference)}
+            y2={y(s.reference)}
+            stroke="currentColor"
+            strokeDasharray="4 3"
+            opacity={0.5}
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
+      </svg>
+      {s.reference !== undefined && (
+        <div className="faint">
+          Dashed line: {s.referenceLabel ?? 'reference'} ({count(s.reference)})
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Which columns the HR measures read, and whether a table's rows are records, a series or hidden. */
+function RoleSettings({
+  o,
+  typeId,
+  setSettings
+}: {
+  o: Ontology;
+  typeId: string;
+  setSettings(fn: (s: OntologySettings) => void): void;
+}): React.JSX.Element | null {
+  const t = o.type(typeId);
+  if (!t) return null;
+  const roles = rolesOf(o, typeId);
+  const setRole = (role: string, column: string): void =>
+    setSettings((s) => {
+      const cur = s.types?.[typeId] ?? {};
+      s.types = { ...(s.types ?? {}), [typeId]: { ...cur, roles: { ...(cur.roles ?? {}), [role]: column } } };
+    });
+  return (
+    <details className="rec-roles">
+      <summary className="faint">Columns used for HR measures</summary>
+      {ROLES.map((r) => {
+        const options = t.table.columns.filter((c) => r.types.includes(typeOf(c)));
+        if (!options.length) return null;
+        return (
+          <label key={r.role} className="row rec-setting">
+            <span className="grow faint">{r.label}</span>
+            <select value={roles[r.role] ?? ''} aria-label={r.label} onChange={(ev) => setRole(r.role, ev.target.value)}>
+              <option value="">—</option>
+              {options.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        );
+      })}
+    </details>
   );
 }

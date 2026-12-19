@@ -1,0 +1,318 @@
+employee_id,candidate_id,employee_name,store_id,job_title,department,employment_type,contracted_hours,manager,hire_date,hourly_rate,exit_date,exit_type,exit_reason
+E0003,,Omar Kentley,S01,Shift Lead,Management,Full-time,38,Hugo Hartfield,2020-06-21,16.9,2024-10-06,Voluntary,Manager or team
+E0004,,Orla Fairford,S01,Store Associate,Grocery,Part-time,26,Hugo Hartfield,2023-11-27,12.7,2024-04-28,Voluntary,Better pay elsewhere
+E0006,,Cara Westwell,S01,Cashier,Front End,Full-time,30,Hugo Hartfield,2023-12-22,13.23,2024-01-18,Voluntary,Study
+E0007,,Dina Reedmore,S01,Deli Assistant,Fresh,Part-time,26,Hugo Hartfield,2021-03-24,13.92,2025-03-14,Involuntary,End of contract
+E0008,,Jade Valeford,S01,Cashier,Front End,Full-time,30,Hugo Hartfield,2019-05-16,12.87,2024-05-29,Involuntary,End of contract
+E0009,,Vik Oakfield,S01,Night Shift Associate,Night,Full-time,38,Hugo Hartfield,2022-05-08,14.54,2024-12-11,Voluntary,Schedule or hours
+E0013,,Yara Kentley,S01,Store Associate,Grocery,Full-time,38,Hugo Hartfield,2022-08-22,13.35,2025-09-06,Involuntary,Attendance
+E0015,,Finn Claywell,S01,Store Associate,Grocery,Part-time,22,Hugo Hartfield,2019-11-07,13.76,2024-08-11,Voluntary,Better pay elsewhere
+E0017,,Vik Elmwood,S01,Cashier,Front End,Part-time,16,Hugo Hartfield,2020-02-16,13.44,2024-11-28,Voluntary,Study
+E0018,,Wren Elmworth,S01,Cashier,Front End,Part-time,18,Hugo Hartfield,2023-10-04,13.32,2024-05-28,Voluntary,Career change
+E0036,,Ben Elmfield,S02,Shift Lead,Management,Full-time,38,Milo Ironley,2022-09-23,16.79,2024-11-08,Voluntary,Manager or team
+E0038,,Cole Reedby,S02,Cashier,Front End,Part-time,20,Milo Ironley,2021-06-16,13.64,2024-01-05,Voluntary,Manager or team
+E0039,,Milo Oakley,S02,Deli Assistant,Fresh,Full-time,38,Milo Ironley,2023-08-30,13.84,2024-06-13,Involuntary,End of contract
+E0046,,Gus Kentwood,S02,Cashier,Front End,Part-time,20,Milo Ironley,2020-12-08,12.67,2025-04-12,Voluntary,Study
+E0048,,Ezra Hartton,S02,Deli Assistant,Fresh,Part-time,32,Milo Ironley,2022-02-21,14.33,2025-05-20,Involuntary,Misconduct
+E0071,,Fay Kentton,S03,Cashier,Front End,Part-time,16,Omar Ashby,2022-04-18,13.24,2024-02-11,Voluntary,Manager or team
+E0072,,Dina Glenwell,S03,Store Associate,Grocery,Part-time,24,Omar Ashby,2020-10-21,12.4,2025-02-15,Involuntary,End of contract
+E0073,,Wren Westmore,S04,Assistant Manager,Management,Full-time,40,Sana Daleby,2021-05-31,21.38,2025-12-13,Involuntary,Misconduct
+E0074,,Ben Hartwood,S04,Shift Lead,Management,Full-time,38,Sana Daleby,2017-09-02,16.22,2025-06-04,Involuntary,End of contract
+E0076,,Mara Thornwood,S04,Deli Assistant,Fresh,Part-time,26,Sana Daleby,2023-08-02,13.91,2025-04-11,Voluntary,Schedule or hours
+E0077,,Rui Lakemore,S04,Cashier,Front End,Part-time,22,Sana Daleby,2023-01-20,13.68,2024-10-13,Voluntary,Better pay elsewhere
+E0087,,Hugo Marshwell,S04,Store Associate,Grocery,Part-time,28,Sana Daleby,2021-05-26,12.9,2024-03-04,Involuntary,Attendance
+E0091,,Eli Stoneley,S04,Deli Assistant,Fresh,Part-time,24,Sana Daleby,2019-04-25,14.4,2025-01-24,Voluntary,Better pay elsewhere
+E0092,,Orla Valeby,S04,Cashier,Front End,Part-time,16,Sana Daleby,2023-04-12,13.36,2024-06-12,Voluntary,Study
+E0098,,Noel Hartby,S04,Cashier,Front End,Full-time,30,Sana Daleby,2022-09-02,13.61,2025-04-14,Voluntary,Schedule or hours
+E0102,,Lena Stoneworth,S04,Night Shift Associate,Night,Full-time,38,Sana Daleby,2023-11-26,15.37,2025-08-22,Voluntary,Better pay elsewhere
+E0109,,Omar Reedby,S05,Shift Lead,Management,Full-time,38,Hana Northridge,2023-05-17,17.16,2025-06-14,Involuntary,Attendance
+E0113,,Dev Glenworth,S05,Cashier,Front End,Full-time,30,Hana Northridge,2021-05-22,12.93,2024-05-09,Involuntary,End of contract
+E0114,,Lena Valewood,S05,Night Shift Associate,Night,Full-time,38,Hana Northridge,2022-10-24,14.59,2024-02-05,Involuntary,Attendance
+E0125,,Pia Kentley,S05,Night Shift Associate,Night,Full-time,38,Hana Northridge,2020-11-22,14.03,2025-12-18,Voluntary,Career change
+E0126,,Uma Glenford,S05,Deli Assistant,Fresh,Part-time,28,Hana Northridge,2023-09-02,12.83,2025-12-15,Voluntary,Career change
+E0127,,Ari Elmwell,S05,Night Shift Associate,Night,Full-time,38,Hana Northridge,2023-03-19,15.29,2025-08-20,Voluntary,Study
+E0135,,Fay Clayby,S06,Cashier,Front End,Full-time,30,Isla Northfield,2022-08-02,13.59,2024-12-05,Voluntary,Schedule or hours
+E0137,,Zed Thornworth,S06,Store Associate,Grocery,Full-time,38,Isla Northfield,2014-12-18,12.58,2024-12-14,Voluntary,Better pay elsewhere
+E0138,,Cara Lakefield,S06,Store Associate,Grocery,Part-time,22,Isla Northfield,2023-02-27,13.83,2024-07-14,Voluntary,Better pay elsewhere
+E0142,,Gus Clayton,S06,Deli Assistant,Fresh,Part-time,26,Isla Northfield,2021-12-10,13.28,2024-10-27,Voluntary,Better pay elsewhere
+E0143,,Hugo Kentton,S07,Assistant Manager,Management,Full-time,40,Nia Fairby,2018-10-20,20.05,2024-02-27,Involuntary,Attendance
+E0144,,Lena Northworth,S07,Shift Lead,Management,Full-time,38,Nia Fairby,2023-06-15,16.36,2024-12-28,Voluntary,Relocation
+E0145,,Bea Thornwell,S07,Shift Lead,Management,Full-time,38,Nia Fairby,2020-10-19,16.48,2024-10-03,Voluntary,Schedule or hours
+E0147,,Sana Hartworth,S07,Night Shift Associate,Night,Part-time,32,Nia Fairby,2023-04-14,14.66,2024-03-09,Involuntary,End of contract
+E0148,,Gus Valefield,S07,Deli Assistant,Fresh,Part-time,30,Nia Fairby,2022-01-30,14.71,2024-02-18,Voluntary,Manager or team
+E0149,,Yara Lakemore,S07,Deli Assistant,Fresh,Full-time,38,Nia Fairby,2022-06-02,13.37,2025-01-26,Voluntary,Relocation
+E0150,,Ben Elmridge,S07,Cashier,Front End,Part-time,22,Nia Fairby,2019-04-14,13.27,2024-11-21,Involuntary,Attendance
+E0151,,Finn Stonemore,S07,Store Associate,Grocery,Part-time,28,Nia Westton,2021-08-21,13.92,2025-02-17,Involuntary,Performance
+E0153,,Ari Westworth,S07,Night Shift Associate,Night,Part-time,32,Nia Westton,2021-12-29,14.59,2025-07-16,Voluntary,Manager or team
+E0155,,Hana Elmmore,S07,Store Associate,Grocery,Part-time,26,Nia Westton,2022-12-14,12.88,2025-02-09,Voluntary,Better pay elsewhere
+E0158,,Jade Parkworth,S07,Night Shift Associate,Night,Part-time,32,Nia Fairby,2023-10-14,14.45,2024-01-03,Voluntary,Career change
+E0162,,Uma Lakeby,S07,Night Shift Associate,Night,Full-time,38,Nia Westton,2018-05-16,15.75,2025-12-11,Voluntary,Schedule or hours
+E0163,,Ezra Glenmore,S07,Store Associate,Grocery,Full-time,38,Nia Westton,2023-11-12,13.9,2025-09-09,Voluntary,Better pay elsewhere
+E0165,,Cara Ironfield,S07,Store Associate,Grocery,Full-time,38,Nia Westton,2014-12-05,14.23,2025-09-04,Voluntary,Manager or team
+E0166,,Cole Thornfield,S07,Store Associate,Grocery,Part-time,26,Nia Westton,2023-09-10,13.14,2025-05-06,Voluntary,Schedule or hours
+E0167,,Gia Reedford,S07,Night Shift Associate,Night,Full-time,38,Nia Westton,2021-01-11,15.06,2025-04-07,Voluntary,Study
+E0170,,Uma Stonewell,S07,Store Associate,Grocery,Full-time,38,Nia Fairby,2018-05-10,13.62,2024-09-08,Voluntary,Schedule or hours
+E0171,,Jade Ashby,S07,Shift Lead,Management,Full-time,38,Nia Fairby,2020-08-21,17.06,2024-02-23,Voluntary,Career change
+E0173,,Jade Hartton,S07,Deli Assistant,Fresh,Part-time,26,Nia Fairby,2020-07-16,14.58,2024-03-06,Voluntary,Study
+E0174,,Kai Brookwell,S07,Store Associate,Grocery,Part-time,22,Nia Fairby,2022-09-30,13.5,2024-03-31,Voluntary,Career change
+E0175,,Ivo Brookworth,S07,Cashier,Front End,Part-time,24,Nia Fairby,2021-03-07,13.91,2024-10-20,Voluntary,Schedule or hours
+E0178,,Bea Parkford,S08,Shift Lead,Management,Full-time,38,Finn Daleby,2019-11-29,17.2,2024-07-08,Voluntary,Study
+E0179,,Quinn Clayfield,S08,Shift Lead,Management,Full-time,38,Finn Daleby,2022-11-21,16.74,2025-07-01,Voluntary,Study
+E0182,,Cara Hartton,S08,Night Shift Associate,Night,Full-time,38,Finn Daleby,2022-05-22,14.38,2024-03-03,Voluntary,Career change
+E0183,,Nia Kentley,S08,Store Associate,Grocery,Full-time,38,Finn Daleby,2022-03-16,13.44,2025-08-26,Voluntary,Career change
+E0184,,Orla Westley,S08,Cashier,Front End,Part-time,18,Finn Daleby,2023-11-08,13.39,2024-06-11,Voluntary,Career change
+E0185,,Uma Laketon,S08,Cashier,Front End,Full-time,30,Finn Daleby,2022-05-02,13.63,2024-01-01,Voluntary,Manager or team
+E0186,,Dina Elmmore,S08,Cashier,Front End,Full-time,30,Finn Daleby,2019-10-07,13.49,2024-04-23,Involuntary,Attendance
+E0187,,Ari Lakeford,S08,Cashier,Front End,Part-time,20,Finn Daleby,2021-11-15,12.25,2025-03-13,Voluntary,Schedule or hours
+E0192,,Cole Valemore,S08,Store Associate,Grocery,Full-time,38,Finn Daleby,2014-12-25,12.93,2024-09-06,Voluntary,Career change
+E0194,,Pia Dalefield,S08,Cashier,Front End,Full-time,30,Finn Daleby,2022-06-25,12.92,2024-01-06,Voluntary,Manager or team
+E0196,,Vik Fairley,S08,Night Shift Associate,Night,Part-time,30,Finn Daleby,2019-02-03,14.57,2024-05-27,Voluntary,Schedule or hours
+E0198,,Milo Glenwood,S08,Store Associate,Grocery,Full-time,38,Finn Daleby,2023-10-09,13,2024-01-04,Voluntary,Career change
+E0207,,Noel Marshmore,S09,Night Shift Associate,Night,Full-time,38,Dev Westfield,2023-09-20,14.67,2024-03-27,Voluntary,Better pay elsewhere
+E0211,,Dina Lakemore,S09,Store Associate,Grocery,Full-time,38,Dev Westfield,2023-04-25,12.95,2024-03-12,Involuntary,Misconduct
+E0214,,Zed Stoneworth,S09,Store Associate,Grocery,Part-time,32,Dev Westfield,2014-12-18,13.69,2025-07-18,Voluntary,Career change
+E0232,,Milo Valeley,S10,Cashier,Front End,Full-time,30,Fay Lakefield,2021-08-28,12.35,2025-07-06,Voluntary,Relocation
+E0234,,Orla Stoneby,S10,Night Shift Associate,Night,Full-time,38,Fay Lakefield,2020-05-24,14.95,2024-08-05,Voluntary,Schedule or hours
+E0235,,Yara Glenwood,S10,Cashier,Front End,Part-time,20,Fay Lakefield,2023-05-03,13.34,2024-02-25,Involuntary,End of contract
+E0243,,Fay Stoneridge,S11,Cashier,Front End,Part-time,24,Dev Brookley,2021-05-07,13.16,2025-12-02,Voluntary,Career change
+E0253,,Cara Fairworth,S12,Night Shift Associate,Night,Full-time,38,Nia Clayfield,2023-08-01,14.63,2024-03-29,Voluntary,Manager or team
+E0256,,Dev Daleley,S12,Night Shift Associate,Night,Full-time,38,Nia Clayfield,2017-07-18,14.7,2024-12-23,Voluntary,Better pay elsewhere
+E0257,,Zed Oakley,S12,Store Associate,Grocery,Part-time,20,Nia Clayfield,2021-05-29,13.29,2025-05-04,Involuntary,Performance
+E0259,,Leo Kentworth,S12,Cashier,Front End,Part-time,24,Nia Clayfield,2022-01-05,12.69,2024-07-21,Voluntary,Better pay elsewhere
+E0260,,Kira Clayworth,S12,Cashier,Front End,Part-time,22,Nia Clayfield,2022-12-01,12.32,2025-01-17,Voluntary,Career change
+E0262,,Ari Parkmore,S12,Deli Assistant,Fresh,Part-time,26,Nia Clayfield,2023-03-30,14.03,2024-11-07,Voluntary,Relocation
+E0263,,Ava Ashwood,S12,Store Associate,Grocery,Full-time,38,Nia Clayfield,2018-03-02,12.86,2024-04-12,Voluntary,Better pay elsewhere
+E0264,,Kira Hartworth,S12,Shift Lead,Management,Full-time,38,Nia Clayfield,2022-03-03,16.45,2025-05-21,Voluntary,Schedule or hours
+E0266,,Rui Daleford,S12,Deli Assistant,Fresh,Part-time,28,Nia Clayfield,2014-12-24,14.09,2024-03-03,Involuntary,End of contract
+E0268,,Mara Glenby,S12,Store Associate,Grocery,Full-time,38,Nia Clayfield,2021-09-05,12.41,2024-05-31,Voluntary,Study
+E0269,,Tom Valeridge,S12,Night Shift Associate,Night,Full-time,38,Nia Clayfield,2021-08-19,14.94,2024-10-04,Voluntary,Schedule or hours
+E0270,,Ivo Valeley,S12,Store Associate,Grocery,Part-time,20,Nia Clayfield,2022-06-04,13.53,2024-08-02,Involuntary,Attendance
+E0271,,Nia Elmfield,S12,Store Associate,Grocery,Full-time,38,Nia Clayfield,2022-01-02,12.46,2024-01-25,Voluntary,Career change
+E0273,,Isla Ironford,S13,Assistant Manager,Management,Full-time,40,Dina Hartby,2022-07-28,20.58,2024-10-10,Involuntary,Performance
+E0275,,Vik Stonemore,S13,Shift Lead,Management,Full-time,38,Dina Hartby,2023-05-10,16.31,2024-04-08,Involuntary,Attendance
+E0279,,Cara Parkton,S13,Deli Assistant,Fresh,Part-time,30,Dina Hartby,2021-11-05,13.89,2025-10-26,Voluntary,Better pay elsewhere
+E0287,,Finn Lakeby,S13,Shift Lead,Management,Full-time,38,Dina Hartby,2022-09-10,16.13,2025-09-25,Voluntary,Better pay elsewhere
+E0288,,Milo Valeridge,S13,Cashier,Front End,Full-time,30,Dina Hartby,2023-01-11,13.83,2024-10-08,Voluntary,Better pay elsewhere
+E0291,,Jade Elmton,S13,Store Associate,Grocery,Full-time,38,Dina Hartby,2023-06-21,13.18,2024-06-08,Voluntary,Manager or team
+E0293,,Gus Parkton,S13,Night Shift Associate,Night,Part-time,30,Dina Hartby,2021-02-25,14.61,2024-01-13,Involuntary,Performance
+E0294,,Tom Stoneford,S13,Store Associate,Grocery,Part-time,22,Dina Hartby,2021-11-25,13.6,2024-03-09,Voluntary,Career change
+E0295,,Jade Ashwell,S13,Store Associate,Grocery,Part-time,30,Dina Hartby,2022-11-07,13.84,2024-11-05,Voluntary,Schedule or hours
+E0297,,Eli Glenfield,S13,Night Shift Associate,Night,Part-time,30,Dina Hartby,2019-03-21,14.53,2025-03-04,Voluntary,Manager or team
+E0299,,Cole Hartwell,S13,Store Associate,Grocery,Part-time,22,Dina Hartby,2021-11-11,14.19,2024-02-18,Voluntary,Better pay elsewhere
+E0311,,Dev Hartwell,S14,Store Associate,Grocery,Full-time,38,Kai Oakton,2020-04-26,12.64,2025-08-22,Involuntary,Misconduct
+E0313,,Omar Parkfield,S14,Deli Assistant,Fresh,Part-time,26,Kai Oakton,2023-03-17,13.88,2025-02-17,Involuntary,End of contract
+E0317,,Noel Ashworth,S14,Deli Assistant,Fresh,Full-time,38,Kai Oakton,2021-12-22,13.37,2025-11-14,Voluntary,Relocation
+E0319,,Nia Dalewell,S15,Assistant Manager,Management,Full-time,40,Quinn Valeley,2022-03-31,20.48,2025-06-06,Voluntary,Schedule or hours
+E0322,,Mara Dalewell,S15,Cashier,Front End,Full-time,30,Quinn Valeley,2021-03-04,13.03,2024-04-28,Voluntary,Career change
+E0323,,Ava Thornridge,S15,Cashier,Front End,Part-time,22,Quinn Valeley,2023-02-18,13.17,2024-04-17,Voluntary,Better pay elsewhere
+E0324,,Ari Lakewood,S15,Night Shift Associate,Night,Part-time,30,Quinn Valeley,2022-05-15,14.2,2024-06-24,Voluntary,Manager or team
+E0326,,Kira Glenfield,S15,Cashier,Front End,Full-time,30,Quinn Valeley,2019-05-16,13.69,2024-11-15,Voluntary,Schedule or hours
+E0327,,Wren Oakfield,S15,Deli Assistant,Fresh,Full-time,38,Quinn Valeley,2022-11-07,12.8,2024-04-21,Voluntary,Manager or team
+E0328,,Ezra Oakley,S15,Store Associate,Grocery,Full-time,38,Quinn Valeley,2023-05-03,13.5,2024-10-30,Voluntary,Relocation
+E0329,,Kira Stonefield,S15,Store Associate,Grocery,Part-time,30,Quinn Valeley,2021-01-26,13.61,2025-07-14,Voluntary,Schedule or hours
+E0331,,Quinn Dalewell,S15,Cashier,Front End,Part-time,18,Quinn Valeley,2019-08-08,12.63,2025-02-20,Voluntary,Schedule or hours
+E0338,,Finn Valeton,S15,Shift Lead,Management,Full-time,38,Quinn Valeley,2023-03-15,15.65,2025-01-08,Voluntary,Schedule or hours
+E0341,,Ivo Ashwell,S15,Night Shift Associate,Night,Part-time,32,Quinn Valeley,2021-03-10,15.05,2024-10-17,Voluntary,Manager or team
+E0342,,Eli Marshton,S15,Deli Assistant,Fresh,Part-time,30,Quinn Valeley,2023-01-04,13.52,2025-04-08,Involuntary,Performance
+E0344,,Leo Thornton,S16,Shift Lead,Management,Full-time,38,Bea Stoneley,2023-11-03,15.74,2024-03-16,Involuntary,Performance
+E0348,,Mara Reedwell,S16,Store Associate,Grocery,Part-time,20,Bea Stoneley,2023-11-14,12.59,2025-06-21,Voluntary,Better pay elsewhere
+E0349,,Dev Stoneridge,S16,Cashier,Front End,Part-time,20,Bea Stoneley,2021-11-28,12.17,2024-02-15,Involuntary,Performance
+E0350,,Jon Glenfield,S16,Store Associate,Grocery,Full-time,38,Bea Stoneley,2023-01-01,13.95,2025-10-27,Voluntary,Schedule or hours
+E0352,,Kira Ironmore,S16,Cashier,Front End,Part-time,22,Bea Stoneley,2020-10-24,12.91,2025-10-10,Involuntary,Attendance
+E0354,,Rui Parkwood,S16,Cashier,Front End,Full-time,30,Bea Stoneley,2016-11-05,13.62,2025-02-28,Voluntary,Better pay elsewhere
+E0355,,Cara Lakeworth,S17,Assistant Manager,Management,Full-time,40,Dina Lakeford,2023-07-01,19.82,2025-08-25,Voluntary,Career change
+E0357,,Isla Fairridge,S17,Shift Lead,Management,Full-time,38,Dina Lakeford,2023-05-15,15.81,2024-12-25,Involuntary,Attendance
+E0360,,Dina Glenridge,S17,Store Associate,Grocery,Part-time,20,Dina Lakeford,2023-01-05,13.71,2024-10-11,Voluntary,Relocation
+E0361,,Gus Stonewood,S17,Store Associate,Grocery,Full-time,38,Dina Lakeford,2022-01-11,12.81,2025-05-13,Voluntary,Better pay elsewhere
+E0367,,Leo Elmworth,S17,Store Associate,Grocery,Full-time,38,Dina Lakeford,2023-08-20,13.76,2024-12-12,Voluntary,Schedule or hours
+E0369,,Leo Parkridge,S17,Assistant Manager,Management,Full-time,40,Dina Lakeford,2023-03-10,20.81,2024-02-12,Involuntary,Attendance
+E0373,,Dina Parkby,S17,Night Shift Associate,Night,Full-time,38,Dina Lakeford,2023-07-21,14.65,2025-12-16,Voluntary,Better pay elsewhere
+E0377,,Uma Dalewell,S17,Assistant Manager,Management,Full-time,40,Dina Lakeford,2023-01-09,19.5,2025-02-05,Voluntary,Study
+E0382,,Hana Reedwell,S18,Store Associate,Grocery,Full-time,38,Jon Daleby,2023-10-11,13.19,2024-04-01,Voluntary,Study
+E0383,,Mara Dalewell,S18,Store Associate,Grocery,Part-time,32,Jon Daleby,2023-07-27,13.43,2024-10-12,Involuntary,Performance
+E0384,,Lena Lakeley,S18,Store Associate,Grocery,Part-time,30,Jon Daleby,2021-09-08,12.97,2024-10-16,Voluntary,Relocation
+E0385,,Hana Elmworth,S18,Deli Assistant,Fresh,Part-time,32,Jon Daleby,2022-12-13,13.54,2025-01-11,Voluntary,Better pay elsewhere
+E0388,,Bea Fairley,S18,Cashier,Front End,Part-time,18,Jon Daleby,2023-10-25,13.27,2025-02-22,Voluntary,Manager or team
+E0389,,Leo Reedfield,S18,Deli Assistant,Fresh,Part-time,32,Jon Daleby,2020-07-20,14.34,2024-08-26,Voluntary,Career change
+E0393,,Kai Ashwell,S18,Cashier,Front End,Part-time,20,Jon Daleby,2023-08-14,12.88,2024-06-20,Voluntary,Schedule or hours
+E0395,,Noel Parkfield,S18,Store Associate,Grocery,Part-time,30,Jon Daleby,2017-07-25,12.79,2025-02-27,Voluntary,Better pay elsewhere
+E0399,,Ben Elmby,S18,Store Associate,Grocery,Part-time,32,Jon Daleby,2023-06-08,13.27,2025-07-21,Voluntary,Manager or team
+E0410,,Cole Stoneridge,S19,Store Associate,Grocery,Part-time,24,Rui Ashton,2021-10-30,13.37,2024-05-25,Involuntary,Performance
+E0411,,Orla Lakemore,S19,Store Associate,Grocery,Part-time,30,Rui Ashton,2023-03-26,12.66,2024-09-14,Involuntary,Performance
+E0415,,Quinn Oakwood,S19,Store Associate,Grocery,Full-time,38,Rui Ashton,2022-12-04,12.84,2024-01-04,Involuntary,Attendance
+E0419,,Omar Elmford,S19,Deli Assistant,Fresh,Full-time,38,Rui Ashton,2015-04-21,13.4,2024-05-11,Voluntary,Schedule or hours
+E0420,,Uma Ironton,S19,Store Associate,Grocery,Part-time,20,Rui Ashton,2022-10-03,13.62,2024-08-05,Voluntary,Better pay elsewhere
+E0421,,Kai Hartley,S19,Cashier,Front End,Full-time,30,Rui Ashton,2023-03-09,13.14,2024-09-17,Voluntary,Manager or team
+E0423,,Cara Dalewood,S19,Cashier,Front End,Full-time,30,Rui Ashton,2019-03-30,12.23,2024-11-10,Voluntary,Better pay elsewhere
+E0424,,Cara Kentworth,S19,Shift Lead,Management,Full-time,38,Rui Ashton,2023-12-19,15.77,2024-11-29,Voluntary,Relocation
+E0425,,Gus Marshmore,S19,Store Associate,Grocery,Part-time,32,Rui Ashton,2022-03-16,12.51,2024-05-24,Voluntary,Career change
+E0427,,Cara Stoneley,S20,Assistant Manager,Management,Full-time,40,Eli Thornton,2020-05-19,20.4,2025-08-30,Voluntary,Schedule or hours
+E0428,,Jon Elmworth,S20,Shift Lead,Management,Full-time,38,Eli Thornton,2020-12-23,17.19,2024-09-20,Voluntary,Manager or team
+E0430,,Uma Dalemore,S20,Store Associate,Grocery,Part-time,26,Eli Thornton,2018-06-27,12.76,2025-07-16,Voluntary,Schedule or hours
+E0433,,Zed Ironfield,S20,Night Shift Associate,Night,Part-time,30,Eli Thornton,2023-12-06,14.09,2024-08-21,Voluntary,Manager or team
+E0440,,Milo Lakeworth,S21,Shift Lead,Management,Full-time,38,Rui Lakeridge,2023-11-18,15.84,2025-12-03,Voluntary,Better pay elsewhere
+E0443,,Ava Daleby,S21,Store Associate,Grocery,Part-time,30,Rui Lakeridge,2023-11-30,13.64,2024-11-17,Voluntary,Better pay elsewhere
+E0445,,Ezra Parkford,S21,Deli Assistant,Fresh,Part-time,24,Rui Lakeridge,2019-09-11,13.23,2024-04-24,Voluntary,Career change
+E0446,,Ari Clayridge,S21,Store Associate,Grocery,Part-time,32,Rui Lakeridge,2022-11-22,13.15,2024-04-06,Involuntary,Attendance
+E0449,,Cara Westwood,S21,Night Shift Associate,Night,Part-time,30,Rui Lakeridge,2021-04-20,14.49,2024-12-04,Voluntary,Relocation
+E0452,,Jade Daleridge,S21,Store Associate,Grocery,Full-time,38,Rui Lakeridge,2022-09-23,12.66,2024-05-01,Involuntary,Attendance
+E0453,,Hugo Westby,S21,Night Shift Associate,Night,Part-time,32,Rui Lakeridge,2021-12-29,15.48,2025-08-28,Involuntary,Performance
+E0454,,Yara Hartford,S21,Deli Assistant,Fresh,Full-time,38,Rui Lakeridge,2023-08-18,12.97,2025-01-15,Voluntary,Better pay elsewhere
+E0455,,Eli Kentfield,S21,Cashier,Front End,Part-time,22,Rui Lakeridge,2021-07-09,12.79,2024-01-17,Voluntary,Better pay elsewhere
+E0457,,Ezra Northmore,S21,Cashier,Front End,Part-time,20,Rui Lakeridge,2023-03-29,12.37,2025-04-11,Voluntary,Study
+E0462,,Kai Marshmore,S21,Store Associate,Grocery,Full-time,38,Rui Lakeridge,2020-08-23,13.89,2024-06-18,Voluntary,Better pay elsewhere
+E0463,,Finn Glenridge,S22,Assistant Manager,Management,Full-time,40,Cara Reedton,2023-12-19,19.86,2025-04-07,Voluntary,Better pay elsewhere
+E0469,,Isla Claywood,S22,Cashier,Front End,Full-time,30,Cara Reedton,2022-11-30,13.69,2025-03-09,Voluntary,Manager or team
+E0473,,Leo Thornwood,S22,Cashier,Front End,Part-time,22,Cara Reedton,2023-11-01,13,2024-06-04,Voluntary,Study
+E0475,,Rui Thornfield,S22,Cashier,Front End,Part-time,24,Cara Reedton,2023-10-29,12.7,2024-07-20,Voluntary,Relocation
+E0476,,Pia Daleworth,S22,Store Associate,Grocery,Full-time,38,Cara Reedton,2023-12-04,13.47,2025-08-25,Voluntary,Better pay elsewhere
+E0483,,Kai Ironwood,S22,Store Associate,Grocery,Part-time,28,Cara Reedton,2022-06-19,12.8,2024-05-13,Voluntary,Better pay elsewhere
+E0484,,Pia Valefield,S22,Store Associate,Grocery,Part-time,28,Cara Reedton,2023-05-08,13.48,2024-10-21,Voluntary,Better pay elsewhere
+E0486,,Cole Lakewell,S22,Night Shift Associate,Night,Full-time,38,Cara Reedton,2022-05-29,15.39,2025-07-28,Involuntary,Misconduct
+E0489,,Orla Ironford,S23,Shift Lead,Management,Full-time,38,Jon Dalefield,2023-03-26,15.82,2024-08-05,Involuntary,Attendance
+E0495,,Ivo Brookworth,S23,Cashier,Front End,Part-time,16,Jon Dalefield,2023-11-08,12.63,2025-10-26,Voluntary,Better pay elsewhere
+E0496,,Yara Westworth,S23,Night Shift Associate,Night,Full-time,38,Jon Dalefield,2023-11-22,15.09,2025-08-27,Voluntary,Better pay elsewhere
+E0499,,Ari Thornford,S23,Night Shift Associate,Night,Part-time,32,Jon Dalefield,2020-04-05,15.02,2025-09-02,Involuntary,Performance
+E0500,,Milo Thornridge,S23,Cashier,Front End,Part-time,22,Jon Dalefield,2023-11-28,13.47,2024-02-24,Voluntary,Career change
+E0502,,Tom Hartwood,S23,Shift Lead,Management,Full-time,38,Jon Dalefield,2021-12-01,16.59,2025-09-22,Voluntary,Better pay elsewhere
+E0504,,Isla Valeton,S23,Night Shift Associate,Night,Part-time,32,Jon Dalefield,2023-05-06,14.09,2024-08-23,Involuntary,Performance
+E0505,,Tom Thornfield,S23,Store Associate,Grocery,Full-time,38,Jon Dalefield,2023-03-07,13.31,2025-10-02,Voluntary,Better pay elsewhere
+E0508,,Eli Northfield,S23,Store Associate,Grocery,Part-time,24,Jon Dalefield,2021-12-12,13.66,2024-12-06,Voluntary,Better pay elsewhere
+E0509,,Ari Brookmore,S23,Night Shift Associate,Night,Part-time,32,Jon Dalefield,2022-09-25,14.14,2025-08-11,Involuntary,Attendance
+E0512,,Lena Hartridge,S24,Shift Lead,Management,Full-time,38,Milo Northwell,2020-11-18,17.12,2025-05-03,Involuntary,Attendance
+E0515,,Eli Fairridge,S24,Store Associate,Grocery,Part-time,24,Milo Northwell,2023-08-05,13.71,2024-06-21,Voluntary,Career change
+E0521,,Pia Fairridge,S24,Store Associate,Grocery,Part-time,24,Milo Northwell,2023-07-29,14.04,2024-05-28,Involuntary,End of contract
+E0523,,Jon Ashwood,S24,Store Associate,Grocery,Full-time,38,Milo Northwell,2021-06-25,13.93,2024-06-05,Voluntary,Schedule or hours
+E0524,,Kira Elmley,S24,Store Associate,Grocery,Full-time,38,Milo Northwell,2022-10-21,12.91,2025-11-22,Voluntary,Schedule or hours
+E0526,,Finn Marshwood,S24,Store Associate,Grocery,Part-time,28,Milo Northwell,2022-04-30,13.69,2024-06-15,Voluntary,Better pay elsewhere
+E0527,,Uma Ashford,S24,Store Associate,Grocery,Full-time,38,Milo Northwell,2023-10-09,13.27,2024-12-30,Voluntary,Career change
+E0528,,Yara Thornfield,S24,Night Shift Associate,Night,Full-time,38,Milo Northwell,2023-10-08,15.64,2025-02-14,Voluntary,Schedule or hours
+E0530,,Dina Hartfield,S24,Store Associate,Grocery,Full-time,38,Milo Northwell,2021-02-14,13.97,2025-03-16,Voluntary,Manager or team
+E0531,,Dev Brookwood,S24,Night Shift Associate,Night,Part-time,30,Milo Northwell,2023-09-11,15.47,2024-04-18,Involuntary,Performance
+E0537,,Omar Elmford,S24,Shift Lead,Management,Full-time,38,Milo Northwell,2023-02-09,17.13,2024-03-14,Voluntary,Better pay elsewhere
+E0539,,Yara Claywell,S24,Store Associate,Grocery,Part-time,30,Milo Northwell,2021-11-07,13.32,2024-09-13,Voluntary,Schedule or hours
+E0540,,Dina Daleby,S24,Cashier,Front End,Full-time,30,Milo Northwell,2022-01-07,12.71,2024-07-02,Voluntary,Better pay elsewhere
+E0543,,Lena Dalefield,S24,Deli Assistant,Fresh,Part-time,28,Milo Northwell,2023-11-19,13.54,2024-04-22,Voluntary,Career change
+E0545,C00107,Leo Clayfield,S07,Store Associate,Grocery,Full-time,38,Nia Fairby,2024-02-03,13.71,2024-07-19,Involuntary,Performance
+E0546,C00011,Kira Hartwell,S02,Cashier,Front End,Part-time,16,Milo Ironley,2024-02-07,12.43,2024-02-26,Voluntary,Schedule or hours
+E0547,C00132,Cara Oakfield,S20,Cashier,Front End,Part-time,18,Eli Thornton,2024-02-09,12.25,2025-06-29,Voluntary,Schedule or hours
+E0548,C00048,Noel Clayridge,S08,Cashier,Front End,Full-time,30,Finn Daleby,2024-02-16,12.15,2025-03-04,Involuntary,Performance
+E0549,C00081,Jon Elmwood,S08,Store Associate,Grocery,Part-time,32,Finn Daleby,2024-02-17,13.01,2024-12-13,Voluntary,Study
+E0550,C00093,Bea Clayworth,S19,Store Associate,Grocery,Part-time,24,Rui Ashton,2024-02-17,12.83,2025-06-18,Voluntary,Schedule or hours
+E0551,C00160,Lena Valeley,S21,Cashier,Front End,Full-time,30,Rui Lakeridge,2024-02-29,12.99,2024-06-15,Voluntary,Career change
+E0552,C00116,Cole Reedfield,S13,Night Shift Associate,Night,Part-time,32,Dina Hartby,2024-03-05,14.65,2024-04-20,Voluntary,Manager or team
+E0553,C00138,Cara Valeby,S01,Cashier,Front End,Part-time,16,Hugo Hartfield,2024-03-05,13.18,2024-05-03,Involuntary,Attendance
+E0556,C00035,Uma Dalefield,S07,Night Shift Associate,Night,Part-time,30,Nia Westton,2024-03-18,14.43,2025-02-23,Voluntary,Relocation
+E0558,C00222,Ivo Thornby,S08,Shift Lead,Management,Full-time,38,Finn Daleby,2024-03-19,16.92,2025-04-16,Voluntary,Career change
+E0563,C00232,Cara Marshfield,S07,Deli Assistant,Fresh,Part-time,24,Nia Fairby,2024-04-06,13.65,2024-05-16,Voluntary,Relocation
+E0565,C00194,Cara Stoneby,S03,Cashier,Front End,Full-time,30,Omar Ashby,2024-04-13,12.68,2024-07-28,Voluntary,Better pay elsewhere
+E0566,C00347,Dina Glenby,S12,Deli Assistant,Fresh,Part-time,30,Nia Clayfield,2024-04-12,13,2024-11-03,Voluntary,Better pay elsewhere
+E0567,C00352,Uma Thornford,S02,Cashier,Front End,Part-time,16,Milo Ironley,2024-04-09,12.15,2025-04-02,Voluntary,Relocation
+E0569,C00191,Noel Fairton,S07,Deli Assistant,Fresh,Part-time,30,Nia Fairby,2024-04-21,13.86,2024-07-30,Voluntary,Schedule or hours
+E0572,C00060,Hana Elmwell,S09,Store Associate,Grocery,Full-time,38,Dev Westfield,2024-04-22,12.7,2025-06-25,Voluntary,Study
+E0574,C00376,Rui Thornfield,S04,Store Associate,Grocery,Full-time,38,Sana Daleby,2024-05-05,13.05,2024-10-06,Voluntary,Better pay elsewhere
+E0575,C00445,Cara Westwood,S16,Shift Lead,Management,Full-time,38,Bea Stoneley,2024-05-04,15.76,2024-07-16,Voluntary,Relocation
+E0582,C00469,Yara Clayridge,S10,Night Shift Associate,Night,Part-time,32,Fay Lakefield,2024-05-26,14.88,2024-06-03,Voluntary,Relocation
+E0584,C00119,Nia Elmmore,S10,Deli Assistant,Fresh,Part-time,26,Fay Lakefield,2024-05-23,14.3,2025-05-19,Voluntary,Better pay elsewhere
+E0585,C00325,Dina Clayridge,S07,Assistant Manager,Management,Full-time,40,Nia Fairby,2024-05-31,20.38,2024-08-07,Voluntary,Schedule or hours
+E0586,C00592,Nia Ironford,S15,Deli Assistant,Fresh,Full-time,38,Quinn Valeley,2024-05-29,13.37,2024-06-08,Voluntary,Relocation
+E0589,C00665,Cara Westley,S21,Deli Assistant,Fresh,Full-time,38,Rui Lakeridge,2024-06-06,13.2,2024-07-02,Voluntary,Manager or team
+E0590,C00642,Ezra Stonefield,S01,Store Associate,Grocery,Part-time,32,Hugo Hartfield,2024-06-14,13.53,2025-05-15,Involuntary,End of contract
+E0591,C00582,Pia Northfield,S15,Cashier,Front End,Full-time,30,Quinn Valeley,2024-06-22,12.93,2024-07-03,Voluntary,Study
+E0594,C00763,Isla Ironby,S22,Store Associate,Grocery,Part-time,22,Cara Reedton,2024-06-23,12.45,2024-06-30,Voluntary,Better pay elsewhere
+E0595,C00623,Finn Parkmore,S13,Night Shift Associate,Night,Part-time,30,Dina Hartby,2024-06-29,15.58,2024-07-26,Voluntary,Study
+E0596,C00511,Leo Clayley,S02,Night Shift Associate,Night,Part-time,30,Milo Ironley,2024-06-27,14.58,2024-09-08,Involuntary,End of contract
+E0599,C00930,Ivo Elmfield,S19,Store Associate,Grocery,Full-time,38,Rui Ashton,2024-06-27,12.49,2025-01-02,Involuntary,End of contract
+E0601,C00806,Nia Parkfield,S19,Store Associate,Grocery,Full-time,38,Rui Ashton,2024-07-06,12.47,2024-10-03,Voluntary,Manager or team
+E0604,C00839,Fay Marshmore,S01,Cashier,Front End,Full-time,30,Hugo Hartfield,2024-07-03,13.08,2024-07-10,Voluntary,Better pay elsewhere
+E0605,C00902,Lena Claywell,S24,Store Associate,Grocery,Full-time,38,Milo Northwell,2024-07-13,13.69,2024-12-01,Involuntary,Performance
+E0610,C00965,Milo Thornford,S08,Cashier,Front End,Part-time,18,Finn Daleby,2024-07-22,12.63,2025-01-18,Voluntary,Study
+E0611,C01013,Dev Thornley,S21,Store Associate,Grocery,Part-time,32,Rui Lakeridge,2024-07-27,13.42,2024-10-09,Voluntary,Better pay elsewhere
+E0612,C01026,Kai Oakfield,S24,Store Associate,Grocery,Part-time,32,Milo Northwell,2024-07-23,13.96,2025-01-01,Involuntary,Performance
+E0615,C00910,Kira Claywood,S10,Night Shift Associate,Night,Full-time,38,Fay Lakefield,2024-08-09,14.53,2025-06-30,Voluntary,Better pay elsewhere
+E0616,C00927,Hana Clayby,S15,Deli Assistant,Fresh,Full-time,38,Quinn Valeley,2024-08-09,13.45,2024-08-16,Voluntary,Schedule or hours
+E0617,C00069,Ben Brookridge,S22,Store Associate,Grocery,Full-time,38,Cara Reedton,2024-08-10,13.73,2024-09-24,Involuntary,Performance
+E0619,C01140,Milo Reedley,S01,Cashier,Front End,Full-time,30,Hugo Hartfield,2024-08-05,12.64,2024-12-08,Involuntary,Performance
+E0620,C00126,Gia Marshford,S15,Night Shift Associate,Night,Full-time,38,Quinn Valeley,2024-08-25,14.34,2024-09-21,Voluntary,Schedule or hours
+E0621,C00845,Leo Ironridge,S24,Cashier,Front End,Part-time,16,Milo Northwell,2024-08-22,12.89,2025-11-12,Voluntary,Better pay elsewhere
+E0622,C01130,Gia Stonefield,S08,Shift Lead,Management,Full-time,38,Finn Daleby,2024-08-20,17.19,2024-10-27,Involuntary,Performance
+E0625,C01147,Finn Valeley,S07,Deli Assistant,Fresh,Part-time,28,Nia Fairby,2024-08-28,13.23,2024-10-23,Voluntary,Relocation
+E0626,C00318,Uma Fairworth,S12,Cashier,Front End,Part-time,22,Nia Clayfield,2024-08-29,12.51,2025-05-24,Voluntary,Study
+E0627,C01179,Milo Ashton,S22,Cashier,Front End,Part-time,24,Cara Reedton,2024-08-30,12.51,2024-09-06,Voluntary,Schedule or hours
+E0629,C01193,Omar Parkby,S16,Shift Lead,Management,Full-time,38,Bea Stoneley,2024-08-28,16.61,2024-12-26,Voluntary,Better pay elsewhere
+E0630,C01247,Hana Thornby,S13,Night Shift Associate,Night,Full-time,38,Dina Hartby,2024-08-30,15.28,2025-02-23,Voluntary,Better pay elsewhere
+E0632,C01112,Fay Ironworth,S15,Cashier,Front End,Full-time,30,Quinn Valeley,2024-09-06,13.15,2024-09-13,Involuntary,Attendance
+E0634,C01337,Ivo Dalemore,S17,Store Associate,Grocery,Full-time,38,Dina Lakeford,2024-09-03,13.89,2025-02-08,Voluntary,Better pay elsewhere
+E0635,C00106,Kai Fairton,S19,Store Associate,Grocery,Full-time,38,Rui Ashton,2024-09-13,12.78,2025-06-22,Voluntary,Career change
+E0637,C01263,Kai Fairwell,S07,Deli Assistant,Fresh,Full-time,38,Nia Westton,2024-09-16,13.65,2025-02-12,Voluntary,Study
+E0642,C01376,Omar Westford,S10,Cashier,Front End,Part-time,22,Fay Lakefield,2024-10-01,13.05,2024-10-08,Involuntary,End of contract
+E0643,C01392,Ava Clayford,S20,Night Shift Associate,Night,Part-time,30,Eli Thornton,2024-10-06,14.59,2025-08-10,Voluntary,Relocation
+E0645,C01073,Wren Westley,S07,Assistant Manager,Management,Full-time,40,Nia Westton,2024-10-19,20.05,2025-11-02,Voluntary,Manager or team
+E0646,C01362,Kai Marshworth,S15,Deli Assistant,Fresh,Part-time,30,Quinn Valeley,2024-10-14,13.5,2024-12-18,Voluntary,Manager or team
+E0648,C01524,Orla Westridge,S19,Store Associate,Grocery,Part-time,22,Rui Ashton,2024-10-15,13.79,2024-11-11,Involuntary,End of contract
+E0649,C00207,Jon Marshford,S24,Store Associate,Grocery,Part-time,30,Milo Northwell,2024-10-18,14.21,2025-01-25,Voluntary,Career change
+E0651,C00613,Cara Brookford,S08,Store Associate,Grocery,Part-time,30,Finn Daleby,2024-10-27,13.33,2024-11-03,Voluntary,Schedule or hours
+E0652,C01560,Hana Kentton,S12,Night Shift Associate,Night,Part-time,32,Nia Clayfield,2024-10-30,15.27,2025-12-14,Voluntary,Better pay elsewhere
+E0654,C01544,Rui Stoneley,S15,Cashier,Front End,Full-time,30,Quinn Valeley,2024-11-04,13.6,2025-06-15,Voluntary,Manager or team
+E0657,C01732,Hana Kentworth,S11,Store Associate,Grocery,Part-time,28,Dev Brookley,2024-11-10,12.72,2025-05-19,Involuntary,Performance
+E0659,C01610,Dina Fairwood,S07,Shift Lead,Management,Full-time,38,Nia Fairby,2024-11-11,16.74,2024-12-25,Involuntary,Attendance
+E0666,C01693,Kai Stoneby,S17,Store Associate,Grocery,Part-time,24,Dina Lakeford,2024-11-27,12.75,2025-02-06,Voluntary,Schedule or hours
+E0667,C01804,Hana Ashfield,S22,Store Associate,Grocery,Full-time,38,Cara Reedton,2024-11-30,13.92,2025-11-02,Voluntary,Career change
+E0671,C00047,Ava Stoneley,S07,Deli Assistant,Fresh,Full-time,38,Nia Fairby,2024-12-05,14.56,2024-12-28,Involuntary,Performance
+E0677,C01654,Ava Northmore,S13,Assistant Manager,Management,Full-time,40,Dina Hartby,2024-12-21,20.34,2025-06-28,Voluntary,Better pay elsewhere
+E0681,C01976,Rui Brookley,S23,Cashier,Front End,Part-time,22,Jon Dalefield,2024-12-26,12.82,2025-03-12,Voluntary,Better pay elsewhere
+E0684,C01939,Mara Lakewell,S15,Cashier,Front End,Part-time,16,Quinn Valeley,2025-01-10,12.26,2025-01-17,Voluntary,Manager or team
+E0688,C01684,Leo Ashford,S07,Cashier,Front End,Full-time,30,Nia Westton,2025-01-17,13.57,2025-06-04,Voluntary,Manager or team
+E0689,C02007,Zed Ashworth,S01,Cashier,Front End,Part-time,18,Hugo Hartfield,2025-01-18,12.11,2025-04-04,Voluntary,Career change
+E0690,C02010,Eli Hartwell,S19,Shift Lead,Management,Full-time,38,Rui Ashton,2025-01-14,16.3,2025-03-20,Involuntary,Attendance
+E0692,C02097,Ezra Thornfield,S17,Store Associate,Grocery,Part-time,28,Dina Lakeford,2025-01-15,13.65,2025-03-25,Involuntary,Misconduct
+E0693,C02113,Ezra Stoneridge,S18,Store Associate,Grocery,Part-time,20,Jon Daleby,2025-01-13,12.58,2025-05-23,Voluntary,Career change
+E0695,C01243,Pia Stoneley,S12,Night Shift Associate,Night,Part-time,32,Nia Clayfield,2025-01-29,15.35,2025-03-01,Voluntary,Better pay elsewhere
+E0698,C02136,Quinn Ashridge,S15,Deli Assistant,Fresh,Part-time,28,Quinn Valeley,2025-02-12,13.2,2025-02-19,Involuntary,Misconduct
+E0699,C02168,Omar Hartley,S16,Shift Lead,Management,Full-time,38,Bea Stoneley,2025-02-13,15.81,2025-04-03,Voluntary,Schedule or hours
+E0701,C02201,Ezra Elmwell,S07,Deli Assistant,Fresh,Full-time,38,Nia Westton,2025-02-11,13.56,2025-03-14,Voluntary,Schedule or hours
+E0703,C00143,Tom Kentton,S07,Deli Assistant,Fresh,Part-time,32,Nia Westton,2025-02-27,14.75,2025-06-28,Voluntary,Schedule or hours
+E0707,C02280,Bea Glenwood,S08,Cashier,Front End,Part-time,20,Finn Daleby,2025-03-08,12.79,2025-06-03,Voluntary,Relocation
+E0708,C02300,Jade Glenford,S15,Cashier,Front End,Full-time,30,Quinn Valeley,2025-03-09,13.45,2025-03-19,Voluntary,Better pay elsewhere
+E0709,C02460,Ben Fairby,S23,Store Associate,Grocery,Part-time,24,Jon Dalefield,2025-03-08,12.74,2025-09-05,Voluntary,Career change
+E0711,C00301,Isla Glenby,S24,Store Associate,Grocery,Full-time,38,Milo Northwell,2025-03-11,13.16,2025-04-06,Involuntary,End of contract
+E0717,C02575,Ben Stoneworth,S18,Store Associate,Grocery,Part-time,24,Jon Daleby,2025-03-26,12.61,2025-06-23,Voluntary,Schedule or hours
+E0719,C02456,Isla Ironley,S07,Deli Assistant,Fresh,Full-time,38,Nia Westton,2025-03-31,14.63,2025-04-15,Involuntary,Attendance
+E0726,C02534,Milo Claymore,S13,Night Shift Associate,Night,Part-time,30,Dina Hartby,2025-04-17,15.75,2025-04-29,Voluntary,Relocation
+E0727,C02709,Tom Brookby,S07,Deli Assistant,Fresh,Full-time,38,Nia Westton,2025-04-18,13.51,2025-07-09,Voluntary,Schedule or hours
+E0734,C02519,Lena Lakewell,S07,Night Shift Associate,Night,Full-time,38,Nia Westton,2025-04-28,15.26,2025-11-05,Voluntary,Schedule or hours
+E0735,C00531,Yara Daleford,S12,Night Shift Associate,Night,Part-time,30,Nia Clayfield,2025-05-04,13.9,2025-12-12,Voluntary,Study
+E0737,C00139,Isla Westton,S01,Deli Assistant,Fresh,Part-time,24,Hugo Hartfield,2025-04-29,13.67,2025-09-23,Voluntary,Relocation
+E0742,C02804,Dina Daleley,S24,Store Associate,Grocery,Full-time,38,Milo Northwell,2025-05-18,14.14,2025-07-10,Involuntary,Misconduct
+E0744,C00906,Ari Clayfield,S15,Deli Assistant,Fresh,Part-time,28,Quinn Valeley,2025-05-18,14.18,2025-12-11,Voluntary,Manager or team
+E0746,C02782,Leo Ironford,S01,Cashier,Front End,Part-time,22,Hugo Hartfield,2025-05-23,13.06,2025-09-06,Voluntary,Better pay elsewhere
+E0748,C02925,Milo Valeridge,S04,Cashier,Front End,Full-time,30,Sana Daleby,2025-05-23,13.89,2025-09-29,Voluntary,Schedule or hours
+E0749,C02934,Milo Glenwell,S08,Shift Lead,Management,Full-time,38,Finn Daleby,2025-05-19,16.1,2025-12-15,Voluntary,Schedule or hours
+E0752,C02958,Cara Brookfield,S20,Store Associate,Grocery,Part-time,24,Eli Thornton,2025-05-30,12.96,2025-08-26,Involuntary,Performance
+E0759,C03010,Gus Hartridge,S01,Store Associate,Grocery,Part-time,20,Hugo Hartfield,2025-06-22,12.94,2025-06-29,Voluntary,Relocation
+E0762,C03118,Yara Stonewood,S02,Store Associate,Grocery,Part-time,26,Milo Ironley,2025-06-27,13.95,2025-09-10,Involuntary,Misconduct
+E0763,C03007,Dina Oakwell,S17,Store Associate,Grocery,Part-time,20,Dina Lakeford,2025-07-05,13.44,2025-08-14,Voluntary,Better pay elsewhere
+E0764,C03057,Zed Oakmore,S12,Shift Lead,Management,Full-time,38,Nia Clayfield,2025-07-04,15.96,2025-09-29,Involuntary,End of contract
+E0765,C03068,Ava Ironwell,S12,Cashier,Front End,Full-time,30,Nia Clayfield,2025-07-05,12.89,2025-08-20,Involuntary,End of contract
+E0766,C03107,Gia Glenwell,S09,Store Associate,Grocery,Part-time,30,Dev Westfield,2025-07-01,13.85,2025-08-01,Voluntary,Study
+E0769,C03016,Dina Stoneby,S15,Shift Lead,Management,Full-time,38,Quinn Valeley,2025-07-17,16.57,2025-08-15,Voluntary,Schedule or hours
+E0771,C03146,Sana Dalewell,S08,Cashier,Front End,Full-time,30,Finn Daleby,2025-07-17,13.25,2025-08-31,Voluntary,Study
+E0774,C02867,Ivo Kentworth,S19,Store Associate,Grocery,Part-time,20,Rui Ashton,2025-07-25,13.48,2025-09-16,Involuntary,Performance
+E0777,C03182,Ben Brookwood,S15,Cashier,Front End,Part-time,18,Quinn Valeley,2025-08-03,12.73,2025-08-10,Voluntary,Manager or team
+E0779,C03262,Ivo Thornridge,S07,Deli Assistant,Fresh,Part-time,30,Nia Westton,2025-08-17,14.49,2025-10-22,Voluntary,Schedule or hours
+E0782,C03382,Vik Elmby,S21,Store Associate,Grocery,Full-time,38,Rui Lakeridge,2025-08-17,13.64,2025-12-21,Voluntary,Relocation
+E0787,C03253,Leo Elmley,S13,Assistant Manager,Management,Full-time,40,Dina Hartby,2025-09-04,20.11,2025-09-25,Voluntary,Better pay elsewhere
+E0789,C00031,Wren Elmby,S19,Deli Assistant,Fresh,Full-time,38,Rui Ashton,2025-09-04,14.01,2025-10-23,Voluntary,Schedule or hours
+E0794,C03369,Vik Stoneridge,S15,Store Associate,Grocery,Part-time,24,Quinn Valeley,2025-09-17,13.34,2025-11-14,Voluntary,Schedule or hours
+E0796,C03462,Omar Thornford,S15,Cashier,Front End,Part-time,22,Quinn Valeley,2025-09-20,12.6,2025-10-19,Involuntary,Performance
+E0797,C03575,Gia Ashford,S12,Cashier,Front End,Part-time,18,Nia Clayfield,2025-09-18,12.72,2025-09-27,Voluntary,Schedule or hours
+E0800,C03522,Gus Laketon,S04,Night Shift Associate,Night,Part-time,32,Sana Daleby,2025-10-03,14.39,2025-10-29,Voluntary,Career change
+E0805,C03566,Kira Elmfield,S14,Store Associate,Grocery,Part-time,22,Kai Oakton,2025-10-16,12.74,2025-11-29,Voluntary,Career change
+E0810,C03618,Milo Glenwood,S21,Night Shift Associate,Night,Part-time,30,Rui Lakeridge,2025-10-26,14.71,2025-12-16,Voluntary,Relocation
+E0811,C00265,Finn Marshby,S19,Store Associate,Grocery,Full-time,38,Rui Ashton,2025-10-22,13.1,2025-10-29,Voluntary,Career change
+E0812,C02635,Omar Claywell,S03,Store Associate,Grocery,Full-time,38,Omar Ashby,2025-10-26,13.23,2025-11-18,Voluntary,Better pay elsewhere
+E0814,C02411,Wren Valeton,S19,Store Associate,Grocery,Full-time,38,Rui Ashton,2025-10-31,12.86,2025-11-22,Voluntary,Study
+E0817,C03798,Kai Brookwood,S12,Cashier,Front End,Part-time,16,Nia Clayfield,2025-10-30,12.56,2025-12-10,Involuntary,Attendance
+E0822,C03430,Wren Oakfield,S15,Shift Lead,Management,Full-time,38,Quinn Valeley,2025-11-10,17.08,2025-11-17,Voluntary,Schedule or hours
+E0831,C00068,Omar Stoneridge,S19,Deli Assistant,Fresh,Part-time,28,Rui Ashton,2025-12-11,13.82,2025-12-18,Voluntary,Career change
+E0833,C04075,Quinn Stonewood,S15,Cashier,Front End,Full-time,30,Quinn Valeley,2025-12-09,12.59,2025-12-17,Voluntary,Schedule or hours
