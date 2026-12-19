@@ -31,7 +31,7 @@ afterAll(() => engine.close());
 const csv = (file: string): string[][] =>
   readFileSync(join(DIR, file), 'utf8')
     .trim()
-    .split('\n')
+    .split(/\r?\n/)
     .slice(1)
     .map((l) => l.split(','));
 const metric = (sections: MetricSection[], section: string, id: string) => sections.find((s) => s.id === section)?.metrics.find((m) => m.id === id);
