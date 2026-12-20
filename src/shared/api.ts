@@ -1,4 +1,5 @@
 // The typed API the preload script exposes to the renderer as `window.ontology`.
+import type { ShareMode, ShareScope } from './share/share';
 import type { ColumnDef, FilterDef, Model, PrepStep, Project, QueryResult, Relationship, Scalar, TableDef, TableSource, VizSpec } from './types';
 
 export interface PasswordInput {
@@ -88,6 +89,29 @@ export type MenuAction =
   | 'toggleTheme'
   | 'about';
 
+export type { ShareMode, ShareScope } from './share/share';
+
+export interface ShareStatus {
+  running: boolean;
+  mode?: ShareMode;
+  scope?: ShareScope;
+  /** The link on this computer. */
+  localUrl?: string;
+  /** Links for other devices on the same network, one per network address of this computer. */
+  networkUrls: string[];
+  /** The internet link, once the Cloudflare tunnel is ready. */
+  internetUrl?: string;
+  tunnel?: 'starting' | 'ready' | 'failed';
+  /** Why the tunnel or server failed. */
+  error?: string;
+  /** Browsers that used the link in the last two minutes. */
+  viewers: number;
+  /** Whether cloudflared, which the internet link needs, was found on this computer. */
+  cloudflared: boolean;
+  /** Why sharing ended, when the app ended it. */
+  ended?: string;
+}
+
 export interface QueryRequest {
   requestId: string;
   model: Model;
@@ -137,4 +161,16 @@ export interface OntologyApi {
   onMenu(cb: (action: MenuAction) => void): () => void;
   /** A project file was opened from the operating system while the app is running. */
   onOpenPath(cb: (path: string) => void): () => void;
+  /** Sharing: the app serves the shared dashboards and Explore to browsers while it runs. See docs/SHARING.md. */
+  shareStatus(): Promise<ShareStatus>;
+  shareStart(mode: ShareMode, scope: ShareScope, project: Project): Promise<ShareStatus>;
+  shareStop(): Promise<ShareStatus>;
+  /** The project changed while it is shared. */
+  shareProject(project: Project): Promise<void>;
+  /** The data of a table changed while the project is shared, so viewers reload it. */
+  shareData(): Promise<void>;
+  /** Opens one of the share links in the default browser. */
+  shareOpen(url: string): Promise<void>;
+  copyText(text: string): Promise<void>;
+  onShareStatus(cb: (status: ShareStatus) => void): () => void;
 }

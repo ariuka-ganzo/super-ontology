@@ -42,6 +42,7 @@ function DashboardEditor({ dash }: { dash: Dashboard }): React.JSX.Element {
   const setCross = useStore((s) => s.setCrossFilter);
   const [addMenu, setAddMenu] = useState<HTMLElement | null>(null);
   const [slicerDialog, setSlicerDialog] = useState(false);
+  const readOnly = useStore((s) => s.readOnly);
 
   const editPage = useCallback(
     (fn: (p: DashboardPage) => void, history = true) =>
@@ -90,24 +91,26 @@ function DashboardEditor({ dash }: { dash: Dashboard }): React.JSX.Element {
   return (
     <div className="view">
       <div className="view-header">
-        <DashName dash={dash} />
+        {readOnly ? <h2 className="dash-title">{dash.name}</h2> : <DashName dash={dash} />}
         <div className="page-tabs no-print">
           {dash.pages.map((p) => (
-            <PageTab key={p.id} dash={dash} page={p} active={p.id === page.id} onSelect={() => setPage(p.id)} />
+            <PageTab key={p.id} dash={dash} page={p} active={p.id === page.id} onSelect={() => setPage(p.id)} readOnly={readOnly} />
           ))}
-          <button
-            className="small ghost"
-            title="Add page"
-            onClick={() => {
-              const id = newId('p');
-              update((proj) => {
-                proj.dashboards.find((d) => d.id === dash.id)?.pages.push({ id, name: `Page ${dash.pages.length + 1}`, tiles: [] });
-              });
-              setPage(id);
-            }}
-          >
-            + Page
-          </button>
+          {!readOnly && (
+            <button
+              className="small ghost"
+              title="Add page"
+              onClick={() => {
+                const id = newId('p');
+                update((proj) => {
+                  proj.dashboards.find((d) => d.id === dash.id)?.pages.push({ id, name: `Page ${dash.pages.length + 1}`, tiles: [] });
+                });
+                setPage(id);
+              }}
+            >
+              + Page
+            </button>
+          )}
         </div>
         <span className="spacer" />
         {cross && (
@@ -118,12 +121,20 @@ function DashboardEditor({ dash }: { dash: Dashboard }): React.JSX.Element {
             </button>
           </span>
         )}
-        <button className="no-print" onClick={(e) => setAddMenu(e.currentTarget)}>
-          + Add tile
-        </button>
-        <button className="no-print" onClick={() => void exportPdf()}>
-          Export PDF
-        </button>
+        {readOnly ? (
+          <button className="no-print" onClick={() => window.print()}>
+            Print
+          </button>
+        ) : (
+          <>
+            <button className="no-print" onClick={(e) => setAddMenu(e.currentTarget)}>
+              + Add tile
+            </button>
+            <button className="no-print" onClick={() => void exportPdf()}>
+              Export PDF
+            </button>
+          </>
+        )}
         {addMenu && (
           <Popover anchor={addMenu} onClose={() => setAddMenu(null)}>
             {worksheets.map((w) => (
@@ -160,7 +171,7 @@ function DashboardEditor({ dash }: { dash: Dashboard }): React.JSX.Element {
         {page.tiles.length === 0 ? (
           <div className="empty">
             <h2>This page is empty</h2>
-            <span>Add worksheets, text and slicers with “+ Add tile”. Drag a tile by its title to move it and use its corner to resize.</span>
+            <span hidden={readOnly}>Add worksheets, text and slicers with “+ Add tile”. Drag a tile by its title to move it and use its corner to resize.</span>
           </div>
         ) : (
           <div className="canvas" data-testid="dashboard-canvas">
@@ -170,6 +181,8 @@ function DashboardEditor({ dash }: { dash: Dashboard }): React.JSX.Element {
               rowHeight={44}
               margin={[10, 10]}
               draggableHandle=".drag-handle"
+              isDraggable={!readOnly}
+              isResizable={!readOnly}
               onLayoutChange={onLayoutChange}
               compactType="vertical"
             >
@@ -180,7 +193,7 @@ function DashboardEditor({ dash }: { dash: Dashboard }): React.JSX.Element {
                     pageId={page.id}
                     slicerFilters={slicerFilters}
                     cross={cross}
-                    onRemove={() => editPage((p) => void (p.tiles = p.tiles.filter((x) => x.id !== t.id)))}
+                    onRemove={readOnly ? undefined : () => editPage((p) => void (p.tiles = p.tiles.filter((x) => x.id !== t.id)))}
                     editPage={editPage}
                   />
                 </div>
@@ -223,7 +236,19 @@ function DashName({ dash }: { dash: Dashboard }): React.JSX.Element {
   );
 }
 
-function PageTab({ dash, page, active, onSelect }: { dash: Dashboard; page: DashboardPage; active: boolean; onSelect: () => void }): React.JSX.Element {
+function PageTab({
+  dash,
+  page,
+  active,
+  onSelect,
+  readOnly
+}: {
+  dash: Dashboard;
+  page: DashboardPage;
+  active: boolean;
+  onSelect: () => void;
+  readOnly: boolean;
+}): React.JSX.Element {
   const update = useStore((s) => s.update);
   const setPage = useStore((s) => s.setPage);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
@@ -234,10 +259,10 @@ function PageTab({ dash, page, active, onSelect }: { dash: Dashboard; page: Dash
         onClick={onSelect}
         onContextMenu={(e) => {
           e.preventDefault();
-          setMenu(e.currentTarget);
+          if (!readOnly) setMenu(e.currentTarget);
         }}
-        onDoubleClick={(e) => setMenu(e.currentTarget)}
-        title="Double-click or right-click to rename or delete"
+        onDoubleClick={(e) => !readOnly && setMenu(e.currentTarget)}
+        title={readOnly ? undefined : 'Double-click or right-click to rename or delete'}
       >
         {page.name}
       </button>
@@ -288,7 +313,8 @@ function TileView({
   pageId: string;
   slicerFilters: FilterDef[];
   cross?: CrossFilter;
-  onRemove: () => void;
+  /** Undefined in a shared view, where tiles cannot be changed. */
+  onRemove?: () => void;
   editPage: (fn: (p: DashboardPage) => void, history?: boolean) => void;
 }): React.JSX.Element {
   const model = useStore((s) => s.project.model);
@@ -338,14 +364,16 @@ function TileView({
           <span className="tile-title drag-handle" title="Drag to move">
             {title}
           </span>
-          {tile.kind === 'worksheet' && ws && (
+          {tile.kind === 'worksheet' && ws && onRemove && (
             <button className="small ghost" onClick={() => go('worksheet', ws.id)} title="Edit worksheet">
               ✎
             </button>
           )}
-          <button className="small ghost" onClick={onRemove} aria-label="Remove tile">
-            ✕
-          </button>
+          {onRemove && (
+            <button className="small ghost" onClick={onRemove} aria-label="Remove tile">
+              ✕
+            </button>
+          )}
         </div>
       )}
       <div className="tile-body">
@@ -373,7 +401,11 @@ function TileView({
               }}
             />
           ) : (
-            <div className="tile-text drag-handle" onDoubleClick={() => setEditingText(true)} title="Double-click to edit, drag to move">
+            <div
+              className="tile-text drag-handle"
+              onDoubleClick={() => onRemove && setEditingText(true)}
+              title={onRemove ? 'Double-click to edit, drag to move' : undefined}
+            >
               {tile.text.split('\n').map((line, i) => (
                 <div key={i} className={line.startsWith('# ') ? 'h1' : ''}>
                   {line.startsWith('# ') ? line.slice(2) : line || ' '}
@@ -381,7 +413,7 @@ function TileView({
               ))}
             </div>
           ))}
-        {tile.kind === 'text' && !editingText && (
+        {tile.kind === 'text' && !editingText && onRemove && (
           <button className="small ghost" style={{ position: 'absolute', top: 4, right: 4 }} onClick={onRemove} aria-label="Remove tile">
             ✕
           </button>
