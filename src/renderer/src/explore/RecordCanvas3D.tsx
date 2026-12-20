@@ -43,6 +43,8 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
   const state = useRef(props);
   state.current = props;
   const byId = useRef(new Map<string, N>());
+  /** Records hidden by a filter, with their last position. */
+  const parked = useRef(new Map<string, N>());
   const links = useRef(new Map<string, L>());
   const hovered = useRef<string | null>(null);
   const focus = useRef<{ near: Set<string> | null; nearLinks: Set<string> | null; t: number; target: number; frame: number }>({
@@ -265,7 +267,7 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
     let rebuild = false;
     const fresh: N[] = [];
     for (const v of nodes) {
-      const old = prev.get(v.id);
+      const old = prev.get(v.id) ?? parked.current.get(v.id);
       if (old) {
         if (old.label !== v.label || old.size !== v.size) rebuild = true;
         Object.assign(old, { label: v.label, color: v.color, size: v.size });
@@ -308,6 +310,9 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
     const changed =
       fresh.length > 0 || next.size !== prev.size || nextLinks.size !== links.current.size || [...nextLinks.keys()].some((k) => !links.current.has(k));
     for (const [id, l] of links.current) if (!nextLinks.has(id)) l.mat.dispose();
+    // Records hidden by a filter keep their place for when they come back.
+    for (const [id, n] of prev) if (!next.has(id)) parked.current.set(id, n);
+    for (const id of next.keys()) parked.current.delete(id);
     byId.current = next;
     links.current = nextLinks;
     if (changed) emphasised.current = '';

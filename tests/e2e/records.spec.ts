@@ -139,3 +139,54 @@ test('links can be chosen, and filters narrow every dive', async () => {
   await page.getByTestId('dims').getByRole('tab', { name: '3D' }).click();
   await expect(canvas).toHaveAttribute('data-dims', '3d');
 });
+
+test('switches to the full graph and narrows it with the filter panel', async () => {
+  // A fresh start: the tests above turn links and filters on, which change every count.
+  const own = await launch({ firstRun: false, files: [join(ROOT, 'samples', 'recruiting', 'recruiting.ontology')] });
+  try {
+    await fullGraph(own);
+    expect(own.errors).toEqual([]);
+  } finally {
+    await own.app.close();
+  }
+});
+
+async function fullGraph({ page }: Launched): Promise<void> {
+  await expect(page.getByLabel('Project name')).toHaveValue('Recruiting sample');
+  await page.getByTestId('nav-explore').click();
+  const canvas = page.getByTestId('record-canvas');
+  const status = page.getByTestId('records-status');
+
+  // Every candidate, job order and client, with the applications drawn as links.
+  await page.getByTestId('graph-mode').getByRole('tab', { name: 'Full graph' }).click();
+  await expect(status).toContainText('records', { timeout: 30_000 });
+  await expect(page.getByTestId('full-note')).toContainText('1,000 of 1,200 Candidates loaded');
+  await page.getByTestId('per-type').selectOption('2500');
+  await expect(page.getByTestId('full-note')).toHaveCount(0, { timeout: 30_000 });
+  await expect(status).toContainText('1,456 records');
+  await expect(status).toContainText('2,512 links');
+  await expect(canvas).toHaveAttribute('data-edges', '2512');
+  await shot(page, 'records-full');
+
+  // Hiding a type hides its records and their links, in the graph and in the counts.
+  await page.getByTestId('filters-button').click();
+  const panel = page.getByTestId('graph-filters');
+  await expect(panel).toBeVisible();
+  await panel.getByTestId('gf-type-clients').uncheck();
+  await expect(page.getByTestId('filters-button')).toHaveText('Filters (1)');
+  await expect(status).toContainText('1,420 of 1,456 records');
+  await expect(canvas).toHaveAttribute('data-edges', '2292');
+
+  // Only hires: links whose details say Hired.
+  await panel.getByTestId('gf-outcome-bad').uncheck();
+  await panel.getByTestId('gf-outcome-other').uncheck();
+  await expect.poll(async () => Number(await canvas.getAttribute('data-edges'))).toBeLessThan(2292);
+  expect(Number(await canvas.getAttribute('data-edges'))).toBeGreaterThan(0);
+  await shot(page, 'records-full-filtered');
+
+  // The same filters apply to the explored graph.
+  await page.getByTestId('graph-mode').getByRole('tab', { name: 'Explored' }).click();
+  await expect(page.getByTestId('filters-button')).toHaveText('Filters (2)');
+  await panel.getByTestId('gf-reset').click();
+  await expect(page.getByTestId('filters-button')).toHaveText('Filters');
+}
