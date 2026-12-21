@@ -8,6 +8,8 @@ import { SheetPicker } from './components/SheetPicker';
 import { newId } from './ids';
 import { startLiveSync } from './liveSync';
 import { startPrepSync } from './prepSync';
+import { startShareSync } from './shareSync';
+import { ShareDialog } from './components/ShareDialog';
 import { newDashboard, newWorksheet, useStore, type View } from './store';
 import { DashboardView } from './views/DashboardView';
 import { DataView } from './views/DataView';
@@ -47,6 +49,7 @@ export function App(): React.JSX.Element {
 
   useEffect(() => startPrepSync(), []);
   useEffect(() => startLiveSync(), []);
+  useEffect(() => startShareSync(), []);
 
   useEffect(() => {
     void window.ontology.setTitle(name || 'Untitled', dirty);
@@ -183,8 +186,10 @@ function TopBar(): React.JSX.Element {
   const canUndo = useStore((s) => s.past.length > 0);
   const canRedo = useStore((s) => s.future.length > 0);
   const theme = useStore((s) => s.theme);
+  const sharing = useStore((s) => !!s.share?.running);
   const s = useStore.getState;
   const [v, setV] = useState(name);
+  const [share, setShare] = useState(false);
   useEffect(() => setV(name), [name]);
   return (
     <header className="topbar">
@@ -224,6 +229,15 @@ function TopBar(): React.JSX.Element {
         Save as…
       </button>
       <button onClick={() => void chooseAndImport()}>Import data…</button>
+      <button
+        className={sharing ? 'share-on' : 'ghost'}
+        onClick={() => setShare(true)}
+        data-testid="share-button"
+        title={sharing ? 'Sharing: browsers can open this project while the app runs' : 'Share dashboards and Explore with a link'}
+      >
+        {sharing ? '● Sharing' : 'Share…'}
+      </button>
+      {share && <ShareDialog onClose={() => setShare(false)} />}
       <button className="ghost" onClick={() => s().setTheme(theme === 'dark' ? 'light' : 'dark')} title="Switch light and dark theme" aria-label="Toggle theme">
         {theme === 'dark' ? '☀' : '☾'}
       </button>

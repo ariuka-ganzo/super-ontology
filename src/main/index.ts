@@ -6,6 +6,7 @@ import { registerIpc } from './ipc';
 import { PendingOpen, projectFromArgv } from './open-file';
 import { buildMenu } from './menu';
 import { extensionsDir, samplesDir } from './paths';
+import { ShareServer } from './share/server';
 
 // Tests and smoke checks can isolate settings in their own folder.
 if (process.env['ONTOLOGY_USER_DATA']) app.setPath('userData', process.env['ONTOLOGY_USER_DATA']);
@@ -13,6 +14,7 @@ if (process.env['ONTOLOGY_USER_DATA']) app.setPath('userData', process.env['ONTO
 const devUrl = !app.isPackaged ? process.env['ELECTRON_RENDERER_URL'] : undefined;
 let mainWindow: BrowserWindow | null = null;
 let engine: Engine | null = null;
+let share: ShareServer | null = null;
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -145,10 +147,17 @@ if (process.argv.includes('--smoke-test')) {
   app.whenReady().then(async () => {
     lockDownSession();
     engine = await Engine.create({ extensionsDir: extensionsDir() });
+    const shareServer = new ShareServer({
+      engine,
+      rendererDir: join(__dirname, '../renderer'),
+      onChange: () => mainWindow?.webContents.send('share-status', shareServer.status())
+    });
+    share = shareServer;
     registerIpc(
       engine,
       () => mainWindow,
-      () => pendingOpen.take()
+      () => pendingOpen.take(),
+      shareServer
     );
     buildMenu(() => mainWindow, !app.isPackaged);
     mainWindow = createWindow();
@@ -160,5 +169,9 @@ if (process.argv.includes('--smoke-test')) {
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
   });
-  app.on('will-quit', () => engine?.close());
+  app.on('will-quit', () => {
+    // Links end with the app, and cloudflared must not outlive it.
+    void share?.stop();
+    engine?.close();
+  });
 }
