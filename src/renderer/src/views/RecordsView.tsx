@@ -113,6 +113,7 @@ export function RecordsView(): React.JSX.Element {
   const model = useStore((s) => s.project.model);
   const stored = useStore((s) => s.project.ontology);
   const theme = useStore((s) => s.theme);
+  const readOnly = useStore((s) => s.readOnly);
   const dims = useStore((s) => s.recordsDims);
   const setDims = useStore((s) => s.setRecordsDims);
   const dataVersion = useStore((s) => s.dataVersion);
@@ -699,14 +700,16 @@ export function RecordsView(): React.JSX.Element {
             </button>
           ))}
         </div>
-        <button
-          className={auto?.running ? 'active' : ''}
-          onClick={() => setAutoOpen(true)}
-          data-testid="auto-explore-button"
-          title="Find the links in your data and let the graph explore itself"
-        >
-          ✦ Auto-explore
-        </button>
+        {!readOnly && (
+          <button
+            className={auto?.running ? 'active' : ''}
+            onClick={() => setAutoOpen(true)}
+            data-testid="auto-explore-button"
+            title="Find the links in your data and let the graph explore itself"
+          >
+            ✦ Auto-explore
+          </button>
+        )}
         <button onClick={(ev) => setLinksAnchor(ev.currentTarget)} data-testid="links-button">
           Links ({onLinks.size})
         </button>
@@ -795,7 +798,7 @@ export function RecordsView(): React.JSX.Element {
               )}
             </div>
           )}
-          {!auto && !busy && o.recordTypes.length > 1 && !o.links.some((l) => l.on && l.kind !== 'value') && (
+          {!readOnly && !auto && !busy && o.recordTypes.length > 1 && !o.links.some((l) => l.on && l.kind !== 'value') && (
             <div className="auto-hint" data-testid="auto-hint">
               <span>Your tables are not linked yet.</span>
               <button className="small primary" onClick={() => setAutoOpen(true)}>

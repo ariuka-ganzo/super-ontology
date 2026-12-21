@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
 import { promises as fs } from 'node:fs';
 import { basename, extname, isAbsolute, join } from 'node:path';
 import { z } from 'zod';
@@ -12,6 +12,7 @@ import { excelSheets } from './engine/excel';
 import { folderFormat, sourceStamp } from './engine/files';
 import { loadProject, ProjectError, saveProject } from './project/project';
 import { samplesDir } from './paths';
+import type { ShareServer } from './share/server';
 import { writeChunks } from './write';
 
 const EXT_FORMAT: Record<string, SourceFormat> = {
@@ -104,7 +105,7 @@ async function withPassword<T>(
   return result;
 }
 
-export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | null, takeOpenPath: () => string | null = () => null): void {
+export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | null, takeOpenPath: () => string | null = () => null, share?: ShareServer): void {
   const isTrusted = (e: IpcMainInvokeEvent): boolean => {
     const win = getWindow();
     return !!win && e.sender === win.webContents;
@@ -189,6 +190,8 @@ export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | nul
   h('query:cancel', z.string().min(1).max(128), (id) => engine.cancel(id));
 
   const openFrom = async (path: string, asPath: string | null): Promise<OpenProjectResult> => {
+    // Opening a project replaces the engine's tables, so a link to the current one ends first.
+    await share?.stop('Sharing stopped because another project was opened. Share again to make a link for it.');
     const project = await loadProject(path);
     const tableErrors: OpenProjectResult['tableErrors'] = [];
     const changed: OpenProjectResult['changed'] = [];
@@ -332,4 +335,20 @@ export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | nul
     w.setTitle(`${dirty ? '• ' : ''}${title} - Super Ontology`);
     if (process.platform === 'darwin') w.setDocumentEdited(dirty);
   });
+  if (share) {
+    const scope = z.object({ dashboardIds: z.array(z.string().max(64)).max(500), explore: z.boolean() });
+    h('share:status', z.undefined(), () => share.status());
+    h('share:start', z.object({ mode: z.enum(['local', 'network', 'internet']), scope, project: projectSchema }), ({ mode, scope, project }) =>
+      share.start(mode, scope, project as Project)
+    );
+    h('share:stop', z.undefined(), () => share.stop());
+    h('share:project', projectSchema, (project) => share.setProject(project as Project));
+    h('share:data', z.undefined(), () => share.dataChanged());
+    // Only the links of the current share open in the browser.
+    h('share:open', z.string().max(2000), async (url) => {
+      if (!share.urls().includes(url)) throw new Error('That is not a link of this share.');
+      await shell.openExternal(url);
+    });
+  }
+  h('app:copy', z.string().max(100_000), (text) => clipboard.writeText(text));
 }

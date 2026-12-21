@@ -1,0 +1,351 @@
+// The share server: while the owner shares, the app serves its own interface and the shared project
+// to browsers, and runs their queries on this computer's engine. Nothing is uploaded: the link works
+// only while the app is running and sharing. See docs/SHARING.md.
+//
+// Every address starts with a random secret (/<token>/…). Requests without it get a plain 404, so the
+// server reveals nothing to someone who only knows the address and port.
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { promises as fs } from 'node:fs';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { networkInterfaces } from 'node:os';
+import { extname, join, resolve, sep } from 'node:path';
+import type { QueryRequest, ShareStatus } from '@shared/api';
+import { z } from 'zod';
+import { calcSchema, queryRequestSchema } from '@shared/schema';
+import { dashboardFields, ShareDenied, sharedProject, viewerModel, type ShareMode, type ShareScope } from '@shared/share/share';
+import type { Project, QueryResult } from '@shared/types';
+import { findCloudflared, Tunnel } from './tunnel';
+
+export interface QueryEngine {
+  query(req: QueryRequest): Promise<QueryResult>;
+  cancel(requestId: string): Promise<void> | void;
+}
+
+export interface ShareServerOptions {
+  engine: QueryEngine;
+  /** The built interface: out/renderer. */
+  rendererDir: string;
+  /** Called whenever the status changes. */
+  onChange?: () => void;
+  /** Tests: where cloudflared is, or null for none. Defaults to looking for it. */
+  cloudflared?: () => string | null;
+}
+
+const MAX_BODY = 4 * 1024 * 1024;
+const MAX_IN_FLIGHT = 8;
+const QUERY_TIMEOUT_MS = 120_000;
+const VIEWER_WINDOW_MS = 120_000;
+
+// Viewers' queries run on the owner's model (see viewerModel), so of theirs only the calculations are read.
+const viewerQuerySchema = queryRequestSchema.extend({ model: z.object({ calcs: z.array(calcSchema).max(2000) }) });
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.wasm': 'application/wasm'
+};
+
+// The same policy as the app window (src/renderer/index.html), and the page may not be framed.
+const CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+class HttpError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+    public readonly code = 'invalid'
+  ) {
+    super(message);
+  }
+}
+
+/** This computer's addresses on its networks, for the links other devices use. */
+export function lanAddresses(): string[] {
+  const out: string[] = [];
+  for (const list of Object.values(networkInterfaces()))
+    for (const a of list ?? []) if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')) out.push(a.address);
+  return out;
+}
+
+export class ShareServer {
+  private server: Server | null = null;
+  private token = '';
+  private port = 0;
+  private mode: ShareMode = 'local';
+  private scope: ShareScope = { dashboardIds: [], explore: false };
+  private owner: Project | null = null;
+  private shared: Project | null = null;
+  private allowed = new Set<string>();
+  private version = 0;
+  private dataVersion = 0;
+  private inFlight = 0;
+  private seen = new Map<string, number>();
+  private tunnel: Tunnel | null = null;
+  private error: string | null = null;
+  private ended: string | null = null;
+
+  constructor(private readonly opts: ShareServerOptions) {}
+
+  get running(): boolean {
+    return !!this.server;
+  }
+
+  /** Starts sharing, with a new secret link. Sharing that was already on stops first, so old links end. */
+  async start(mode: ShareMode, scope: ShareScope, project: Project): Promise<ShareStatus> {
+    await this.stop();
+    try {
+      await fs.access(join(this.opts.rendererDir, 'index.html'));
+    } catch {
+      throw new Error('Sharing needs the built app. Start Super Ontology with "npm start", or run "npm run build" once.');
+    }
+    const cloudflared = mode === 'internet' ? (this.opts.cloudflared ?? findCloudflared)() : null;
+    if (mode === 'internet' && !cloudflared)
+      throw new Error(
+        'The internet link needs cloudflared from Cloudflare. Install it (on Windows: winget install --id Cloudflare.cloudflared), then try again.'
+      );
+
+    this.mode = mode;
+    this.token = randomBytes(18).toString('base64url');
+    this.error = null;
+    this.ended = null;
+    this.seen.clear();
+    this.setScope(scope, project);
+    const server = createServer((req, res) => void this.handle(req, res));
+    // The internet link reaches the server through cloudflared on this computer, so only a network link listens beyond it.
+    const host = mode === 'network' ? '0.0.0.0' : '127.0.0.1';
+    // A free port from the operating system. A fixed one could sit on top of another program's server that
+    // listens on all addresses (Windows allows that), and every share makes a new link anyway.
+    this.port = await listen(server, host, 0);
+    this.server = server;
+    if (cloudflared) this.tunnel = new Tunnel(cloudflared, this.port, () => this.changed());
+    this.changed();
+    return this.status();
+  }
+
+  /** Ends sharing. The reason, if any, is shown to the owner. */
+  async stop(reason?: string): Promise<ShareStatus> {
+    this.tunnel?.stop();
+    this.tunnel = null;
+    const s = this.server;
+    this.server = null;
+    this.owner = null;
+    this.shared = null;
+    if (s) {
+      this.ended = reason ?? null;
+      s.closeAllConnections();
+      await new Promise<void>((r) => s.close(() => r()));
+      this.changed();
+    }
+    return this.status();
+  }
+
+  /** The owner changed the project: viewers pick up the new copy at their next check. */
+  setProject(project: Project): void {
+    if (!this.server) return;
+    this.setScope(this.scope, project);
+  }
+
+  /** A table's data changed: viewers run their queries again. */
+  dataChanged(): void {
+    if (this.server) this.dataVersion++;
+  }
+
+  urls(): string[] {
+    const s = this.status();
+    return [s.localUrl, ...s.networkUrls, s.internetUrl].filter((u): u is string => !!u);
+  }
+
+  status(): ShareStatus {
+    const now = Date.now();
+    for (const [k, t] of this.seen) if (now - t > VIEWER_WINDOW_MS) this.seen.delete(k);
+    const cloudflared = !!(this.opts.cloudflared ?? findCloudflared)();
+    if (!this.server) return { running: false, networkUrls: [], viewers: 0, cloudflared, ended: this.ended ?? undefined };
+    const path = `/${this.token}/`;
+    return {
+      running: true,
+      mode: this.mode,
+      scope: this.scope,
+      localUrl: `http://127.0.0.1:${this.port}${path}`,
+      networkUrls: this.mode === 'network' ? lanAddresses().map((a) => `http://${a}:${this.port}${path}`) : [],
+      internetUrl: this.tunnel?.url ? `${this.tunnel.url}${path}` : undefined,
+      tunnel: this.tunnel?.state,
+      error: this.tunnel?.error ?? this.error ?? undefined,
+      viewers: this.seen.size,
+      cloudflared
+    };
+  }
+
+  private setScope(scope: ShareScope, project: Project): void {
+    const next = sharedProject(project, scope);
+    if (this.shared && JSON.stringify(next) === JSON.stringify(this.shared)) {
+      this.owner = project;
+      return;
+    }
+    this.scope = scope;
+    this.owner = project;
+    this.shared = next;
+    this.allowed = dashboardFields(project, scope);
+    this.version++;
+  }
+
+  private changed(): void {
+    this.opts.onChange?.();
+  }
+
+  private tokenOk(candidate: string | undefined): boolean {
+    if (!candidate || !this.token) return false;
+    const a = Buffer.from(candidate);
+    const b = Buffer.from(this.token);
+    return a.length === b.length && timingSafeEqual(a, b);
+  }
+
+  private async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    // The secret is in the address, so it must not leak to other sites as a referrer.
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('X-Frame-Options', 'DENY');
+    try {
+      const url = new URL(req.url ?? '/', 'http://share.invalid');
+      const parts = url.pathname.split('/');
+      if (!this.tokenOk(parts[1])) throw new HttpError(404, 'Not found', 'notFound');
+      if (parts.length === 2) {
+        res.writeHead(302, { Location: `/${this.token}/` }).end();
+        return;
+      }
+      const rest = parts.slice(2).join('/');
+      if (rest.startsWith('api/')) return await this.api(rest.slice(4), req, res);
+      if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
+      await this.file(rest, req, res);
+    } catch (e) {
+      const status = e instanceof HttpError ? e.status : e instanceof ShareDenied ? 403 : 500;
+      const code = e instanceof HttpError ? e.code : e instanceof ShareDenied ? 'denied' : ((e as { code?: string }).code ?? 'failed');
+      if (!res.headersSent) json(res, status === 500 && code !== 'failed' ? 400 : status, { error: (e as Error).message, code });
+      else res.end();
+    }
+  }
+
+  private async api(path: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+    this.touch(req);
+    if (path === 'version' && req.method === 'GET') return json(res, 200, { version: this.version, dataVersion: this.dataVersion });
+    if (path === 'shared' && req.method === 'GET')
+      return json(res, 200, { project: this.shared, scope: this.scope, version: this.version, dataVersion: this.dataVersion });
+    if (path === 'query' && req.method === 'POST') return json(res, 200, await this.query(req, res));
+    throw new HttpError(404, 'Not found', 'notFound');
+  }
+
+  private async query(req: IncomingMessage, res: ServerResponse): Promise<QueryResult> {
+    const owner = this.owner;
+    if (!owner) throw new HttpError(404, 'Not found', 'notFound');
+    let body: unknown;
+    try {
+      body = JSON.parse(await readBody(req));
+    } catch (e) {
+      throw e instanceof HttpError ? e : new HttpError(400, 'The request is not valid JSON.');
+    }
+    const parsed = viewerQuerySchema.safeParse(body);
+    if (!parsed.success) throw new HttpError(400, 'The query is not valid.');
+    if (this.inFlight >= MAX_IN_FLIGHT) throw new HttpError(429, 'Too many queries at once. Try again in a moment.', 'busy');
+    const r = parsed.data as Omit<QueryRequest, 'model'> & { model: Pick<QueryRequest['model'], 'calcs'> };
+    const model = viewerModel(owner.model, this.scope, this.allowed, r);
+    // Viewers' request ids are their own; the engine gets one that cannot clash with the app's.
+    const requestId = `share-${randomBytes(8).toString('hex')}`;
+    let done = false;
+    const cancel = (): void => {
+      if (!done) void this.opts.engine.cancel(requestId);
+    };
+    // A viewer that navigates away or cancels closes its request, which cancels the query.
+    res.on('close', cancel);
+    const timer = setTimeout(cancel, QUERY_TIMEOUT_MS);
+    this.inFlight++;
+    try {
+      return await this.opts.engine.query({ requestId, model, spec: r.spec, externalFilters: r.externalFilters, maxRows: r.maxRows });
+    } finally {
+      done = true;
+      this.inFlight--;
+      clearTimeout(timer);
+      res.off('close', cancel);
+    }
+  }
+
+  private async file(rest: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const root = resolve(this.opts.rendererDir);
+    let name: string;
+    try {
+      name = decodeURIComponent(rest) || 'index.html';
+    } catch {
+      throw new HttpError(400, 'Bad address');
+    }
+    const full = resolve(root, name);
+    if (full !== root && !full.startsWith(root + sep)) throw new HttpError(404, 'Not found', 'notFound');
+    let data: Buffer;
+    try {
+      data = await fs.readFile(full);
+    } catch {
+      throw new HttpError(404, 'Not found', 'notFound');
+    }
+    const type = TYPES[extname(full).toLowerCase()] ?? 'application/octet-stream';
+    const isPage = type.startsWith('text/html');
+    res.writeHead(200, {
+      'Content-Type': type,
+      'Content-Length': data.length,
+      'Cache-Control': isPage ? 'no-store' : 'private, max-age=3600',
+      ...(isPage ? { 'Content-Security-Policy': CSP } : {})
+    });
+    res.end(req.method === 'HEAD' ? undefined : data);
+  }
+
+  private touch(req: IncomingMessage): void {
+    // Through the tunnel every request comes from cloudflared on this computer; Cloudflare names the viewer.
+    const via = this.mode === 'internet' ? req.headers['cf-connecting-ip'] : undefined;
+    const who = (Array.isArray(via) ? via[0] : via) ?? req.socket.remoteAddress ?? '?';
+    const isNew = !this.seen.has(who);
+    this.seen.set(who, Date.now());
+    if (isNew) this.changed();
+  }
+}
+
+function listen(server: Server, host: string, port: number): Promise<number> {
+  return new Promise((ok, fail) => {
+    const onError = (e: Error): void => fail(e);
+    server.once('error', onError);
+    server.listen(port, host, () => {
+      server.off('error', onError);
+      const addr = server.address();
+      ok(typeof addr === 'object' && addr ? addr.port : port);
+    });
+  });
+}
+
+function readBody(req: IncomingMessage): Promise<string> {
+  return new Promise((ok, fail) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on('data', (c: Buffer) => {
+      size += c.length;
+      if (size > MAX_BODY) {
+        fail(new HttpError(413, 'The request is too large.'));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => ok(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', fail);
+  });
+}
+
+function json(res: ServerResponse, status: number, body: unknown): void {
+  const text = JSON.stringify(body);
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(text) });
+  res.end(text);
+}

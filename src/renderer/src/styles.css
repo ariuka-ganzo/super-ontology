@@ -2461,3 +2461,86 @@ textarea.tile-text-edit {
     opacity: 0.25;
   }
 }
+
+/* ---------------------------------------------------------------- sharing */
+
+button.share-on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.share-dialog h3 {
+  margin: 10px 0 2px;
+  font-size: 13px;
+}
+.share-dialog .opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 0;
+}
+.share-mode input {
+  margin-top: 3px;
+}
+.share-link {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+}
+.share-link input {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+}
+.app.viewer {
+  grid-template-columns: 1fr;
+}
+.app.viewer .main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.app.viewer .main > :last-child {
+  flex: 1;
+  min-height: 0;
+}
+.share-project {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.share-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+}
+.share-pill {
+  font-size: 12px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 10px;
+  white-space: nowrap;
+}
+.share-offline {
+  margin: 8px 12px 0;
+}
+.share-gate {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  padding: 24px;
+}
+.share-gate .brand-mark {
+  width: 40px;
+  height: 40px;
+}
+.dash-title {
+  font-size: 15px;
+  margin: 0 8px 0 0;
+}
