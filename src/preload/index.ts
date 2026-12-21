@@ -33,6 +33,7 @@ const api: OntologyApi = {
   preview: (table, limit, offset, uptoStep) => call('data:preview', { table, limit, offset, uptoStep }),
   profile: (table, column) => call('data:profile', { table, column }),
   cardinality: (model, rel) => call('data:cardinality', { model, rel }),
+  discoverLinks: (model) => call('data:discover', { model }),
   query: (req) => call('query:run', req),
   cancel: (requestId) => call('query:cancel', requestId),
   openProject: (path) => call('project:open', path),

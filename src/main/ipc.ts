@@ -183,6 +183,8 @@ export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | nul
     engine.cardinality(model, rel)
   );
 
+  h('data:discover', z.object({ model: modelSchema }), ({ model }) => engine.discoverLinks(model));
+
   h('query:run', queryRequestSchema, (req) => engine.query(req));
   h('query:cancel', z.string().min(1).max(128), (id) => engine.cancel(id));
 
@@ -239,7 +241,10 @@ export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | nul
     const s = await readSettings();
     if (!s.firstRunDone) await writeSettings({ ...s, firstRunDone: true });
     // The sample opens untitled, so saving asks for a new location instead of writing into the app folder.
-    return openFrom(which === 'recruiting' || which === 'workforce' ? join(samplesDir(), which, `${which}.ontology`) : join(samplesDir(), 'sample.ontology'), null);
+    return openFrom(
+      which === 'recruiting' || which === 'workforce' ? join(samplesDir(), which, `${which}.ontology`) : join(samplesDir(), 'sample.ontology'),
+      null
+    );
   });
 
   h('project:save', z.object({ project: projectSchema, path: absPath.nullable(), saveAs: z.boolean() }), async ({ project, path, saveAs }) => {

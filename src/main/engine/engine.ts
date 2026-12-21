@@ -18,6 +18,8 @@ import type { CardinalityResult, ColumnProfile, ImportResult, PrepareResult, Pre
 import { compileViz, type CompiledQuery } from '@shared/compiler/compile';
 import { duckTypeToDataType, engineTableName, quoteIdent as q, sqlType } from '@shared/compiler/sql';
 import { classifyCardinality } from '@shared/model/relationships';
+import { candidates, judge, measurable, type ColumnStats, type Discovery, type Measured } from '@shared/model/discover';
+import { effectiveType } from '@shared/formula/check';
 import { appendSources, compilePrep, type PrepColumn, type PrepSource } from '@shared/prep/prep';
 import {
   FOLDER_FORMATS,
@@ -355,6 +357,71 @@ export class Engine {
       );
       const [all, matched] = m.getRowsJS()[0].map(Number);
       return { cardinality: classifyCardinality(fromUnique, toUnique), fromUnique, toUnique, matchRate: all === 0 ? 0 : matched / all };
+    });
+  }
+
+  /**
+   * Finds the links between the model's tables from their data: columns whose values are found in
+   * another table's unique column. Rules in src/shared/model/discover.ts.
+   */
+  async discoverLinks(model: Model): Promise<Discovery> {
+    const started = Date.now();
+    return this.withQuery(async (c) => {
+      const stats: ColumnStats[] = [];
+      let rows = 0;
+      for (const t of model.tables) {
+        const cols = measurable(t.columns);
+        rows += t.rowCount;
+        if (!cols.length) continue;
+        const parts = cols.flatMap((col) => {
+          const x = q(col.name);
+          const text = effectiveType(col) === 'string';
+          return [`COUNT(${x})`, `COUNT(DISTINCT ${x})`, `MIN(${x})`, `MAX(${x})`, text ? `AVG(LENGTH(${x}))` : 'NULL'];
+        });
+        const r = await c.runAndReadAll(`SELECT COUNT(*), ${parts.join(', ')} FROM ${typedSource(t, cols)}`);
+        const [row] = convertRows(r.getRowsJS(), r.columnTypes());
+        const total = Number(row[0]);
+        cols.forEach((col, i) => {
+          const o = 1 + i * 5;
+          stats.push({
+            table: t.id,
+            column: col.name,
+            type: effectiveType(col),
+            rows: total,
+            nonNull: Number(row[o]),
+            distinct: Number(row[o + 1]),
+            min: row[o + 2],
+            max: row[o + 3],
+            avgLength: row[o + 4] === null ? null : Number(row[o + 4])
+          });
+        });
+      }
+      const cands = candidates(model, stats);
+      const measured: Measured[] = [];
+      const table = (id: string): TableDef => model.tables.find((t) => t.id === id) as TableDef;
+      const column = (t: TableDef, name: string): ColumnDef => t.columns.find((col) => col.name === name) as ColumnDef;
+      for (const cand of cands) {
+        const ft = table(cand.fromTable);
+        const tt = table(cand.toTable);
+        const fx = q(cand.fromColumn);
+        const tx = q(cand.toColumn);
+        const r = await c.runAndReadAll(
+          `WITH k AS (SELECT DISTINCT ${tx} AS v FROM ${typedSource(tt, [column(tt, cand.toColumn)])} WHERE ${tx} IS NOT NULL),
+                f AS (SELECT ${fx} AS v, COUNT(*) AS n FROM ${typedSource(ft, [column(ft, cand.fromColumn)])} WHERE ${fx} IS NOT NULL GROUP BY 1)
+           SELECT COUNT(*), COUNT(k.v), COALESCE(SUM(f.n), 0), COALESCE(SUM(f.n) FILTER (WHERE k.v IS NOT NULL), 0)
+           FROM f LEFT JOIN k ON f.v = k.v`
+        );
+        const [d, m, n, mn] = r.getRowsJS()[0].map(Number);
+        measured.push({ ...cand, distinct: d, matched: m, rows: n, matchedRows: mn });
+      }
+      return {
+        links: judge(model, stats, measured),
+        tables: model.tables.length,
+        columns: model.tables.reduce((s, t) => s + t.columns.length, 0),
+        rows,
+        compared: cands.length,
+        elapsedMs: Date.now() - started
+      };
     });
   }
 

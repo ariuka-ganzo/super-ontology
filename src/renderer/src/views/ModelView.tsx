@@ -3,6 +3,7 @@ import { calcInfo } from '@shared/formula/check';
 import { cardinalityLabel, suggestRelationships, type RelationshipSuggestion } from '@shared/model/relationships';
 import type { CalcDef, Relationship } from '@shared/types';
 import { FormulaEditor } from '../components/FormulaEditor';
+import { AutoExploreDialog } from '../explore/AutoExplore';
 import { newId } from '../ids';
 import { clearQueryCache } from '../query';
 import { useStore } from '../store';
@@ -12,6 +13,7 @@ export function ModelView(): React.JSX.Element {
   const update = useStore((s) => s.update);
   const toast = useStore((s) => s.toast);
   const [editing, setEditing] = useState<CalcDef | 'new' | null>(null);
+  const [finding, setFinding] = useState(false);
   const suggestions = useMemo(() => suggestRelationships(model), [model]);
   const tableName = (id: string): string => model.tables.find((t) => t.id === id)?.name ?? id;
   const keys = new Set(model.relationships.flatMap((r) => [`${r.fromTable}:${r.fromColumn}`, `${r.toTable}:${r.toColumn}`]));
@@ -37,8 +39,17 @@ export function ModelView(): React.JSX.Element {
 
   return (
     <div className="view">
+      {finding && <AutoExploreDialog onClose={() => setFinding(false)} />}
       <div className="view-header">
         <h2 className="grow">Model</h2>
+        <button
+          onClick={() => setFinding(true)}
+          disabled={model.tables.length < 2}
+          data-testid="find-links"
+          title="Compare your tables' values to find what links them"
+        >
+          Find links in data
+        </button>
         <button className="primary" onClick={() => setEditing('new')} disabled={model.tables.length === 0}>
           New calculation
         </button>

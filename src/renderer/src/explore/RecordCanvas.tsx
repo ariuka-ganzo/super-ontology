@@ -46,13 +46,17 @@ export interface RecordCanvasProps {
   onSelectEdge(id: string): void;
   /** Double-click: dive two levels. */
   onDive(id: string): void;
+  /** Records are arriving a few at a time (auto-explore): every record keeps moving, not only new ones. */
+  growing?: boolean;
 }
 
 type Attrs = NodeAttrs & { fixed?: boolean };
 const FADE_MS = 170;
 
 export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
-  const { nodes, edges, selected, selectedEdge, flyTo } = props;
+  const { nodes, edges, selected, selectedEdge, flyTo, growing } = props;
+  const growingRef = useRef(growing);
+  growingRef.current = growing;
   const container = useRef<HTMLDivElement>(null);
   const graph = useRef(new Graph<Attrs, EdgeAttrs>({ type: 'undirected', multi: false }));
   const sigma = useRef<Sigma<Attrs, EdgeAttrs> | null>(null);
@@ -277,7 +281,9 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
 
     const run = ++layoutRun.current;
     const firstTime = added.length === g.order;
-    g.forEachNode((id) => g.setNodeAttribute(id, 'fixed', !firstTime && !fresh.has(id)));
+    // While growing, the whole graph keeps settling, so it opens up around each new burst of records.
+    const live = !!growingRef.current;
+    g.forEachNode((id) => g.setNodeAttribute(id, 'fixed', !firstTime && !live && !fresh.has(id)));
     // Large graphs (the full graph) settle in smaller steps, so the window stays responsive.
     const big = g.order > 1500;
     const total = firstTime ? (big ? 120 : 200) : 90;
