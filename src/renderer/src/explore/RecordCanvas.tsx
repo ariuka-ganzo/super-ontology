@@ -46,13 +46,22 @@ export interface RecordCanvasProps {
   onSelectEdge(id: string): void;
   /** Double-click: dive two levels. */
   onDive(id: string): void;
+  /** Records are arriving a few at a time (auto-explore): every record keeps moving, not only new ones. */
+  growing?: boolean;
+  /** The records and links the filters match; everything else is dimmed. Null when nothing is filtered. */
+  highlight?: { nodes: Set<string>; edges: Set<string> } | null;
 }
+
+/** How far records and links the filters leave out fade towards the background. */
+const FILTER_DIM = 0.9;
 
 type Attrs = NodeAttrs & { fixed?: boolean };
 const FADE_MS = 170;
 
 export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
-  const { nodes, edges, selected, selectedEdge, flyTo } = props;
+  const { nodes, edges, selected, selectedEdge, flyTo, growing } = props;
+  const growingRef = useRef(growing);
+  growingRef.current = growing;
   const container = useRef<HTMLDivElement>(null);
   const graph = useRef(new Graph<Attrs, EdgeAttrs>({ type: 'undirected', multi: false }));
   const sigma = useRef<Sigma<Attrs, EdgeAttrs> | null>(null);
@@ -134,10 +143,15 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
           const st = state.current;
           const dm = dim.current;
           const res: Record<string, unknown> = { ...d, labelColor: st.text, halo: st.background, ringColor: st.background, ringSize: 0.16 };
+          // Dimmed when the filters leave it out, or when something else has the focus; whichever is stronger.
+          const hl = st.highlight;
+          const lit = node === st.selected || node === hovered.current;
+          let fade = hl && !hl.nodes.has(node) && !lit ? FILTER_DIM : 0;
           if (dm.near && dm.t > 0) {
-            if (dm.near.has(node)) Object.assign(res, { forceLabel: true, zIndex: 2 });
-            else Object.assign(res, { color: mix(d.color, st.background, 0.94 * ease(dm.t)), zIndex: 0, label: dm.t > 0.5 ? '' : d.label });
-          }
+            if (dm.near.has(node) && !fade) Object.assign(res, { forceLabel: true, zIndex: 2 });
+            else if (!dm.near.has(node)) fade = Math.max(fade, 0.94 * ease(dm.t));
+          } else if (hl && !fade && hl.nodes.size <= 40) Object.assign(res, { forceLabel: true, zIndex: 2 });
+          if (fade) Object.assign(res, { color: mix(d.color, st.background, fade), zIndex: 0, label: fade > 0.5 ? '' : d.label });
           if (node === st.selected) Object.assign(res, { highlighted: true, forceLabel: true, ring: st.text, ringColor: st.text, ringSize: 0.2, zIndex: 3 });
           return res as unknown as Attrs;
         },
@@ -145,9 +159,10 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
           const st = state.current;
           const dm = dim.current;
           const solid = flatten(d.color, st.background);
-          if (!dm.near || dm.t === 0) return { ...d, color: solid };
+          const out = !!st.highlight && !st.highlight.edges.has(edge);
+          if (!dm.near || dm.t === 0) return out ? { ...d, zIndex: 0, color: mix(solid, st.background, 0.94) } : { ...d, color: solid };
           const k = ease(dm.t);
-          if (dm.nearEdges?.has(edge)) {
+          if (dm.nearEdges?.has(edge) && !(out && edge !== st.selectedEdge)) {
             const chosen = edge === st.selectedEdge;
             return {
               ...d,
@@ -156,7 +171,7 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
               color: chosen ? mix(solid, st.accent, k) : mix(solid, withAlpha(d.color, 1), 0.6 * k)
             };
           }
-          return { ...d, zIndex: 0, color: mix(solid, st.background, 0.97 * k) };
+          return { ...d, zIndex: 0, color: mix(solid, st.background, Math.max(out ? 0.94 : 0, 0.97 * k)) };
         }
       });
     } catch (e) {
@@ -277,7 +292,9 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
 
     const run = ++layoutRun.current;
     const firstTime = added.length === g.order;
-    g.forEachNode((id) => g.setNodeAttribute(id, 'fixed', !firstTime && !fresh.has(id)));
+    // While growing, the whole graph keeps settling, so it opens up around each new burst of records.
+    const live = !!growingRef.current;
+    g.forEachNode((id) => g.setNodeAttribute(id, 'fixed', !firstTime && !live && !fresh.has(id)));
     // Large graphs (the full graph) settle in smaller steps, so the window stays responsive.
     const big = g.order > 1500;
     const total = firstTime ? (big ? 120 : 200) : 90;
@@ -298,6 +315,11 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
     };
     requestAnimationFrame(step);
   }, [nodes, edges]);
+
+  // A change of filters restyles in place; nothing moves.
+  useEffect(() => {
+    sigma.current?.refresh({ skipIndexation: true });
+  }, [props.highlight]);
 
   useEffect(() => {
     refocus.current();

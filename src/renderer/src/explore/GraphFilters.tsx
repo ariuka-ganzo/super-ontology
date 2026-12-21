@@ -44,12 +44,28 @@ export function GraphFilterPanel(p: GraphFilterPanelProps): React.JSX.Element {
     <div className="graph-filters" data-testid="graph-filters" role="region" aria-label="Graph filters">
       <div className="gf-head">
         <b className="grow">Filters</b>
-        <button className="small ghost" onClick={() => p.onChange(DEFAULT_FILTERS)} data-testid="gf-reset">
+        <button className="small ghost" onClick={() => p.onChange({ ...DEFAULT_FILTERS, rest: f.rest })} data-testid="gf-reset">
           Reset
         </button>
         <button className="small ghost" onClick={p.onClose} aria-label="Close filters">
           ✕
         </button>
+      </div>
+
+      <div className="gf-rest">
+        <span className="grow">Everything else</span>
+        <div className="segmented" role="tablist" aria-label="What filters leave out" data-testid="gf-rest">
+          {(
+            [
+              ['dim', 'Dim', 'Keep it in place, faded, so the matches stand out in context'],
+              ['hide', 'Hide', 'Take it off the graph']
+            ] as const
+          ).map(([v, label, title]) => (
+            <button key={v} role="tab" aria-selected={f.rest === v} className={f.rest === v ? 'active' : ''} onClick={() => set({ rest: v })} title={title}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <section className="gf-section">
@@ -173,7 +189,9 @@ export function GraphFilterPanel(p: GraphFilterPanelProps): React.JSX.Element {
           Also narrowed by data filters: {p.dataFilters.map((d) => `${d.name} (${d.n})`).join(', ')}. Change them in a type’s panel.
         </p>
       )}
-      <p className="faint gf-note">Filters hide records and links; they never change the data.</p>
+      <p className="faint gf-note">
+        {f.rest === 'dim' ? 'What the filters leave out is dimmed' : 'What the filters leave out is hidden'}; filters never change the data.
+      </p>
     </div>
   );
 }

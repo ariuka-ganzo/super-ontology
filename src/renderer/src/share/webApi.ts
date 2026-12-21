@@ -49,6 +49,7 @@ export function installWebApi(): void {
     preview: refuse,
     profile: refuse,
     cardinality: refuse,
+    discoverLinks: refuse,
     async query(req) {
       const c = new AbortController();
       running.get(req.requestId)?.abort();

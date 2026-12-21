@@ -28,6 +28,8 @@ import { recordMeasures, ROLES, rolesOf, typeMeasures, type MetricSection, type 
 import { activeFilters, DEFAULT_FILTERS, filterGraph, type GraphFilters } from '@shared/ontology/graphFilter';
 import { FULL_PER_TYPE, fullGraphTypes, loadFullGraph, type FullGraph } from '@shared/ontology/fullGraph';
 import { GraphFilterPanel } from '../explore/GraphFilters';
+import { autoExplore, type Wave } from '@shared/ontology/autoExplore';
+import { AutoExploreDialog } from '../explore/AutoExplore';
 import type { FieldRef, FilterDef, OntologySettings, Scalar } from '@shared/types';
 import { FilterDialog } from '../components/FilterDialog';
 import { MenuItem, MenuTitle, Popover } from '../components/Popover';
@@ -111,6 +113,7 @@ export function RecordsView(): React.JSX.Element {
   const model = useStore((s) => s.project.model);
   const stored = useStore((s) => s.project.ontology);
   const theme = useStore((s) => s.theme);
+  const readOnly = useStore((s) => s.readOnly);
   const dims = useStore((s) => s.recordsDims);
   const setDims = useStore((s) => s.setRecordsDims);
   const dataVersion = useStore((s) => s.dataVersion);
@@ -329,6 +332,76 @@ export function RecordsView(): React.JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hub, resetKey, mode, g.nodes.size === 0]);
 
+  // Auto-explore: the explored graph grows by itself from the busiest records, a wave at a time.
+  // Each wave arrives in a few steps, so the graph is seen to grow. Clearing or resetting the graph stops it.
+  const [autoOpen, setAutoOpen] = useState(false);
+  const [auto, setAuto] = useState<{ wave: number; records: number; links: number; running: boolean; paused: boolean; done?: Wave['done'] } | null>(null);
+  const autoCtl = useRef<{ stopped: boolean; paused: boolean } | null>(null);
+  const [pendingAuto, setPendingAuto] = useState<number | null>(null);
+  const runAuto = useCallback(
+    async (budget: number) => {
+      if (autoCtl.current) autoCtl.current.stopped = true;
+      const ctl = { stopped: false, paused: false };
+      autoCtl.current = ctl;
+      setMode('explored');
+      live.current++;
+      const gen = live.current;
+      seeded.current = gen;
+      graphRef.current = emptyGraph();
+      setG(graphRef.current);
+      setSelected(null);
+      setSelectedEdge(null);
+      setTrail([]);
+      setAuto({ wave: 0, records: 0, links: 0, running: true, paused: false });
+      const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+      let last: Wave | null = null;
+      try {
+        for await (const w of autoExplore(o, run, { budget, signal: ctl })) {
+          if (gen !== live.current) return;
+          last = w;
+          const step = Math.max(6, Math.ceil(w.nodes.length / 10));
+          for (let i = 0; i < Math.max(1, w.nodes.length); i += step) {
+            while (ctl.paused && !ctl.stopped && gen === live.current) await sleep(120);
+            if (gen !== live.current) return;
+            const part = w.nodes.slice(i, i + step);
+            setG((prev) => {
+              const next: RGraph = { nodes: new Map(prev.nodes), edges: new Map(prev.edges), shown: prev.shown };
+              for (const x of part) next.nodes.set(x.id, { id: x.id, ref: x.ref, label: x.label });
+              for (const e of w.edges) {
+                const id = edgeKey(e.link, e.a, e.b);
+                if (next.edges.has(id) || !next.nodes.has(e.a) || !next.nodes.has(e.b)) continue;
+                next.edges.set(id, { id, a: e.a, b: e.b, link: e.link, ...(e.props ? { props: e.props } : {}), ...(e.rows ? { rows: e.rows } : {}) });
+              }
+              graphRef.current = next;
+              return next;
+            });
+            if (w.nodes.length > step) await sleep(70);
+          }
+          setAuto((a) => (a ? { ...a, wave: w.wave, records: w.records, links: w.links } : a));
+        }
+      } catch (e) {
+        if (gen === live.current) toast('error', e instanceof Error ? e.message : String(e));
+      } finally {
+        if (gen === live.current) setAuto((a) => (a ? { ...a, running: false, paused: false, done: ctl.stopped ? 'stopped' : (last?.done ?? 'complete') } : a));
+      }
+    },
+    [o, run, setMode, toast]
+  );
+  // After links are added the model, and so the ontology, is new: explore once it is.
+  useEffect(() => {
+    if (pendingAuto === null) return;
+    const b = pendingAuto;
+    setPendingAuto(null);
+    void runAuto(b);
+  }, [pendingAuto, runAuto]);
+  const stopAuto = (): void => {
+    if (autoCtl.current) autoCtl.current.stopped = true;
+  };
+  const pauseAuto = (paused: boolean): void => {
+    if (autoCtl.current) autoCtl.current.paused = paused;
+    setAuto((a) => (a ? { ...a, paused } : a));
+  };
+
   // The full graph loads when it is shown, and again when what it is made of changes.
   const fullKey = JSON.stringify([resetKey, perType, settings.links ?? {}, settings.valueLinks ?? []]);
   useEffect(() => {
@@ -378,7 +451,17 @@ export function RecordsView(): React.JSX.Element {
   const fNodes = useMemo(() => [...view.nodes.values()].map((n) => ({ id: n.id, type: n.ref.type, kind: n.ref.kind, label: n.label, n })), [view]);
   const fEdges = useMemo(() => base.map((e) => ({ id: e.id, a: e.a, b: e.b, link: e.link, outcome: outcome(e), e })), [base, outcome]);
   const visible = useMemo(() => filterGraph(fNodes, fEdges, filters, selected), [fNodes, fEdges, filters, selected]);
-  const edges = useMemo(() => visible.edges.map((x) => x.e), [visible]);
+  // What the filters leave out stays in place, dimmed, unless they are set to hide it.
+  const dimRest = filters.rest === 'dim';
+  const drawn = useMemo(() => (dimRest ? { nodes: fNodes, edges: fEdges } : visible), [dimRest, fNodes, fEdges, visible]);
+  const highlight = useMemo(
+    () =>
+      dimRest && (visible.nodes.length < fNodes.length || visible.edges.length < fEdges.length)
+        ? { nodes: new Set(visible.nodes.map((x) => x.id)), edges: new Set(visible.edges.map((x) => x.id)) }
+        : null,
+    [dimRest, visible, fNodes, fEdges]
+  );
+  const edges = useMemo(() => drawn.edges.map((x) => x.e), [drawn]);
   const degree = useMemo(() => {
     const d = new Map<string, number>();
     for (const e of edges) {
@@ -397,13 +480,13 @@ export function RecordsView(): React.JSX.Element {
 
   const nodeViews = useMemo<RNodeView[]>(
     () =>
-      visible.nodes.map(({ n }) => ({
+      drawn.nodes.map(({ n }) => ({
         id: n.id,
         label: n.label,
         color: color(n.ref),
         size: n.ref.kind === 'value' ? 5 : Math.min(20, 6 + 2.2 * Math.sqrt(degree.get(n.id) ?? 0))
       })),
-    [visible, color, degree]
+    [drawn, color, degree]
   );
   const edgeViews = useMemo<REdgeView[]>(
     () =>
@@ -514,6 +597,8 @@ export function RecordsView(): React.JSX.Element {
   if (!o.recordTypes.length) return <div className="empty">Import some data first. Records and their links show up here.</div>;
 
   const canvasProps: RecordCanvasProps = {
+    growing: !!auto?.running,
+    highlight,
     nodes: nodeViews,
     edges: edgeViews,
     background: bg,
@@ -569,8 +654,8 @@ export function RecordsView(): React.JSX.Element {
       : 'Loading…'
     : view.nodes.size
       ? `${visible.nodes.length === view.nodes.size ? count(view.nodes.size) : `${count(visible.nodes.length)} of ${count(view.nodes.size)}`} records · ${
-          edges.length === base.length ? count(base.length) : `${count(edges.length)} of ${count(base.length)}`
-        } links · ${mode === 'full' ? 'click a record to read about it, double-click to explore from it' : 'click to dive, double-click for two levels'}`
+          visible.edges.length === base.length ? count(base.length) : `${count(visible.edges.length)} of ${count(base.length)}`
+        } links${highlight ? ' lit' : ''} · ${mode === 'full' ? 'click a record to read about it, double-click to explore from it' : 'click to dive, double-click for two levels'}`
       : '';
   return (
     <div className="view explore records">
@@ -615,6 +700,16 @@ export function RecordsView(): React.JSX.Element {
             </button>
           ))}
         </div>
+        {!readOnly && (
+          <button
+            className={auto?.running ? 'active' : ''}
+            onClick={() => setAutoOpen(true)}
+            data-testid="auto-explore-button"
+            title="Find the links in your data and let the graph explore itself"
+          >
+            ✦ Auto-explore
+          </button>
+        )}
         <button onClick={(ev) => setLinksAnchor(ev.currentTarget)} data-testid="links-button">
           Links ({onLinks.size})
         </button>
@@ -628,7 +723,7 @@ export function RecordsView(): React.JSX.Element {
           Filters{nActive ? ` (${nActive})` : ''}
         </button>
         {mode === 'explored' && (
-          <button onClick={() => (live.current++, setG(emptyGraph()), select(null), setTrail([]))} title="Clear the graph and start again">
+          <button onClick={() => (live.current++, setG(emptyGraph()), select(null), setTrail([]), setAuto(null))} title="Clear the graph and start again">
             Clear
           </button>
         )}
@@ -640,6 +735,7 @@ export function RecordsView(): React.JSX.Element {
           onChange={(ev) => setSearch(ev.target.value)}
         />
       </div>
+      {autoOpen && <AutoExploreDialog onClose={() => setAutoOpen(false)} onExplore={(b) => setPendingAuto(b)} />}
       {linksAnchor && (
         <Popover anchor={linksAnchor} onClose={() => setLinksAnchor(null)}>
           <LinksMenu o={o} setSettings={setSettings} />
@@ -676,6 +772,40 @@ export function RecordsView(): React.JSX.Element {
             </Suspense>
           ) : (
             <RecordCanvas {...canvasProps} />
+          )}
+          {auto && (
+            <div className={`auto-status${auto.running ? ' running' : ''}`} data-testid="auto-status" data-done={auto.done ?? ''}>
+              <span>
+                {auto.running
+                  ? `${auto.paused ? 'Paused' : 'Auto-exploring'} · wave ${auto.wave} · ${count(view.nodes.size)} records · ${count(base.length)} links`
+                  : `Explored ${count(auto.records)} records and ${count(auto.links)} links in ${auto.wave} ${auto.wave === 1 ? 'wave' : 'waves'}${
+                      auto.done === 'complete' ? ', everything linked to the start' : auto.done === 'stopped' ? ', stopped' : ''
+                    }`}
+              </span>
+              {auto.running ? (
+                <>
+                  <button className="small" onClick={() => pauseAuto(!auto.paused)} data-testid="auto-pause">
+                    {auto.paused ? 'Resume' : 'Pause'}
+                  </button>
+                  <button className="small" onClick={stopAuto} data-testid="auto-stop">
+                    Stop
+                  </button>
+                </>
+              ) : (
+                <button className="small ghost" onClick={() => setAuto(null)} aria-label="Close">
+                  ✕
+                </button>
+              )}
+            </div>
+          )}
+          {!readOnly && !auto && !busy && o.recordTypes.length > 1 && !o.links.some((l) => l.on && l.kind !== 'value') && (
+            <div className="auto-hint" data-testid="auto-hint">
+              <span>Your tables are not linked yet.</span>
+              <button className="small primary" onClick={() => setAutoOpen(true)}>
+                ✦ Auto-explore
+              </button>
+              <span className="faint">finds the links in your data and explores them.</span>
+            </div>
           )}
           {filtersOpen && (
             <GraphFilterPanel
@@ -739,7 +869,13 @@ export function RecordsView(): React.JSX.Element {
               })}
             </nav>
           )}
-          <div className={`explore-status${busy ? ' busy' : ''}`} data-testid="records-status" data-busy={busy ? 'true' : 'false'}>
+          <div
+            className={`explore-status${busy ? ' busy' : ''}`}
+            data-testid="records-status"
+            data-busy={busy ? 'true' : 'false'}
+            data-records={visible.nodes.length}
+            data-links={visible.edges.length}
+          >
             {status}
           </div>
         </div>

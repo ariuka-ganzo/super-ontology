@@ -225,6 +225,8 @@ In the full graph a click selects a record and its panel answers the usual quest
 - **Connections**: records with no links, and at least N links (0 to 10).
 - **Local graph**: only records within a depth of 1 to 4 links of the selected record. **Isolate** in a record's panel turns it on at depth 1 in the full graph.
 
+**Everything else: Dim or Hide.** By default what the filters leave out stays where it is, faded almost to the background, so the matches light up in context and the graph keeps its shape; the status line counts what is lit ("238 of 2,512 links lit"). **Hide** takes it off the graph instead. Hovering or selecting a record still dims everything but it and its neighbours, on top of the filters, and a record left out by a filter stays dim even when its neighbour has the focus. The choice survives **Reset**.
+
 The selected record is always kept, unless its type is hidden, so the panel and the graph never disagree. When nothing matches, the graph says so and offers to reset. The type data filters of v0.6 still decide which records exist; the panel lists them and points to the type panels.
 
 ### How it works

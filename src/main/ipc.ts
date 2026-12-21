@@ -184,6 +184,8 @@ export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | nul
     engine.cardinality(model, rel)
   );
 
+  h('data:discover', z.object({ model: modelSchema }), ({ model }) => engine.discoverLinks(model));
+
   h('query:run', queryRequestSchema, (req) => engine.query(req));
   h('query:cancel', z.string().min(1).max(128), (id) => engine.cancel(id));
 

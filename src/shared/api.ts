@@ -1,6 +1,7 @@
 // The typed API the preload script exposes to the renderer as `window.ontology`.
 import type { ShareMode, ShareScope } from './share/share';
 import type { ColumnDef, FilterDef, Model, PrepStep, Project, QueryResult, Relationship, Scalar, TableDef, TableSource, VizSpec } from './types';
+import type { Discovery } from './model/discover';
 
 export interface PasswordInput {
   password: string;
@@ -147,6 +148,8 @@ export interface OntologyApi {
   preview(table: TableDef, limit: number, offset: number, uptoStep?: string): Promise<PreviewResult>;
   profile(table: TableDef, column: string): Promise<ColumnProfile>;
   cardinality(model: Model, rel: Omit<Relationship, 'id' | 'cardinality'>): Promise<CardinalityResult>;
+  /** Finds the links between the model's tables from their data. */
+  discoverLinks(model: Model): Promise<Discovery>;
   query(req: QueryRequest): Promise<QueryResult>;
   cancel(requestId: string): Promise<void>;
   openProject(path?: string): Promise<OpenProjectResult | null>;
