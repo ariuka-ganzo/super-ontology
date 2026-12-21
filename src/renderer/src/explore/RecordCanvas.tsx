@@ -60,6 +60,8 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
   const state = useRef(props);
   state.current = props;
   const layoutRun = useRef(0);
+  /** Where records hidden by a filter were, so they come back to the same place. */
+  const parked = useRef(new Map<string, { x: number; y: number }>());
   const dim = useRef<{ near: Set<string> | null; nearEdges: Set<string> | null; t: number; target: number; frame: number }>({
     near: null,
     nearEdges: null,
@@ -209,8 +211,10 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
   useEffect(() => {
     const g = graph.current;
     const want = new Map(nodes.map((n) => [n.id, n]));
-    g.forEachNode((id) => {
-      if (!want.has(id)) g.dropNode(id);
+    g.forEachNode((id, a) => {
+      if (want.has(id)) return;
+      parked.current.set(id, { x: a.x, y: a.y });
+      g.dropNode(id);
     });
     if (hovered.current && !g.hasNode(hovered.current)) {
       hovered.current = null;
@@ -221,8 +225,9 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
       const attrs = { color: n.color, label: n.label, target: n.size, size: n.size, field: 0 };
       if (g.hasNode(n.id)) g.mergeNodeAttributes(n.id, attrs);
       else {
-        g.addNode(n.id, { ...attrs, x: 0, y: 0 });
-        added.push(n.id);
+        const back = parked.current.get(n.id);
+        g.addNode(n.id, { ...attrs, x: back?.x ?? 0, y: back?.y ?? 0 });
+        if (!back) added.push(n.id);
       }
     }
     const fresh = new Set(added);
@@ -273,18 +278,21 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
     const run = ++layoutRun.current;
     const firstTime = added.length === g.order;
     g.forEachNode((id) => g.setNodeAttribute(id, 'fixed', !firstTime && !fresh.has(id)));
-    const total = firstTime ? 200 : 90;
+    // Large graphs (the full graph) settle in smaller steps, so the window stays responsive.
+    const big = g.order > 1500;
+    const total = firstTime ? (big ? 120 : 200) : 90;
     const settings = { ...forceAtlas2.inferSettings(g), adjustSizes: true, gravity: 0.6, scalingRatio: 10, slowDown: 4 };
     let done = 0;
     const step = (): void => {
       if (run !== layoutRun.current || !g.order) return;
-      const slice = Math.min(15, total - done);
+      const slice = Math.min(big ? 2 : 15, total - done);
       forceAtlas2.assign(g as unknown as Graph, { iterations: slice, settings });
       done += slice;
       if (done < total) requestAnimationFrame(step);
       else {
         g.forEachNode((id) => g.setNodeAttribute(id, 'fixed', false));
-        separate(g as unknown as Graph<NodeAttrs, EdgeAttrs>);
+        // Pushing overlapping records apart compares every pair, too slow for thousands.
+        if (!big) separate(g as unknown as Graph<NodeAttrs, EdgeAttrs>);
         setCounts((c) => ({ ...c, settled: true }));
       }
     };

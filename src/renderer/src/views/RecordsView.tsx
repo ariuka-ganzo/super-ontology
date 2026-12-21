@@ -25,6 +25,9 @@ import {
   type TypeInsight
 } from '@shared/ontology/ontology';
 import { recordMeasures, ROLES, rolesOf, typeMeasures, type MetricSection, type MetricSeries } from '@shared/ontology/workforce';
+import { activeFilters, DEFAULT_FILTERS, filterGraph, type GraphFilters } from '@shared/ontology/graphFilter';
+import { FULL_PER_TYPE, fullGraphTypes, loadFullGraph, type FullGraph } from '@shared/ontology/fullGraph';
+import { GraphFilterPanel } from '../explore/GraphFilters';
 import type { FieldRef, FilterDef, OntologySettings, Scalar } from '@shared/types';
 import { FilterDialog } from '../components/FilterDialog';
 import { MenuItem, MenuTitle, Popover } from '../components/Popover';
@@ -70,6 +73,9 @@ interface RGraph {
 }
 
 const emptyGraph = (): RGraph => ({ nodes: new Map(), edges: new Map(), shown: new Map() });
+const EMPTY = emptyGraph();
+type GraphMode = 'explored' | 'full';
+const PER_TYPE_CHOICES = [500, 1000, 2500, 5000];
 const edgeKey = (link: string, a: string, b: string): string => `${link}|${a < b ? `${a}|${b}` : `${b}|${a}`}`;
 const text = (v: Scalar): string => (v === null || v === undefined || v === '' ? '—' : String(v));
 const count = (n: number): string => formatNumber(n, { style: 'number', decimals: n % 1 ? 1 : 0 });
@@ -128,6 +134,27 @@ export function RecordsView(): React.JSX.Element {
   graphRef.current = g;
   const live = useRef(0);
 
+  // The explored graph grows a dive at a time; the full graph has every record (up to a limit per type).
+  // The same filters narrow either. The choice is remembered on this computer.
+  const [mode, setModeState] = useState<GraphMode>(() => (localStorage.getItem('ontology.recordsGraph') === 'full' ? 'full' : 'explored'));
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const setMode = useCallback((m: GraphMode) => {
+    modeRef.current = m;
+    try {
+      localStorage.setItem('ontology.recordsGraph', m);
+    } catch {
+      // Not remembered; the choice still applies now.
+    }
+    setModeState(m);
+  }, []);
+  const [perType, setPerType] = useState(FULL_PER_TYPE);
+  const [full, setFull] = useState<{ g: RGraph; info: FullGraph } | null>(null);
+  const fullRef = useRef(full);
+  fullRef.current = full;
+  const [filters, setFilters] = useState<GraphFilters>(DEFAULT_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
   // The hub: the type with the most links, a natural place to start.
   const hub = useMemo(() => {
     const ranked = [...o.recordTypes].sort(
@@ -148,6 +175,7 @@ export function RecordsView(): React.JSX.Element {
   useEffect(() => {
     live.current++;
     setG(emptyGraph());
+    setFull(null);
     setSelected(null);
     setSelectedEdge(null);
     setTrail([]);
@@ -224,22 +252,44 @@ export function RecordsView(): React.JSX.Element {
           const i = t.indexOf(id);
           return i >= 0 ? t.slice(0, i + 1) : [...t, id].slice(-12);
         });
-      if (needsDive(graphRef.current, id)) void expand(id);
+      // The full graph already has every link; only the explored graph grows on a click.
+      if (modeRef.current === 'explored' && needsDive(graphRef.current, id)) void expand(id);
     },
     [expand]
+  );
+
+  /** Switches to the explored graph with a record of the full graph in it. */
+  const toExplored = useCallback(
+    (n: GNode) => {
+      if (modeRef.current === 'explored') return;
+      setMode('explored');
+      if (!graphRef.current.nodes.has(n.id)) {
+        graphRef.current = { ...graphRef.current, nodes: new Map(graphRef.current.nodes).set(n.id, n) };
+        place([{ ref: n.ref, label: n.label }]);
+      }
+    },
+    [place, setMode]
   );
 
   /** Adds a record (from a list or a search) and dives into it. */
   const open = useCallback(
     (ref: NodeRef, label: string) => {
       const id = nodeId(ref);
+      // In the full graph, a record already there is selected where it is; anything else is explored.
+      if (modeRef.current === 'full') {
+        if (fullRef.current?.g.nodes.has(id)) {
+          select(id);
+          return;
+        }
+        setMode('explored');
+      }
       if (!graphRef.current.nodes.has(id)) {
         graphRef.current = { ...graphRef.current, nodes: new Map(graphRef.current.nodes).set(id, { id, ref, label }) };
         place([{ ref, label }]);
       }
       select(id);
     },
-    [place, select]
+    [place, select, setMode]
   );
 
   /** Double-click: two levels at once. */
@@ -258,7 +308,7 @@ export function RecordsView(): React.JSX.Element {
   // Once per start: `live` goes up whenever the graph is cleared or reset, which stops a seeding in progress.
   const seeded = useRef(-1);
   useEffect(() => {
-    if (!hub || g.nodes.size || seeded.current === live.current) return;
+    if (!hub || mode !== 'explored' || g.nodes.size || seeded.current === live.current) return;
     const gen = live.current;
     seeded.current = gen;
     void (async () => {
@@ -277,11 +327,58 @@ export function RecordsView(): React.JSX.Element {
       for (const r of refs) if (gen === live.current) await expand(nodeId(r.ref), undefined, SEED_LIMIT);
     })().catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hub, resetKey, g.nodes.size === 0]);
+  }, [hub, resetKey, mode, g.nodes.size === 0]);
 
-  // Links that are off are not drawn.
+  // The full graph loads when it is shown, and again when what it is made of changes.
+  const fullKey = JSON.stringify([resetKey, perType, settings.links ?? {}, settings.valueLinks ?? []]);
+  useEffect(() => {
+    if (mode !== 'full') return;
+    let alive = true;
+    setFull(null);
+    setBusy((b) => b + 1);
+    loadFullGraph(o, run, perType)
+      .then((fg) => {
+        if (!alive) return;
+        const next = emptyGraph();
+        for (const n of fg.nodes) next.nodes.set(n.id, { id: n.id, ref: n.ref, label: n.label });
+        for (const e of fg.edges) {
+          const id = edgeKey(e.link, e.a, e.b);
+          next.edges.set(id, { id, a: e.a, b: e.b, link: e.link, ...(e.props ? { props: e.props } : {}), ...(e.rows ? { rows: e.rows } : {}) });
+        }
+        setFull({ g: next, info: fg });
+      })
+      .catch((e: unknown) => {
+        if (alive) toast('error', e instanceof Error ? e.message : String(e));
+      })
+      .finally(() => setBusy((b) => b - 1));
+    return () => {
+      alive = false;
+    };
+    // fullKey captures the model, the settings and the limit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, fullKey]);
+
+  /** The graph on screen, before filtering. */
+  const view = mode === 'full' ? (full?.g ?? EMPTY) : g;
+  const setView = (fn: (prev: RGraph) => RGraph): void => (mode === 'full' ? setFull((f) => (f ? { ...f, g: fn(f.g) } : f)) : setG(fn));
+
+  /** A link's colour says how it turned out, when its details have an outcome ("Hired", "Rejected"). */
+  const outcome = useCallback((e: GEdge): 'good' | 'bad' | null => {
+    for (const v of Object.values(e.props ?? {})) {
+      if (typeof v !== 'string') continue;
+      if (GOOD.test(v)) return 'good';
+      if (BAD.test(v)) return 'bad';
+    }
+    return null;
+  }, []);
+
+  // Links that are off are not drawn; then the filters decide what is.
   const onLinks = useMemo(() => new Set(o.links.filter((l) => l.on).map((l) => l.id)), [o]);
-  const edges = useMemo(() => [...g.edges.values()].filter((e) => onLinks.has(e.link) && g.nodes.has(e.a) && g.nodes.has(e.b)), [g, onLinks]);
+  const base = useMemo(() => [...view.edges.values()].filter((e) => onLinks.has(e.link) && view.nodes.has(e.a) && view.nodes.has(e.b)), [view, onLinks]);
+  const fNodes = useMemo(() => [...view.nodes.values()].map((n) => ({ id: n.id, type: n.ref.type, kind: n.ref.kind, label: n.label, n })), [view]);
+  const fEdges = useMemo(() => base.map((e) => ({ id: e.id, a: e.a, b: e.b, link: e.link, outcome: outcome(e), e })), [base, outcome]);
+  const visible = useMemo(() => filterGraph(fNodes, fEdges, filters, selected), [fNodes, fEdges, filters, selected]);
+  const edges = useMemo(() => visible.edges.map((x) => x.e), [visible]);
   const degree = useMemo(() => {
     const d = new Map<string, number>();
     for (const e of edges) {
@@ -298,25 +395,15 @@ export function RecordsView(): React.JSX.Element {
   const fg = theme === 'dark' ? '#e6e9ef' : '#1c2330';
   const accent = theme === 'dark' ? '#6ea2ff' : '#2f6fdf';
 
-  /** A link's colour says how it turned out, when its details have an outcome ("Hired", "Rejected"). */
-  const outcome = useCallback((e: GEdge): 'good' | 'bad' | null => {
-    for (const v of Object.values(e.props ?? {})) {
-      if (typeof v !== 'string') continue;
-      if (GOOD.test(v)) return 'good';
-      if (BAD.test(v)) return 'bad';
-    }
-    return null;
-  }, []);
-
   const nodeViews = useMemo<RNodeView[]>(
     () =>
-      [...g.nodes.values()].map((n) => ({
+      visible.nodes.map(({ n }) => ({
         id: n.id,
         label: n.label,
         color: color(n.ref),
         size: n.ref.kind === 'value' ? 5 : Math.min(20, 6 + 2.2 * Math.sqrt(degree.get(n.id) ?? 0))
       })),
-    [g.nodes, color, degree]
+    [visible, color, degree]
   );
   const edgeViews = useMemo<REdgeView[]>(
     () =>
@@ -335,13 +422,16 @@ export function RecordsView(): React.JSX.Element {
 
   const tip = useCallback(
     (id: string): RecordTip | null => {
-      const n = g.nodes.get(id);
+      const n = view.nodes.get(id);
       if (!n) return null;
       const t = o.type(n.ref.type);
       const lines: string[] = [];
-      const shown = g.shown.get(id);
+      const shown = view.shown.get(id);
       if (shown) for (const [lid, s] of shown) lines.push(`${o.title(o.links.find((l) => l.id === lid) as LinkType, n.ref.type)}: ${count(s.total)}`);
-      else lines.push(n.ref.kind === 'value' ? 'Click to see the records that share it' : 'Click to see what it links to');
+      else if (mode === 'full') {
+        lines.push(`${count(degree.get(id) ?? 0)} links shown`);
+        if (n.ref.kind === 'record') lines.push('Double-click to explore from here');
+      } else lines.push(n.ref.kind === 'value' ? 'Click to see the records that share it' : 'Click to see what it links to');
       return {
         title: n.label,
         kind: n.ref.kind === 'value' ? `${t?.name ?? ''} ${n.ref.column}` : (t?.one ?? ''),
@@ -349,7 +439,7 @@ export function RecordsView(): React.JSX.Element {
         lines: lines.slice(0, 5)
       };
     },
-    [g, o, color]
+    [view, o, color, mode, degree]
   );
 
   const setSettings = useCallback(
@@ -387,11 +477,11 @@ export function RecordsView(): React.JSX.Element {
     return out;
   }, [search, index, o]);
 
-  const selNode = selected ? g.nodes.get(selected) : undefined;
-  const selEdge = selectedEdge ? g.edges.get(selectedEdge) : undefined;
+  const selNode = selected ? view.nodes.get(selected) : undefined;
+  const selEdge = selectedEdge ? view.edges.get(selectedEdge) : undefined;
 
   const removeNode = (id: string): void => {
-    setG((prev) => {
+    setView((prev) => {
       const next: RGraph = { nodes: new Map(prev.nodes), edges: new Map(prev.edges), shown: new Map(prev.shown) };
       next.nodes.delete(id);
       next.shown.delete(id);
@@ -404,6 +494,11 @@ export function RecordsView(): React.JSX.Element {
 
   /** Keeps only the selected record and what it links to. */
   const isolate = (id: string): void => {
+    // The full graph keeps every record: show the record's surroundings with the local graph filter instead.
+    if (mode === 'full') {
+      setFilters((f) => ({ ...f, local: true, depth: 1 }));
+      return;
+    }
     setG((prev) => {
       const keep = new Set([id, ...[...prev.edges.values()].filter((e) => e.a === id || e.b === id).map((e) => (e.a === id ? e.b : e.a))]);
       const next: RGraph = {
@@ -433,8 +528,50 @@ export function RecordsView(): React.JSX.Element {
       setSelected(null);
       setSelectedEdge(id);
     },
-    onDive: (id) => void dive(id)
+    onDive: (id) => {
+      const n = full?.g.nodes.get(id);
+      if (mode === 'full' && n) {
+        // Double-click in the full graph: explore from this record.
+        toExplored(n);
+        void dive(id);
+      } else void dive(id);
+    }
   };
+
+  // What the filter panel lists: per type and link, how many there are in the graph and how many are drawn.
+  const shownNodes = new Set(visible.nodes.map((x) => x.id));
+  const shownEdges = new Set(visible.edges.map((x) => x.id));
+  const typeRows = (mode === 'full' ? fullGraphTypes(o) : o.recordTypes).map((t) => {
+    let total = 0;
+    let shown = 0;
+    for (const x of fNodes)
+      if (x.kind === 'record' && x.type === t.id) {
+        total++;
+        if (shownNodes.has(x.id)) shown++;
+      }
+    return { id: t.id, name: t.name, color: palette[t.index % palette.length], total, shown };
+  });
+  const valueNodes = fNodes.filter((x) => x.kind === 'value');
+  const linkRows = o.links
+    .filter((l) => l.on)
+    .map((l) => {
+      const mine = fEdges.filter((e) => e.link === l.id);
+      return { id: l.id, name: l.name, total: mine.length, shown: mine.filter((e) => shownEdges.has(e.id)).length };
+    })
+    .filter((l) => l.total > 0 || filters.hiddenLinks.includes(l.id));
+  const outcomes = { good: 0, bad: 0, other: 0 };
+  for (const e of fEdges) outcomes[e.outcome ?? 'other']++;
+  const nActive = activeFilters(filters);
+  const truncated = mode === 'full' && full ? full.info.types.filter((t) => t.loaded < t.total) : [];
+  const status = busy
+    ? mode === 'full' && !full
+      ? 'Loading the full graph…'
+      : 'Loading…'
+    : view.nodes.size
+      ? `${visible.nodes.length === view.nodes.size ? count(view.nodes.size) : `${count(visible.nodes.length)} of ${count(view.nodes.size)}`} records · ${
+          edges.length === base.length ? count(base.length) : `${count(edges.length)} of ${count(base.length)}`
+        } links · ${mode === 'full' ? 'click a record to read about it, double-click to explore from it' : 'click to dive, double-click for two levels'}`
+      : '';
   return (
     <div className="view explore records">
       <div className="view-header records-header">
@@ -459,6 +596,18 @@ export function RecordsView(): React.JSX.Element {
           ))}
         </div>
         <span className="grow" />
+        <div className="segmented" role="tablist" aria-label="Graph" data-testid="graph-mode">
+          {(
+            [
+              ['explored', 'Explored', 'The records you dive into, a few at a time'],
+              ['full', 'Full graph', 'Every record and link, up to a limit per type']
+            ] as const
+          ).map(([m, label, title]) => (
+            <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? 'active' : ''} onClick={() => setMode(m)} title={title}>
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="segmented" role="tablist" aria-label="Graph style" data-testid="dims">
           {(['2d', '3d'] as const).map((d) => (
             <button key={d} role="tab" aria-selected={dims === d} className={dims === d ? 'active' : ''} onClick={() => setDims(d)}>
@@ -469,9 +618,20 @@ export function RecordsView(): React.JSX.Element {
         <button onClick={(ev) => setLinksAnchor(ev.currentTarget)} data-testid="links-button">
           Links ({onLinks.size})
         </button>
-        <button onClick={() => (live.current++, setG(emptyGraph()), select(null), setTrail([]))} title="Clear the graph and start again">
-          Clear
+        <button
+          className={filtersOpen || nActive ? 'active' : ''}
+          onClick={() => setFiltersOpen((v) => !v)}
+          aria-pressed={filtersOpen}
+          data-testid="filters-button"
+          title="Filter what the graph shows"
+        >
+          Filters{nActive ? ` (${nActive})` : ''}
         </button>
+        {mode === 'explored' && (
+          <button onClick={() => (live.current++, setG(emptyGraph()), select(null), setTrail([]))} title="Clear the graph and start again">
+            Clear
+          </button>
+        )}
         <input
           className="explore-search"
           aria-label="Find a record"
@@ -517,10 +677,55 @@ export function RecordsView(): React.JSX.Element {
           ) : (
             <RecordCanvas {...canvasProps} />
           )}
+          {filtersOpen && (
+            <GraphFilterPanel
+              filters={filters}
+              onChange={setFilters}
+              onClose={() => setFiltersOpen(false)}
+              types={typeRows}
+              values={
+                valueNodes.length
+                  ? { id: 'values', name: 'Shared values', total: valueNodes.length, shown: valueNodes.filter((x) => shownNodes.has(x.id)).length }
+                  : null
+              }
+              links={linkRows}
+              outcomes={outcomes}
+              selectedLabel={selNode?.label ?? null}
+              dataFilters={o.recordTypes.flatMap((t) => (settings.filters?.[t.id]?.length ? [{ name: t.name, n: settings.filters[t.id].length }] : []))}
+            />
+          )}
+          {!busy && view.nodes.size > 0 && visible.nodes.length === 0 && (
+            <div className="graph-empty" data-testid="graph-empty">
+              <span>No records match the filters.</span>
+              <button className="small" onClick={() => setFilters(DEFAULT_FILTERS)}>
+                Reset filters
+              </button>
+            </div>
+          )}
+          {(truncated.length > 0 || (full?.info.edgesTruncated && mode === 'full')) && (
+            <div className="full-note" data-testid="full-note">
+              <span>
+                {truncated.map((t) => `${count(t.loaded)} of ${count(t.total)} ${o.type(t.type)?.name ?? t.type}`).join(', ')}
+                {truncated.length ? ' loaded' : ''}
+                {full?.info.edgesTruncated ? `${truncated.length ? '; ' : ''}not every link is drawn` : ''}.
+              </span>
+              <label>
+                Up to{' '}
+                <select value={perType} onChange={(e) => setPerType(Number(e.target.value))} aria-label="Records per type" data-testid="per-type">
+                  {PER_TYPE_CHOICES.map((c) => (
+                    <option key={c} value={c}>
+                      {count(c)}
+                    </option>
+                  ))}
+                </select>{' '}
+                per type
+              </label>
+            </div>
+          )}
           {trail.length > 0 && (
             <nav className="records-trail" aria-label="Path" data-testid="records-trail">
               {trail.map((id, i) => {
-                const n = g.nodes.get(id);
+                const n = view.nodes.get(id);
                 if (!n) return null;
                 return (
                   <span key={id} className="crumb">
@@ -535,23 +740,23 @@ export function RecordsView(): React.JSX.Element {
             </nav>
           )}
           <div className={`explore-status${busy ? ' busy' : ''}`} data-testid="records-status" data-busy={busy ? 'true' : 'false'}>
-            {busy ? 'Loading…' : g.nodes.size ? `${g.nodes.size} records · ${edges.length} links · click to dive, double-click for two levels` : ''}
+            {status}
           </div>
         </div>
         <aside className="explore-side records-side" data-testid="records-panel">
           {selEdge ? (
-            <EdgePanel e={selEdge} o={o} g={g} color={color} onPick={(id) => select(id)} />
+            <EdgePanel e={selEdge} o={o} g={view} color={color} onPick={(id) => select(id)} />
           ) : selNode && selNode.ref.kind === 'record' ? (
             <RecordPanel
               key={selNode.id}
               n={selNode as GNode & { ref: Extract<NodeRef, { kind: 'record' }> }}
               o={o}
               run={run}
-              g={g}
+              g={view}
               color={color}
               onPick={(id) => select(id)}
-              onMore={(l) => void expand(selNode.id, [l], MORE_LIMIT)}
-              onAll={() => void expand(selNode.id, undefined, MORE_LIMIT)}
+              onMore={(l) => (toExplored(selNode), void expand(selNode.id, [l], MORE_LIMIT))}
+              onAll={() => (toExplored(selNode), void expand(selNode.id, undefined, MORE_LIMIT))}
               onOpen={open}
               onRemove={() => removeNode(selNode.id)}
               onIsolate={() => isolate(selNode.id)}
@@ -561,10 +766,10 @@ export function RecordsView(): React.JSX.Element {
             <ValuePanel
               n={selNode}
               o={o}
-              g={g}
+              g={view}
               color={color}
               onPick={(id) => select(id)}
-              onMore={() => void expand(selNode.id, undefined, MORE_LIMIT)}
+              onMore={() => (toExplored(selNode), void expand(selNode.id, undefined, MORE_LIMIT))}
               onBack={() => select(null)}
             />
           ) : typeId ? (

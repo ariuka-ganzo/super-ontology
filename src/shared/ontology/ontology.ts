@@ -415,7 +415,7 @@ export interface Neighbor {
 }
 
 /** Columns of a joining table worth showing on its links: not the ones pointing at either end. */
-function bridgeColumns(o: Ontology, bridge: string, skip: string[]): string[] {
+export function bridgeColumns(o: Ontology, bridge: string, skip: string[]): string[] {
   const t = o.type(bridge);
   if (!t) return [];
   return t.table.columns

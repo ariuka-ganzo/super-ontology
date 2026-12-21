@@ -192,3 +192,45 @@ The **workforce sample** (File, Open workforce sample) is 24 stores, about 340 j
 ### Not in v0.7
 
 Survival curves and headcount over time (time travel), funnels from post to hire, early-warning signals such as falling hours before an exit, and saved questions.
+
+## The full graph and graph filters (v0.8)
+
+The records view started as a graph you grow one dive at a time. That keeps it fast and readable, but it hides the shape of the whole: which clients have the most candidates, which candidates float alone, where the clusters are. v0.8 adds a second graph and a filter panel for both.
+
+### What the leading tools do
+
+- **Obsidian** puts graph settings in a floating panel over the graph: *Filters* (a search, tags, attachments, existing files only, orphans), *Groups* (colour by a query), *Display* and *Forces*. Its **local graph** shows only what is within a chosen depth of the current note.
+- **Logseq** offers toggles for journals, orphan pages, built-in and excluded pages, and a search that narrows the graph.
+- **Neo4j Bloom** filters a scene by category, relationship type and property value, and its *Slicer* narrows by a range. Filtered elements are dimmed or dismissed.
+
+What they share: filters hide rather than delete, they are quick toggles rather than a query language, orphans and depth are first-class, and the same filters apply wherever the graph is drawn.
+
+### Two graphs
+
+A segmented switch next to 2D / 3D chooses the graph:
+
+- **Explored** is the graph of v0.6 and v0.7: it starts with the leading records of the busiest type and grows a dive at a time.
+- **Full graph** draws every record of every type and every link between them along the links that are on. Joining tables (Applications) are drawn as links with their details, as in a dive, not as records. It loads up to 1,000 records per type by default; when a type has more, a note says so and offers up to 2,500 or 5,000. It draws at most 40,000 links.
+
+In the full graph a click selects a record and its panel answers the usual questions, without loading anything more. A double-click explores from the record: it switches to the explored graph and dives two levels. "Show more" in a panel does the same. The choice is remembered on this computer.
+
+### Filters
+
+**Filters** opens a panel over the graph; the button shows how many filters are on. The same filters apply to both graphs, so a question asked of the full graph ("only hires") still holds after diving in:
+
+- **Search**: records whose name contains the text, with what they link to unless that is unticked.
+- **Types of record** and **shared values**, each with how many are drawn of how many there are.
+- **Links**: each link type that is on, with its count.
+- **How links turned out**: positive (Hired, Won, Paid…), negative (Rejected, Lost, Cancelled…) and other, read from the link's details. Shown only when some links have an outcome.
+- **Connections**: records with no links, and at least N links (0 to 10).
+- **Local graph**: only records within a depth of 1 to 4 links of the selected record. **Isolate** in a record's panel turns it on at depth 1 in the full graph.
+
+The selected record is always kept, unless its type is hidden, so the panel and the graph never disagree. When nothing matches, the graph says so and offers to reset. The type data filters of v0.6 still decide which records exist; the panel lists them and points to the type panels.
+
+### How it works
+
+`src/shared/ontology/fullGraph.ts` loads the full graph in a few grouped queries: the records of each type (with the type's filters), then, per link, which records have each joining value, joined in memory; a link through a joining table reads the joining rows once. The recruiting sample (1,456 records, 2,512 links) loads in about 50 ms. `src/shared/ontology/graphFilter.ts` applies the filters in a fixed order (types and values, links and outcomes, search, local graph, connections) as a pure function with its own tests. Both canvases remember where a hidden record was, so turning a filter off puts it back where it was rather than laying the graph out again. Graphs over about 1,500 records lay out in smaller steps and skip the pass that pushes overlapping records apart, which compares every pair.
+
+### Not in v0.8
+
+Colouring by a query (Obsidian's groups), filtering by a property's value or range (Bloom's slicer), saving a set of filters, and a full graph beyond 5,000 records per type.
