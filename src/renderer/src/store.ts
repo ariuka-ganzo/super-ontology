@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Dashboard, FilterDef, Project, ThemeName, VizSpec, Worksheet } from '@shared/types';
 import { FORMAT_VERSION } from '@shared/types';
 import type { LiveState } from '@shared/live/refresh';
+import type { ShareStatus } from '@shared/api';
 import { newId } from './ids';
 
 export type View = 'data' | 'model' | 'explore' | 'worksheet' | 'dashboard';
@@ -78,6 +79,12 @@ interface State {
   exploreMode: 'records' | 'patterns';
   /** Whether the records graph is drawn flat or in 3D. Remembered on this computer. */
   recordsDims: '2d' | '3d';
+  /** A shared view in a browser: dashboards cannot be edited. Not saved. */
+  readOnly: boolean;
+  /** Whether and how the project is shared right now. Not saved. */
+  share: ShareStatus | null;
+  /** Goes up whenever a project is opened or a new one started, replacing the current one. */
+  loads: number;
 
   /**
    * Applies a change to the project. Changes are undoable unless `history` is false, and mark the
@@ -103,6 +110,7 @@ interface State {
   setRefreshing(tableId: string, on: boolean): void;
   setExploreMode(mode: 'records' | 'patterns'): void;
   setRecordsDims(dims: '2d' | '3d'): void;
+  setShare(status: ShareStatus | null): void;
 }
 
 export const useStore = create<State>((set, get) => ({
@@ -128,6 +136,9 @@ export const useStore = create<State>((set, get) => ({
   recordsDims: localStorage.getItem('ontology.recordsDims') === '2d' ? '2d' : '3d',
   live: {},
   refreshing: {},
+  readOnly: false,
+  share: null,
+  loads: 0,
 
   update(fn, opts) {
     const prev = get().project;
@@ -155,6 +166,7 @@ export const useStore = create<State>((set, get) => ({
     const ws = project.worksheets[0]?.id ?? null;
     const db = project.dashboards[0];
     set({
+      loads: get().loads + 1,
       project,
       path,
       dirty: false,
@@ -244,6 +256,9 @@ export const useStore = create<State>((set, get) => ({
   setRecordsDims(dims) {
     localStorage.setItem('ontology.recordsDims', dims);
     set({ recordsDims: dims });
+  },
+  setShare(share) {
+    set({ share });
   },
   setExploreMode(mode) {
     set({ exploreMode: mode });

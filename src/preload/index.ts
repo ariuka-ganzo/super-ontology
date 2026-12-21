@@ -1,7 +1,7 @@
 // The only bridge between the sandboxed renderer and the main process.
 // It exposes named functions; there is no generic invoke.
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import type { OntologyApi, MenuAction } from '../shared/api';
+import type { OntologyApi, MenuAction, ShareStatus } from '../shared/api';
 
 class IpcError extends Error {
   constructor(
@@ -43,6 +43,18 @@ const api: OntologyApi = {
   exportPdf: (name) => call('export:pdf', { name }),
   startup: () => call('app:startup'),
   setTitle: (title, dirty) => call('app:title', { title, dirty }),
+  shareStatus: () => call('share:status'),
+  shareStart: (mode, scope, project) => call('share:start', { mode, scope, project }),
+  shareStop: () => call('share:stop'),
+  shareProject: (project) => call('share:project', project),
+  shareData: () => call('share:data'),
+  shareOpen: (url) => call('share:open', url),
+  copyText: (text) => call('app:copy', text),
+  onShareStatus: (cb) => {
+    const listener = (_e: unknown, status: ShareStatus): void => cb(status);
+    ipcRenderer.on('share-status', listener);
+    return () => ipcRenderer.removeListener('share-status', listener);
+  },
   onMenu: (cb) => {
     const listener = (_e: unknown, action: MenuAction): void => cb(action);
     ipcRenderer.on('menu', listener);
