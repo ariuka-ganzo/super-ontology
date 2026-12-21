@@ -1,9 +1,12 @@
 // Filters for Explore's records graph, the same for the full graph and the explored one: which records
 // and links are drawn. Modelled on the graph filters of note apps (Obsidian, Logseq) and graph tools
 // (Neo4j Bloom, Gephi): search, types, link types, orphans, a minimum number of links and a local
-// graph around one record. They hide; they never change the data. See docs/EXPLORE.md.
+// graph around one record. What they leave out is dimmed, or hidden; they never change the data.
+// See docs/EXPLORE.md.
 
 export interface GraphFilters {
+  /** What happens to records and links the filters leave out: dimmed in place, or hidden. */
+  rest: 'dim' | 'hide';
   /** Keep records whose name contains this text (case ignored). */
   search: string;
   /** With a search, also keep the records linked to a match. */
@@ -26,6 +29,7 @@ export interface GraphFilters {
 }
 
 export const DEFAULT_FILTERS: GraphFilters = {
+  rest: 'dim',
   search: '',
   searchNeighbors: true,
   hiddenTypes: [],

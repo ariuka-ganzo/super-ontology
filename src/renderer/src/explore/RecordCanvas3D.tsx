@@ -36,6 +36,9 @@ const DOUBLE_CLICK_MS = 320;
 const radius = (n: N): number => 0.36 * n.size;
 const endId = (x: string | N): string => (typeof x === 'string' ? x : x.id);
 
+/** How far records and links the filters leave out fade; a little less than a focus, so they stay as context. */
+const FILTER_FADE = 0.88;
+
 export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
   const { nodes, edges, selected, selectedEdge, flyTo } = props;
   const container = useRef<HTMLDivElement>(null);
@@ -70,34 +73,39 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
     const st = state.current;
     const fc = focus.current;
     const k = ease(fc.t);
+    const hl = st.highlight;
     for (const n of byId.current.values()) {
       const v = n.__view;
       if (!v) continue;
-      const near = !fc.near || fc.near.has(n.id);
       const chosen = n.id === st.selected || n.id === hovered.current;
-      const c = near ? n.color : mix(n.color, st.background, 0.92 * k);
+      // Dimmed when the filters leave it out, or when something else has the focus; whichever is stronger.
+      const fade = Math.max(hl && !hl.nodes.has(n.id) && !chosen ? FILTER_FADE : 0, fc.near && !fc.near.has(n.id) ? k : 0);
+      const near = fade === 0;
+      const c = near ? n.color : mix(n.color, st.background, 0.92 * fade);
       const m = v.sphere.material as THREE.MeshLambertMaterial;
       m.color.set(new THREE.Color(...rgb(c)));
-      m.opacity = near ? 1 : 1 - 0.95 * k;
-      m.depthWrite = near || k < 0.5;
-      v.label.material.opacity = near ? 1 : 1 - k;
-      v.label.visible = near || k < 0.98;
+      m.opacity = 1 - 0.95 * fade;
+      m.depthWrite = near || fade < 0.5;
+      v.label.material.opacity = 1 - fade;
+      v.label.visible = fade < 0.98;
       v.halo.visible = chosen;
       (v.halo.material as THREE.MeshBasicMaterial).color.set(new THREE.Color(...rgb(n.id === st.selected ? st.accent : n.color)));
     }
     for (const l of links.current.values()) {
       const solid = flatten(l.color, st.background);
-      const near = !fc.near || fc.nearLinks?.has(l.id);
-      const c = !fc.near
-        ? solid
-        : near
-          ? l.id === st.selectedEdge
+      const out = !!hl && !hl.edges.has(l.id) && l.id !== st.selectedEdge;
+      const inFocus = !!fc.near && !!fc.nearLinks?.has(l.id);
+      const fade = Math.max(out ? FILTER_FADE : 0, fc.near && !inFocus ? k : 0);
+      const c = fade
+        ? mix(solid, st.background, 0.97 * fade)
+        : !fc.near
+          ? solid
+          : l.id === st.selectedEdge
             ? mix(solid, st.accent, k)
-            : mix(solid, withAlpha(l.color, 1), k)
-          : mix(solid, st.background, 0.97 * k);
+            : mix(solid, withAlpha(l.color, 1), k);
       l.mat.color.set(new THREE.Color(...rgb(c)));
-      l.mat.opacity = near ? 0.95 : 0.95 - 0.93 * k;
-      l.mat.depthWrite = near || k < 0.5;
+      l.mat.opacity = 0.95 - 0.93 * fade;
+      l.mat.depthWrite = fade < 0.5;
     }
   };
 
@@ -332,7 +340,7 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
   useEffect(() => {
     refocus.current();
     paint.current();
-  }, [selected, selectedEdge, props.background, props.text, props.accent]);
+  }, [selected, selectedEdge, props.background, props.text, props.accent, props.highlight]);
 
   // Fly to a record: in front of it, a little way back, looking at it.
   useEffect(() => {

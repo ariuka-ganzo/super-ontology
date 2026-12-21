@@ -450,7 +450,17 @@ export function RecordsView(): React.JSX.Element {
   const fNodes = useMemo(() => [...view.nodes.values()].map((n) => ({ id: n.id, type: n.ref.type, kind: n.ref.kind, label: n.label, n })), [view]);
   const fEdges = useMemo(() => base.map((e) => ({ id: e.id, a: e.a, b: e.b, link: e.link, outcome: outcome(e), e })), [base, outcome]);
   const visible = useMemo(() => filterGraph(fNodes, fEdges, filters, selected), [fNodes, fEdges, filters, selected]);
-  const edges = useMemo(() => visible.edges.map((x) => x.e), [visible]);
+  // What the filters leave out stays in place, dimmed, unless they are set to hide it.
+  const dimRest = filters.rest === 'dim';
+  const drawn = useMemo(() => (dimRest ? { nodes: fNodes, edges: fEdges } : visible), [dimRest, fNodes, fEdges, visible]);
+  const highlight = useMemo(
+    () =>
+      dimRest && (visible.nodes.length < fNodes.length || visible.edges.length < fEdges.length)
+        ? { nodes: new Set(visible.nodes.map((x) => x.id)), edges: new Set(visible.edges.map((x) => x.id)) }
+        : null,
+    [dimRest, visible, fNodes, fEdges]
+  );
+  const edges = useMemo(() => drawn.edges.map((x) => x.e), [drawn]);
   const degree = useMemo(() => {
     const d = new Map<string, number>();
     for (const e of edges) {
@@ -469,13 +479,13 @@ export function RecordsView(): React.JSX.Element {
 
   const nodeViews = useMemo<RNodeView[]>(
     () =>
-      visible.nodes.map(({ n }) => ({
+      drawn.nodes.map(({ n }) => ({
         id: n.id,
         label: n.label,
         color: color(n.ref),
         size: n.ref.kind === 'value' ? 5 : Math.min(20, 6 + 2.2 * Math.sqrt(degree.get(n.id) ?? 0))
       })),
-    [visible, color, degree]
+    [drawn, color, degree]
   );
   const edgeViews = useMemo<REdgeView[]>(
     () =>
@@ -587,6 +597,7 @@ export function RecordsView(): React.JSX.Element {
 
   const canvasProps: RecordCanvasProps = {
     growing: !!auto?.running,
+    highlight,
     nodes: nodeViews,
     edges: edgeViews,
     background: bg,
@@ -642,8 +653,8 @@ export function RecordsView(): React.JSX.Element {
       : 'Loading…'
     : view.nodes.size
       ? `${visible.nodes.length === view.nodes.size ? count(view.nodes.size) : `${count(visible.nodes.length)} of ${count(view.nodes.size)}`} records · ${
-          edges.length === base.length ? count(base.length) : `${count(edges.length)} of ${count(base.length)}`
-        } links · ${mode === 'full' ? 'click a record to read about it, double-click to explore from it' : 'click to dive, double-click for two levels'}`
+          visible.edges.length === base.length ? count(base.length) : `${count(visible.edges.length)} of ${count(base.length)}`
+        } links${highlight ? ' lit' : ''} · ${mode === 'full' ? 'click a record to read about it, double-click to explore from it' : 'click to dive, double-click for two levels'}`
       : '';
   return (
     <div className="view explore records">
@@ -855,7 +866,13 @@ export function RecordsView(): React.JSX.Element {
               })}
             </nav>
           )}
-          <div className={`explore-status${busy ? ' busy' : ''}`} data-testid="records-status" data-busy={busy ? 'true' : 'false'}>
+          <div
+            className={`explore-status${busy ? ' busy' : ''}`}
+            data-testid="records-status"
+            data-busy={busy ? 'true' : 'false'}
+            data-records={visible.nodes.length}
+            data-links={visible.edges.length}
+          >
             {status}
           </div>
         </div>

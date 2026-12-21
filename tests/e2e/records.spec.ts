@@ -168,20 +168,32 @@ async function fullGraph({ page }: Launched): Promise<void> {
   await expect(canvas).toHaveAttribute('data-edges', '2512');
   await shot(page, 'records-full');
 
-  // Hiding a type hides its records and their links, in the graph and in the counts.
+  // Leaving out a type dims its records and their links in place; the graph keeps its shape.
   await page.getByTestId('filters-button').click();
   const panel = page.getByTestId('graph-filters');
   await expect(panel).toBeVisible();
+  await expect(panel.getByTestId('gf-rest').getByRole('tab', { name: 'Dim' })).toHaveAttribute('aria-selected', 'true');
   await panel.getByTestId('gf-type-clients').uncheck();
   await expect(page.getByTestId('filters-button')).toHaveText('Filters (1)');
   await expect(status).toContainText('1,420 of 1,456 records');
-  await expect(canvas).toHaveAttribute('data-edges', '2292');
+  await expect(status).toContainText('2,292 of 2,512 links lit');
+  await expect(status).toHaveAttribute('data-links', '2292');
+  await expect(canvas).toHaveAttribute('data-nodes', '1456');
+  await expect(canvas).toHaveAttribute('data-edges', '2512');
 
-  // Only hires: links whose details say Hired.
+  // Only hires: links whose details say Hired stay lit.
   await panel.getByTestId('gf-outcome-bad').uncheck();
   await panel.getByTestId('gf-outcome-other').uncheck();
-  await expect.poll(async () => Number(await canvas.getAttribute('data-edges'))).toBeLessThan(2292);
-  expect(Number(await canvas.getAttribute('data-edges'))).toBeGreaterThan(0);
+  await expect.poll(async () => Number(await status.getAttribute('data-links'))).toBeLessThan(2292);
+  expect(Number(await status.getAttribute('data-links'))).toBeGreaterThan(0);
+  await expect(canvas).toHaveAttribute('data-edges', '2512');
+  await shot(page, 'records-full-dimmed');
+
+  // Or hidden: then only the matches are drawn.
+  const lit = Number(await status.getAttribute('data-links'));
+  await panel.getByTestId('gf-rest').getByRole('tab', { name: 'Hide' }).click();
+  await expect(canvas).toHaveAttribute('data-edges', String(lit));
+  await expect(status).not.toContainText('lit');
   await shot(page, 'records-full-filtered');
 
   // The same filters apply to the explored graph.

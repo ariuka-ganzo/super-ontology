@@ -2199,6 +2199,17 @@ textarea.tile-text-edit {
   gap: 4px;
   margin-bottom: 4px;
 }
+.gf-rest {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0 6px;
+  color: var(--muted);
+}
+.gf-rest .segmented button {
+  padding: 2px 10px;
+  font-size: 11px;
+}
 .gf-section {
   border-top: 1px solid var(--border);
   padding: 6px 0 4px;
