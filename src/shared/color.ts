@@ -44,11 +44,21 @@ export function mix(a: string, b: string, k: number): string {
   return rgba([0, 1, 2, 3].map((i) => x[i] + (y[i] - x[i]) * k) as Rgba);
 }
 
+/** Solid colours by background and colour: a graph asks for the same few for every link in every frame. */
+const flattened = new Map<string, Map<string, string>>();
+
 /** The solid colour a translucent `c` shows over the solid `background`. */
 export function flatten(c: string, background: string): string {
+  let over = flattened.get(background);
+  if (!over) flattened.set(background, (over = new Map()));
+  const hit = over.get(c);
+  if (hit) return hit;
   const x = parseColor(c);
   const b = parseColor(background);
-  return rgba([0, 1, 2].map((i) => b[i] + (x[i] - b[i]) * x[3]).concat(1) as Rgba);
+  const out = rgba([0, 1, 2].map((i) => b[i] + (x[i] - b[i]) * x[3]).concat(1) as Rgba);
+  if (over.size > 2000) over.clear();
+  over.set(c, out);
+  return out;
 }
 
 /** The colour with alpha set to `a`. */

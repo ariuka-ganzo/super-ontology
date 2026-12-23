@@ -37,6 +37,28 @@ Each link comes with its reasons, such as "100% of the 40 different shop values 
 
 The result is the explored graph: click to dive further, and the graph filters, 2D / 3D and everything else apply as usual. Only the records drawn are read, so it works the same on a thousand rows or a million.
 
+## Staying fast
+
+The number of rows is not what made a large exploration slow; drawing the records was. So:
+
+- **The layout runs in a worker** (`src/shared/explore/layoutCore.ts`, run by `layout.worker.ts` and `layoutClient.ts` in `src/renderer/src/explore/`): ForceAtlas2 in 2D, the d3 simulation in 3D. The window only applies positions, once per picture it draws. Above 800 records, distant ones are treated as groups (Barnes-Hut). Without a worker the same code runs in the window, a few milliseconds per picture.
+- **A large 3D graph is drawn as a few objects** (`bigGraph3d.ts`): one instanced mesh for all records and one set of lines for all links, instead of several objects each. This starts at 300 records, or at once for an auto-explore. Such a graph has straight links without moving particles, and names only on the most linked records, those near the camera and those in focus. Smaller graphs keep curved links (up to 120), particles and every name.
+- **Only what changed is updated**: each step adds its records and links; everything already drawn is left alone.
+- **A wave's queries run together**, and the last pass asks only about the records drawn, so a store with 4,000 orders does not send them all.
+
+On 526,240 rows with a budget of 5,000 records (7,470 links), on the same computer:
+
+| | Before | After |
+| --- | --- | --- |
+| 3D: exploring done | 46.7 s | 3.8 s |
+| 3D: settled | 71.1 s | 9.2 s |
+| 3D: longest freeze | 8.0 s | 0.17 s |
+| 3D: frames per second, until settled | 2.4 | 61 |
+| 2D: exploring done | 10.9 s | 3.7 s |
+| 2D: window blocked while exploring | 55% | 4% |
+
+To measure it, build the app and run `npx playwright test auto-explore-perf` with the environment variable `ONTOLOGY_PERF=1` (`ONTOLOGY_PERF_BUDGET` sets another budget).
+
 ## Where
 
 - **Explore, Records: ✦ Auto-explore** finds links, adds the ones ticked and explores. When the tables have no links, the records view offers it.

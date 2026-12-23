@@ -54,6 +54,8 @@ const ROW_LIMIT = 50_000;
 const json = (v: Scalar): string => JSON.stringify(v);
 const chunks = <T>(xs: T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 
+const distinct = (vals: Scalar[]): Scalar[] => [...new Map(vals.filter((v) => v !== null && v !== undefined).map((v) => [json(v), v])).values()];
+
 interface Reached {
   from: Scalar;
   to: Scalar;
@@ -71,11 +73,15 @@ async function valuesOf(o: Ontology, run: Runner, typeId: string, keys: Scalar[]
     for (const k of keys) out.set(json(k), [k]);
     return out;
   }
-  for (const part of chunks(keys, CHUNK)) {
-    const r = await run(
-      spec([dimItem('k', t.id, t.key), dimItem('v', t.id, column)], [countItem(t.id, t.key, 'COUNT')], [isIn('k', t.id, t.key, part), ...o.filters(t.id)]),
-      ROW_LIMIT
-    );
+  const results = await Promise.all(
+    chunks(keys, CHUNK).map((part) =>
+      run(
+        spec([dimItem('k', t.id, t.key), dimItem('v', t.id, column)], [countItem(t.id, t.key, 'COUNT')], [isIn('k', t.id, t.key, part), ...o.filters(t.id)]),
+        ROW_LIMIT
+      )
+    )
+  );
+  for (const r of results) {
     for (const [k, v] of r.rows) {
       if (v === null || v === undefined) continue;
       const list = out.get(json(v));
@@ -92,29 +98,37 @@ async function recordsWith(
   run: Runner,
   typeId: string,
   column: string,
-  values: Scalar[]
+  values: Scalar[],
+  /** Look records up by this column instead (their key, when only those already drawn matter). */
+  by = column
 ): Promise<{ key: Scalar; label: string; value: Scalar }[]> {
   const t = o.type(typeId);
   if (!t) return [];
   const out: { key: Scalar; label: string; value: Scalar }[] = [];
   const cols = [dimItem('k', t.id, t.key), dimItem('l', t.id, t.label), dimItem('v', t.id, column)];
-  for (const part of chunks(values, CHUNK)) {
-    const filters: FilterDef[] = [isIn('v', t.id, column, part), ...o.filters(t.id)];
-    const r = await run(spec(cols, [countItem(t.id, t.key, 'COUNT')], filters), ROW_LIMIT);
-    for (const [k, l, v] of r.rows) if (k !== null && k !== undefined) out.push({ key: k, label: labelOf(l), value: v });
-  }
+  const results = await Promise.all(
+    chunks(values, CHUNK).map((part) => {
+      const filters: FilterDef[] = [isIn('v', t.id, by, part), ...o.filters(t.id)];
+      return run(spec(cols, [countItem(t.id, t.key, 'COUNT')], filters), ROW_LIMIT);
+    })
+  );
+  for (const r of results) for (const [k, l, v] of r.rows) if (k !== null && k !== undefined) out.push({ key: k, label: labelOf(l), value: v });
   return out;
 }
 
-/** Everything one side of a link reaches from some records of a type, in a few queries. */
-async function reach(o: Ontology, run: Runner, typeId: string, keys: Scalar[], link: LinkType, s: Side): Promise<Reached[]> {
+/**
+ * Everything one side of a link reaches from some records of a type, in a few queries. With `only`, just
+ * the records with those keys: a busy store then costs its links to what is drawn, not its every order.
+ */
+async function reach(o: Ontology, run: Runner, typeId: string, keys: Scalar[], link: LinkType, s: Side, only?: Scalar[]): Promise<Reached[]> {
+  if (only && !only.length) return [];
   const from = await valuesOf(o, run, typeId, keys, s.fromCol);
   if (!from.size) return [];
   const values = [...from.keys()].map((v) => JSON.parse(v) as Scalar);
   const out: Reached[] = [];
   if (link.kind === 'direct') {
-    for (const r of await recordsWith(o, run, s.other, s.toCol, values))
-      for (const f of from.get(json(r.value)) ?? []) out.push({ from: f, to: r.key, label: r.label });
+    const others = only ? recordsWith(o, run, s.other, s.toCol, only, o.type(s.other)?.key) : recordsWith(o, run, s.other, s.toCol, values);
+    for (const r of await others) for (const f of from.get(json(r.value)) ?? []) out.push({ from: f, to: r.key, label: r.label });
     return out;
   }
   // Through a joining table: its rows for these records, then the records they point at.
@@ -123,15 +137,22 @@ async function reach(o: Ontology, run: Runner, typeId: string, keys: Scalar[], l
   const viaTo = s.viaTo as string;
   const props = bridgeColumns(o, bridge, [viaFrom, viaTo]);
   const pairs = new Map<string, { from: Scalar; to: Scalar; props: Record<string, Scalar>; rows: number }>();
-  for (const part of chunks(values, CHUNK)) {
-    const r = await run(
-      spec(
-        [dimItem('a', bridge, viaFrom), dimItem('b', bridge, viaTo), ...props.map((p, i) => dimItem(`p${i}`, bridge, p))],
-        [countItem(bridge, viaFrom, 'COUNT')],
-        [isIn('a', bridge, viaFrom, part), ...o.filters(bridge)]
-      ),
-      ROW_LIMIT
-    );
+  // The records already drawn, when only those matter, and the values the joining table knows them by.
+  const drawn = only ? await recordsWith(o, run, s.other, s.toCol, only, o.type(s.other)?.key) : null;
+  const toDrawn = drawn ? [isIn('b', bridge, viaTo, distinct(drawn.map((r) => r.value)))] : [];
+  const results = await Promise.all(
+    chunks(values, CHUNK).map((part) =>
+      run(
+        spec(
+          [dimItem('a', bridge, viaFrom), dimItem('b', bridge, viaTo), ...props.map((p, i) => dimItem(`p${i}`, bridge, p))],
+          [countItem(bridge, viaFrom, 'COUNT')],
+          [isIn('a', bridge, viaFrom, part), ...toDrawn, ...o.filters(bridge)]
+        ),
+        ROW_LIMIT
+      )
+    )
+  );
+  for (const r of results) {
     for (const row of r.rows) {
       if (row[0] === null || row[1] === null) continue;
       const id = `${json(row[0])}|${json(row[1])}`;
@@ -141,9 +162,8 @@ async function reach(o: Ontology, run: Runner, typeId: string, keys: Scalar[], l
       else pairs.set(id, { from: row[0], to: row[1], props: Object.fromEntries(props.map((p, i) => [p, row[i + 2]])), rows: n });
     }
   }
-  const targets = [...new Set([...pairs.values()].map((p) => json(p.to)))].map((v) => JSON.parse(v) as Scalar);
   const byValue = new Map<string, { key: Scalar; label: string }[]>();
-  for (const r of await recordsWith(o, run, s.other, s.toCol, targets)) {
+  for (const r of drawn ?? (await recordsWith(o, run, s.other, s.toCol, distinct([...pairs.values()].map((p) => p.to))))) {
     const list = byValue.get(json(r.value));
     if (list) list.push(r);
     else byValue.set(json(r.value), [r]);
@@ -195,34 +215,49 @@ export async function* autoExplore(o: Ontology, run: Runner, opts: AutoExploreOp
     const nodes: FullNode[] = [];
     const found: FullEdge[] = [];
     const byType = new Map<string, Scalar[]>();
-    for (const n of frontier) if (n.ref.kind === 'record') byType.set(n.ref.type, [...(byType.get(n.ref.type) ?? []), n.ref.key]);
-    for (const [typeId, keys] of byType) {
-      for (const link of o.linksOf(typeId)) {
-        if (!link.on || link.kind === 'value' || stopped()) continue;
-        for (const s of o.sides(link, typeId)) {
-          if (!shown.has(s.other)) continue;
-          const reached = await reach(o, run, typeId, keys, link, s);
-          const per = new Map<string, number>();
-          for (const r of reached) {
-            const a = nodeId({ kind: 'record', type: typeId, key: r.from });
-            const ref: NodeRef = { kind: 'record', type: s.other, key: r.to };
-            const b = nodeId(ref);
-            if (a === b) continue;
-            if (!known.has(b)) {
-              // Each record brings in a limited number of new records, and the budget is never exceeded.
-              const taken = per.get(a) ?? 0;
-              if (taken >= fanout || known.size >= budget) continue;
-              per.set(a, taken + 1);
-              const n = { id: b, ref, label: r.label };
-              known.set(b, n);
-              nodes.push(n);
-            }
-            const id = `${link.id}|${a < b ? `${a}|${b}` : `${b}|${a}`}`;
-            if (edges.has(id)) continue;
-            edges.add(id);
-            found.push({ link: link.id, a, b, ...(r.props ? { props: r.props } : {}), ...(r.rows ? { rows: r.rows } : {}) });
-          }
+    const add = (m: Map<string, Scalar[]>, ref: NodeRef): void => {
+      if (ref.kind !== 'record') return;
+      const list = m.get(ref.type);
+      if (list) list.push(ref.key);
+      else m.set(ref.type, [ref.key]);
+    };
+    for (const n of frontier) add(byType, n.ref);
+    // With the budget spent, only links among the records drawn are left to find.
+    const full = known.size >= budget;
+    const drawn = new Map<string, Scalar[]>();
+    if (full) for (const n of known.values()) add(drawn, n.ref);
+    // All of a wave's queries run together; their answers are taken in order, so the graph is the same every time.
+    const asked = [...byType].flatMap(([typeId, keys]) =>
+      o
+        .linksOf(typeId)
+        .filter((link) => link.on && link.kind !== 'value')
+        .flatMap((link) =>
+          o
+            .sides(link, typeId)
+            .filter((s) => shown.has(s.other))
+            .map(async (s) => ({ typeId, link, s, reached: await reach(o, run, typeId, keys, link, s, full ? (drawn.get(s.other) ?? []) : undefined) }))
+        )
+    );
+    for (const { typeId, link, s, reached } of await Promise.all(asked)) {
+      const per = new Map<string, number>();
+      for (const r of reached) {
+        const a = nodeId({ kind: 'record', type: typeId, key: r.from });
+        const ref: NodeRef = { kind: 'record', type: s.other, key: r.to };
+        const b = nodeId(ref);
+        if (a === b) continue;
+        if (!known.has(b)) {
+          // Each record brings in a limited number of new records, and the budget is never exceeded.
+          const taken = per.get(a) ?? 0;
+          if (taken >= fanout || known.size >= budget) continue;
+          per.set(a, taken + 1);
+          const n = { id: b, ref, label: r.label };
+          known.set(b, n);
+          nodes.push(n);
         }
+        const id = `${link.id}|${a < b ? `${a}|${b}` : `${b}|${a}`}`;
+        if (edges.has(id)) continue;
+        edges.add(id);
+        found.push({ link: link.id, a, b, ...(r.props ? { props: r.props } : {}), ...(r.rows ? { rows: r.rows } : {}) });
       }
     }
     frontier = nodes;
