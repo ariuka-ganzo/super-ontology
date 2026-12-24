@@ -9,12 +9,14 @@ import { newId } from './ids';
 import { startLiveSync } from './liveSync';
 import { startPrepSync } from './prepSync';
 import { startShareSync } from './shareSync';
+import { startChecksSync } from './trust';
 import { ShareDialog } from './components/ShareDialog';
 import { newDashboard, newWorksheet, useStore, type View } from './store';
 import { DashboardView } from './views/DashboardView';
 import { DataView } from './views/DataView';
 import { ExploreView } from './views/ExploreView';
 import { ModelView } from './views/ModelView';
+import { TrustView } from './views/TrustView';
 import { WorksheetView } from './views/WorksheetView';
 
 export function Logo(): React.JSX.Element {
@@ -50,6 +52,7 @@ export function App(): React.JSX.Element {
   useEffect(() => startPrepSync(), []);
   useEffect(() => startLiveSync(), []);
   useEffect(() => startShareSync(), []);
+  useEffect(() => startChecksSync(), []);
 
   useEffect(() => {
     void window.ontology.setTitle(name || 'Untitled', dirty);
@@ -146,6 +149,7 @@ export function App(): React.JSX.Element {
         {view === 'explore' && <ExploreView />}
         {view === 'worksheet' && <WorksheetView />}
         {view === 'dashboard' && <DashboardView />}
+        {view === 'trust' && <TrustView />}
       </main>
       {dropping && <div className="dropzone">Drop files or folders to import them</div>}
       {busy && <div className="busy">{busy}</div>}
@@ -253,6 +257,7 @@ function Nav(): React.JSX.Element {
   const dbId = useStore((s) => s.dashboardId);
   const tables = useStore((s) => s.project.model.tables.length);
   const errors = useStore((s) => Object.keys(s.tableErrors).length);
+  const failingChecks = useStore((s) => Object.values(s.health).filter((h) => h.results.some((r) => r.status === 'fail')).length);
   const go = useStore((s) => s.go);
   const update = useStore((s) => s.update);
   const [menu, setMenu] = useState<{ el: HTMLElement; kind: 'worksheet' | 'dashboard'; id: string } | null>(null);
@@ -289,6 +294,16 @@ function Nav(): React.JSX.Element {
       )}
       {item('model', 'Model', '⛓')}
       {item('explore', 'Explore', '✳')}
+      {item(
+        'trust',
+        'Trust',
+        '✓',
+        failingChecks ? (
+          <span className="nav-bad" title={`${failingChecks} table${failingChecks === 1 ? ' fails' : 's fail'} quality checks`}>
+            {failingChecks}
+          </span>
+        ) : undefined
+      )}
       <div className="nav-section">
         <h3 className="grow">Worksheets</h3>
         <button className="small ghost" onClick={addWorksheet} title="New worksheet" data-testid="add-worksheet">

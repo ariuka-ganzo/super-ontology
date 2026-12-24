@@ -4,6 +4,7 @@
 // the shared dashboards (and Explore, when it is shared) without file paths, server addresses or
 // source queries, and every query they send is run against the owner's model, not the one they send.
 import { WHATIF_CALC_ID } from '../explore/whatif';
+import { fieldColumns } from '../formula/columns';
 import type { FieldRef, FilterDef, Model, Project, VizSpec } from '../types';
 
 /** Who can open the link: this computer only, devices on the same network, or anyone on the internet. */
@@ -14,6 +15,33 @@ export interface ShareScope {
   dashboardIds: string[];
   /** Whether viewers can use Explore, which can show every record of every table. */
   explore: boolean;
+  /** Whether viewers see the fields marked sensitive (Project.privacy). Hidden when false or missing. */
+  sensitive?: boolean;
+}
+
+/** The sensitive fields a share hides, as "tableId.column": all of them unless the share shows them. */
+export function hiddenFields(p: Pick<Project, 'privacy'>, scope: ShareScope): string[] {
+  return scope.sensitive ? [] : (p.privacy?.sensitive ?? []);
+}
+
+/** The columns of each table a field reads, following calculations into their formulas. */
+function readsColumns(f: FieldRef, model: Model): string[] {
+  return [...fieldColumns(f, model)].flatMap(([t, cols]) => [...cols].map((c) => `${t}.${c}`));
+}
+
+/**
+ * The model without hidden columns, and without calculations that read them. Viewers' queries run on
+ * it, so a hidden column cannot be read by naming it in a calculation either.
+ */
+export function withoutHidden(model: Model, hidden: string[]): Model {
+  if (!hidden.length) return model;
+  const set = new Set(hidden);
+  const calcs = model.calcs.filter((c) => !readsColumns({ kind: 'calc', id: c.id }, model).some((x) => set.has(x)));
+  return {
+    ...model,
+    tables: model.tables.map((t) => ({ ...t, columns: t.columns.filter((c) => !set.has(`${t.id}.${c.name}`)) })),
+    calcs
+  };
 }
 
 /** A viewer's query was refused. */
@@ -52,20 +80,48 @@ function sharedDashboards(p: Project, scope: ShareScope): Project['dashboards'] 
 export function sharedProject(p: Project, scope: ShareScope): Project {
   const dashboards = sharedDashboards(p, scope);
   const used = new Set(dashboards.flatMap((d) => d.pages.flatMap((pg) => pg.tiles.flatMap((t) => (t.kind === 'worksheet' ? [t.worksheetId] : [])))));
+  const hidden = hiddenFields(p, scope);
+  const model = withoutHidden(p.model, hidden);
   return {
     formatVersion: p.formatVersion,
     name: p.name,
     theme: p.theme,
     model: {
-      ...p.model,
-      // File paths, server addresses and source queries stay on this computer.
-      tables: p.model.tables.map((t) => ({ ...t, source: { path: '', format: t.source.format } }))
+      ...model,
+      // File paths, server addresses and source queries stay on this computer; so do checks, which name values.
+      tables: model.tables.map(({ checks: _checks, ...t }) => ({ ...t, source: { path: '', format: t.source.format } }))
     },
     worksheets: p.worksheets.filter((w) => used.has(w.id)),
     dashboards,
-    explorations: scope.explore ? p.explorations : [],
-    ontology: scope.explore ? p.ontology : undefined
+    explorations: scope.explore ? hideInExplorations(p.explorations, p.model, hidden) : [],
+    ontology: scope.explore ? hideInOntology(p.ontology, hidden) : undefined
   };
+}
+
+/** Explore graphs without hidden fields; a graph whose measure or every field is hidden is left out. */
+function hideInExplorations(list: Project['explorations'], model: Model, hidden: string[]): Project['explorations'] {
+  if (!hidden.length || !list) return list;
+  const set = new Set(hidden);
+  const hides = (f: FieldRef): boolean => readsColumns(f, model).some((x) => set.has(x));
+  return list.flatMap((e) => {
+    const fields = e.fields.filter((f) => !hides(f));
+    if (!fields.length || hides(e.measure.field)) return [];
+    return [{ ...e, fields, time: e.time && hides(e.time) ? undefined : e.time, expansions: undefined, whatIf: undefined }];
+  });
+}
+
+/** The records view's settings without hidden columns as keys, names, roles or shared values. */
+function hideInOntology(o: Project['ontology'], hidden: string[]): Project['ontology'] {
+  if (!hidden.length || !o) return o;
+  const set = new Set(hidden);
+  const types = Object.fromEntries(
+    Object.entries(o.types ?? {}).map(([id, t]) => {
+      const keep = (c: string | undefined): string | undefined => (c && set.has(`${id}.${c}`) ? undefined : c);
+      const roles = t.roles ? Object.fromEntries(Object.entries(t.roles).filter(([, c]) => !set.has(`${id}.${c}`))) : undefined;
+      return [id, { ...t, key: keep(t.key), label: keep(t.label), roles }];
+    })
+  );
+  return { ...o, types, valueLinks: o.valueLinks?.filter((v) => !set.has(v)) };
 }
 
 /** The fields the shared dashboards read, which is all a dashboards-only link may query. */
@@ -93,13 +149,21 @@ export function viewerModel(
   owner: Model,
   scope: ShareScope,
   allowed: Set<string>,
-  req: { model: Pick<Model, 'calcs'>; spec: VizSpec; externalFilters?: FilterDef[] }
+  req: { model: Pick<Model, 'calcs'>; spec: VizSpec; externalFilters?: FilterDef[] },
+  hidden: string[] = []
 ): Model {
+  const fields = specFields(req.spec, req.externalFilters);
+  if (hidden.length) {
+    const set = new Set(hidden);
+    for (const f of fields)
+      if (readsColumns(f, owner).some((x) => set.has(x)))
+        throw new ShareDenied('This link hides sensitive fields, and this chart uses one. Ask the owner to share it with sensitive fields shown.');
+  }
+  const model = withoutHidden(owner, hidden);
   if (!scope.explore) {
-    for (const f of specFields(req.spec, req.externalFilters))
-      if (!allowed.has(fieldKey(f))) throw new ShareDenied('This link only shows its dashboards, so it cannot read that field.');
-    return owner;
+    for (const f of fields) if (!allowed.has(fieldKey(f))) throw new ShareDenied('This link only shows its dashboards, so it cannot read that field.');
+    return model;
   }
   const whatIf = req.model.calcs.find((c) => c.id === WHATIF_CALC_ID);
-  return { ...owner, calcs: [...owner.calcs.filter((c) => c.id !== WHATIF_CALC_ID), ...(whatIf ? [whatIf] : [])] };
+  return { ...model, calcs: [...model.calcs.filter((c) => c.id !== WHATIF_CALC_ID), ...(whatIf ? [whatIf] : [])] };
 }

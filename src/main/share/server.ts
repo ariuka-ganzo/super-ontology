@@ -12,7 +12,7 @@ import { extname, join, resolve, sep } from 'node:path';
 import type { QueryRequest, ShareStatus } from '@shared/api';
 import { z } from 'zod';
 import { calcSchema, queryRequestSchema } from '@shared/schema';
-import { dashboardFields, ShareDenied, sharedProject, viewerModel, type ShareMode, type ShareScope } from '@shared/share/share';
+import { dashboardFields, hiddenFields, ShareDenied, sharedProject, viewerModel, type ShareMode, type ShareScope } from '@shared/share/share';
 import type { Project, QueryResult } from '@shared/types';
 import { findCloudflared, Tunnel } from './tunnel';
 
@@ -256,7 +256,7 @@ export class ShareServer {
     if (!parsed.success) throw new HttpError(400, 'The query is not valid.');
     if (this.inFlight >= MAX_IN_FLIGHT) throw new HttpError(429, 'Too many queries at once. Try again in a moment.', 'busy');
     const r = parsed.data as Omit<QueryRequest, 'model'> & { model: Pick<QueryRequest['model'], 'calcs'> };
-    const model = viewerModel(owner.model, this.scope, this.allowed, r);
+    const model = viewerModel(owner.model, this.scope, this.allowed, r, hiddenFields(owner, this.scope));
     // Viewers' request ids are their own; the engine gets one that cannot clash with the app's.
     const requestId = `share-${randomBytes(8).toString('hex')}`;
     let done = false;

@@ -40,8 +40,9 @@ export interface TableSource {
   /** PostgreSQL and MySQL. */
   connection?: ServerConnection;
   /**
-   * CSV, TSV, Parquet and JSON: `path` is a folder, and every file of that format directly in it is
-   * read as one table, with a column naming the file each row came from.
+   * CSV, TSV, Parquet, JSON and Excel: `path` is a folder, and every file of that format directly in
+   * it is read as one table, with a column naming the file each row came from. For Excel, `sheet`
+   * names the sheet to read from each workbook that has it; others are read from their first sheet.
    */
   folder?: boolean;
 }
@@ -50,7 +51,20 @@ export interface TableSource {
 export const SOURCE_FILE_COLUMN = 'source_file';
 
 /** Formats a folder source can read. */
-export const FOLDER_FORMATS = ['csv', 'tsv', 'parquet', 'json'] as const;
+export const FOLDER_FORMATS = ['csv', 'tsv', 'parquet', 'json', 'excel'] as const;
+
+/** A format's name for people. */
+export function formatName(format: TableSource['format']): string {
+  return format === 'excel'
+    ? 'Excel'
+    : format === 'postgres'
+      ? 'PostgreSQL'
+      : format === 'mysql'
+        ? 'MySQL'
+        : format === 'sqlite'
+          ? 'SQLite'
+          : format.toUpperCase();
+}
 
 /** How often a table refreshes from its source by itself. */
 export interface RefreshSetting {
@@ -87,6 +101,41 @@ export interface TableDef {
   steps?: PrepStep[];
   /** Keeps the table up to date with its source. Off when missing. */
   refresh?: RefreshSetting;
+  /** Quality checks run on the data after every load (format 7). See src/shared/quality/checks.ts. */
+  checks?: QualityCheck[];
+}
+
+interface CheckBase {
+  id: string;
+  /** When the check fails on a reload, keep the data from the last load instead of the new data. */
+  block?: boolean;
+}
+
+/**
+ * A rule the data of one table must meet. Column names refer to the table after its cleaning steps.
+ * - required: the column has a value in every row.
+ * - unique: no two rows share the same values of these columns.
+ * - foundIn: every value of the column is found in a column of another table (no orphan ids).
+ * - range: values are between min and max (numbers, or dates as YYYY-MM-DD).
+ * - order: where both are filled, `column` is not later (or larger) than `later`, such as hire before exit.
+ * - rows: the table has at least `min` (and at most `max`) rows.
+ * - fresh: the latest date in the column is at most `days` days old.
+ */
+export type QualityCheck =
+  | (CheckBase & { kind: 'required'; column: string })
+  | (CheckBase & { kind: 'unique'; columns: string[] })
+  | (CheckBase & { kind: 'foundIn'; column: string; table: string; toColumn: string })
+  | (CheckBase & { kind: 'range'; column: string; min?: Scalar; max?: Scalar })
+  | (CheckBase & { kind: 'order'; column: string; later: string })
+  | (CheckBase & { kind: 'rows'; min?: number; max?: number })
+  | (CheckBase & { kind: 'fresh'; column: string; days: number });
+
+export type QualityCheckKind = QualityCheck['kind'];
+
+/** Fields that hold personal or sensitive data (format 7). */
+export interface PrivacySettings {
+  /** Columns as "tableId.column". Shared links hide them unless the share allows them. */
+  sensitive?: string[];
 }
 
 export type PrepFilterOp = '=' | '!=' | '>' | '>=' | '<' | '<=' | 'contains' | 'notContains' | 'startsWith' | 'blank' | 'notBlank';
@@ -324,10 +373,11 @@ export interface Lever {
  * Project file format. 2 added data cleaning steps (TableDef.steps); 3 added Explore graphs
  * (Project.explorations); 4 added expansions and what-if scenarios to them; 5 added folder sources
  * (TableSource.folder) and automatic refresh (TableDef.refresh); 6 added the records view's settings
- * (Project.ontology). Older files open unchanged.
+ * (Project.ontology); 7 added quality checks (TableDef.checks) and sensitive fields (Project.privacy).
+ * Older files open unchanged.
  * Older app versions refuse newer files instead of silently ignoring what they do not understand.
  */
-export const FORMAT_VERSION = 6;
+export const FORMAT_VERSION = 7;
 
 export interface Project {
   formatVersion: number;
@@ -339,6 +389,8 @@ export interface Project {
   explorations?: Exploration[];
   /** Explore's records view: how tables read as types of records, and which links it follows (format 6). */
   ontology?: OntologySettings;
+  /** Sensitive fields (format 7). */
+  privacy?: PrivacySettings;
   theme?: ThemeName;
 }
 

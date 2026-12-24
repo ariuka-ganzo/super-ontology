@@ -2544,3 +2544,261 @@ button.share-on {
   font-size: 15px;
   margin: 0 8px 0 0;
 }
+
+/* ---------------------------------------------------------------- Trust */
+.nav-bad {
+  background: var(--danger);
+  color: #fff;
+  border-radius: 9px;
+  font-size: 11px;
+  min-width: 18px;
+  padding: 0 5px;
+  text-align: center;
+}
+.trust .view-header .segmented button {
+  font-size: 13px;
+  padding: 4px 12px;
+}
+.trust-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.trust-list {
+  width: 260px;
+  flex: none;
+  border-right: 1px solid var(--border);
+  overflow: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.trust-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+}
+.trust-item.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.trust-item .label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trust-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--border);
+  color: var(--muted);
+}
+.trust-status.pass {
+  background: var(--dim-soft);
+  color: var(--dim);
+}
+.trust-status.fail {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.trust-status.error {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.trust-detail,
+.trust-lineage,
+.trust-history,
+.trust-sensitive {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trust-detail h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.trust-detail h3,
+.trust-sensitive h3 {
+  margin: 6px 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.check-row {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  background: var(--panel);
+}
+.check-row.fail {
+  border-color: var(--danger);
+}
+.check-row.error {
+  border-color: var(--warn);
+}
+.trust .opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.trust .opt.small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.trust-banner {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.trust-banner.warn {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+.trust-add,
+.trust-suggest {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trust-suggest > button {
+  align-self: flex-start;
+}
+.trust input.narrow {
+  width: 90px;
+}
+.trust-sample,
+.trust-table {
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-top: 8px;
+}
+.trust-sample th,
+.trust-sample td,
+.trust-table th,
+.trust-table td {
+  border-bottom: 1px solid var(--border);
+  padding: 4px 10px 4px 0;
+  text-align: left;
+  vertical-align: top;
+}
+.trust-table {
+  width: 100%;
+  font-size: 13px;
+}
+.trust-table tr.bad td {
+  color: var(--danger);
+}
+.trust-table tr.warn td {
+  background: var(--warn-soft);
+}
+.lineage-scroll {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--graph-bg);
+}
+.lineage-col {
+  font-size: 11px;
+  fill: var(--faint);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.lineage-edge {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  transition: opacity 0.15s;
+}
+.lineage-edge.dim {
+  opacity: 0.12;
+}
+.lineage-node {
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.lineage-node.dim {
+  opacity: 0.18;
+}
+.lineage-node rect {
+  fill: var(--panel);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+.lineage-node.source rect {
+  fill: var(--bg);
+}
+.lineage-node.table rect {
+  stroke: var(--accent);
+}
+.lineage-node.table.pass rect {
+  stroke: var(--dim);
+  stroke-width: 2;
+}
+.lineage-node.table.fail rect {
+  stroke: var(--danger);
+  stroke-width: 2;
+}
+.lineage-node.table.error rect {
+  stroke: var(--warn);
+  stroke-width: 2;
+}
+.lineage-node.dashboard rect,
+.lineage-node.share rect {
+  fill: var(--accent-soft);
+}
+.lineage-node.sel rect {
+  stroke-width: 3;
+}
+.lineage-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--text);
+}
+.lineage-sub {
+  font-size: 11px;
+  fill: var(--muted);
+}
+.sensitive-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+.sensitive-table {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sensitive-table .opt {
+  display: flex;
+}
+.trust .indent {
+  padding-left: 24px;
+  font-size: 12px;
+}

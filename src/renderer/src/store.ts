@@ -2,10 +2,11 @@ import { create } from 'zustand';
 import type { Dashboard, FilterDef, Project, ThemeName, VizSpec, Worksheet } from '@shared/types';
 import { FORMAT_VERSION } from '@shared/types';
 import type { LiveState } from '@shared/live/refresh';
-import type { ShareStatus } from '@shared/api';
+import type { LoadEntry, ShareStatus } from '@shared/api';
+import type { TableHealth } from '@shared/quality/checks';
 import { newId } from './ids';
 
-export type View = 'data' | 'model' | 'explore' | 'worksheet' | 'dashboard';
+export type View = 'data' | 'model' | 'explore' | 'worksheet' | 'dashboard' | 'trust';
 
 export interface Toast {
   id: string;
@@ -85,6 +86,12 @@ interface State {
   share: ShareStatus | null;
   /** Goes up whenever a project is opened or a new one started, replacing the current one. */
   loads: number;
+  /** Per table, how its quality checks went on the data loaded now. Not saved. */
+  health: Record<string, TableHealth>;
+  /** Per table, the last reload that a blocking check stopped, while the table still keeps older data. */
+  blocked: Record<string, { at: number; reasons: string[] }>;
+  /** Loads of tables, oldest first: this session's and, for a saved project, earlier ones. */
+  loadLog: LoadEntry[];
 
   /**
    * Applies a change to the project. Changes are undoable unless `history` is false, and mark the
@@ -111,6 +118,9 @@ interface State {
   setExploreMode(mode: 'records' | 'patterns'): void;
   setRecordsDims(dims: '2d' | '3d'): void;
   setShare(status: ShareStatus | null): void;
+  setHealth(tableId: string, h: TableHealth | null): void;
+  setBlocked(tableId: string, b: { at: number; reasons: string[] } | null): void;
+  addLoads(entries: LoadEntry[], replace?: boolean): void;
 }
 
 export const useStore = create<State>((set, get) => ({
@@ -139,6 +149,9 @@ export const useStore = create<State>((set, get) => ({
   readOnly: false,
   share: null,
   loads: 0,
+  health: {},
+  blocked: {},
+  loadLog: [],
 
   update(fn, opts) {
     const prev = get().project;
@@ -176,6 +189,9 @@ export const useStore = create<State>((set, get) => ({
       stepErrors,
       live: {},
       refreshing: {},
+      health: {},
+      blocked: {},
+      loadLog: [],
       crossFilters: {},
       worksheetId: ws,
       explorationId: project.explorations?.[0]?.id ?? null,
@@ -259,6 +275,22 @@ export const useStore = create<State>((set, get) => ({
   },
   setShare(share) {
     set({ share });
+  },
+  setHealth(tableId, h) {
+    const next = { ...get().health };
+    if (h) next[tableId] = h;
+    else delete next[tableId];
+    set({ health: next });
+  },
+  setBlocked(tableId, b) {
+    const next = { ...get().blocked };
+    if (b) next[tableId] = b;
+    else delete next[tableId];
+    set({ blocked: next });
+  },
+  addLoads(entries, replace) {
+    const all = [...(replace ? [] : get().loadLog), ...entries].sort((a, b) => a.at - b.at);
+    set({ loadLog: all.slice(-2000) });
   },
   setExploreMode(mode) {
     set({ exploreMode: mode });

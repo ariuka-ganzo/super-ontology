@@ -34,6 +34,8 @@ function StartSharing({ status }: { status: ShareStatus | null }): React.JSX.Ele
   const hasData = useStore((s) => s.project.model.tables.length > 0);
   const [ids, setIds] = useState<string[]>(() => dashboards.map((d) => d.id));
   const [explore, setExplore] = useState(false);
+  const sensitiveCount = useStore((s) => s.project.privacy?.sensitive?.length ?? 0);
+  const [sensitive, setSensitive] = useState(false);
   const [mode, setMode] = useState<ShareMode>('network');
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -44,7 +46,7 @@ function StartSharing({ status }: { status: ShareStatus | null }): React.JSX.Ele
     setStarting(true);
     setError(null);
     try {
-      const s = await window.ontology.shareStart(mode, { dashboardIds: ids, explore }, useStore.getState().project);
+      const s = await window.ontology.shareStart(mode, { dashboardIds: ids, explore, sensitive: sensitive && sensitiveCount > 0 }, useStore.getState().project);
       useStore.getState().setShare(s);
     } catch (e) {
       setError((e as Error).message);
@@ -75,6 +77,19 @@ function StartSharing({ status }: { status: ShareStatus | null }): React.JSX.Ele
           ? 'Explore shows every record of every table, so viewers can see all of the project’s data.'
           : 'Viewers can only read the fields the shared dashboards use.'}
       </p>
+      {sensitiveCount > 0 && (
+        <>
+          <label className="opt">
+            <input type="checkbox" checked={sensitive} onChange={(e) => setSensitive(e.target.checked)} data-testid="share-sensitive" />
+            Show sensitive fields ({sensitiveCount})
+          </label>
+          <p className="faint">
+            {sensitive
+              ? 'Viewers can see the fields marked sensitive, such as names or pay. Share this link only with people allowed to see them.'
+              : 'Fields marked sensitive in Trust are left out; charts that use them show a message instead.'}
+          </p>
+        </>
+      )}
       <h3>Who can open it</h3>
       {MODES.map((m) => (
         <label className="opt share-mode" key={m.mode}>
