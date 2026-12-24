@@ -40,8 +40,9 @@ export interface TableSource {
   /** PostgreSQL and MySQL. */
   connection?: ServerConnection;
   /**
-   * CSV, TSV, Parquet and JSON: `path` is a folder, and every file of that format directly in it is
-   * read as one table, with a column naming the file each row came from.
+   * CSV, TSV, Parquet, JSON and Excel: `path` is a folder, and every file of that format directly in
+   * it is read as one table, with a column naming the file each row came from. For Excel, `sheet`
+   * names the sheet to read from each workbook that has it; others are read from their first sheet.
    */
   folder?: boolean;
 }
@@ -50,7 +51,20 @@ export interface TableSource {
 export const SOURCE_FILE_COLUMN = 'source_file';
 
 /** Formats a folder source can read. */
-export const FOLDER_FORMATS = ['csv', 'tsv', 'parquet', 'json'] as const;
+export const FOLDER_FORMATS = ['csv', 'tsv', 'parquet', 'json', 'excel'] as const;
+
+/** A format's name for people. */
+export function formatName(format: TableSource['format']): string {
+  return format === 'excel'
+    ? 'Excel'
+    : format === 'postgres'
+      ? 'PostgreSQL'
+      : format === 'mysql'
+        ? 'MySQL'
+        : format === 'sqlite'
+          ? 'SQLite'
+          : format.toUpperCase();
+}
 
 /** How often a table refreshes from its source by itself. */
 export interface RefreshSetting {

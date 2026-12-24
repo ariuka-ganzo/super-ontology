@@ -83,6 +83,46 @@ describe('import', () => {
     expect(xl2.rowCount).toBe(1);
   });
 
+  it('imports a sheet of 160,000 rows, with a text value far down a column of numbers', async () => {
+    const rows: (string | number)[][] = [['id', 'store', 'amount', 'code']];
+    for (let i = 1; i <= 160_000; i++) rows.push([i, `S${i % 50}`, i * 1.5, i === 150_000 ? 'N/A' : i]);
+    await writeXlsxFile(rows).toFile(join(dir, 'big.xlsx'));
+    const r = await engine.importTable('big', { path: join(dir, 'big.xlsx'), format: 'excel' });
+    expect(r.rowCount).toBe(160_000);
+    expect(r.columns.map((c) => [c.name, c.type])).toEqual([
+      ['id', 'integer'],
+      ['store', 'string'],
+      ['amount', 'number'],
+      ['code', 'string']
+    ]);
+  }, 120_000);
+
+  it('reads a folder of workbooks with the same header as one table, and picks up a new one', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'ontology-xlsx-folder-'));
+    const sheet = (rows: (string | number)[][]): (string | number)[][] => [['store', 'month', 'sales'], ...rows];
+    await writeXlsxFile(
+      sheet([
+        ['A', '2026-01', 10],
+        ['B', '2026-01', 20]
+      ])
+    ).toFile(join(folder, 'jan.xlsx'));
+    await writeXlsxFile(sheet([['A', '2026-02', 30]])).toFile(join(folder, 'feb.xlsx'));
+    writeFileSync(join(folder, '~$jan.xlsx'), 'lock file Excel leaves while a workbook is open');
+    const src: TableSource = { path: folder, format: 'excel', folder: true };
+    const r = await engine.importTable('xf', src);
+    expect(r.rowCount).toBe(3);
+    expect(r.columns.map((c) => [c.name, c.type])).toEqual([
+      ['store', 'string'],
+      ['month', 'string'],
+      ['sales', 'integer'],
+      ['source_file', 'string']
+    ]);
+    const p = await engine.preview(tableDef('xf', src, r), 10, 0);
+    expect(p.rows.map((row) => row[3]).sort()).toEqual(['feb.xlsx', 'jan.xlsx', 'jan.xlsx']);
+    await writeXlsxFile(sheet([['C', '2026-03', 40]])).toFile(join(folder, 'mar.xlsx'));
+    expect((await engine.importTable('xf', src)).rowCount).toBe(4);
+  });
+
   it('lists Excel sheet names without reading sheet data', async () => {
     await writeXlsxFile([
       { sheet: 'Q1 & Q2', data: [['a'], [1]] },

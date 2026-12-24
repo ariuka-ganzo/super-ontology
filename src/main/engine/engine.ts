@@ -24,6 +24,7 @@ import { blocks, CheckError, compileCheck, describeOutcome, type CheckResult, ty
 import { appendSources, compilePrep, type PrepColumn, type PrepSource } from '@shared/prep/prep';
 import {
   FOLDER_FORMATS,
+  formatName,
   isServerFormat,
   SOURCE_FILE_COLUMN,
   type ColumnDef,
@@ -38,7 +39,7 @@ import {
   type TableSource
 } from '@shared/types';
 import { Connector, ConnectorError, isScalarType, type DbTable } from './connector';
-import { readExcelToCsv } from './excel';
+import { readExcelFilesToCsv, readExcelToCsv } from './excel';
 import { folderFiles, MAX_FOLDER_FILES, sourceStamp } from './files';
 import { toScalar } from './values';
 
@@ -156,22 +157,27 @@ export class Engine {
     let input: DuckDBValue = source.path;
     let inputType: DuckDBType | undefined;
     let format: FileFormat = source.format;
+    let files: string[] | undefined;
     if (source.folder) {
-      const files = await checkFolder(source);
+      files = await checkFolder(source);
       input = listValue(files);
       inputType = LIST(VARCHAR);
     } else await checkFile(source);
-    if (format === 'excel') {
-      tempDir = await fs.mkdtemp(join(tmpdir(), 'ontology-xlsx-'));
-      const csv = join(tempDir, 'sheet.csv');
-      await readExcelToCsv(source.path, csv, source.sheet);
-      input = csv;
-      format = 'csv';
-    }
 
     const rc = await this.reader.connect();
     try {
-      const reader = readerSql(format, !!source.folder);
+      if (format === 'excel') {
+        // Workbooks are written out as CSV, so DuckDB infers column types as it does for CSV files.
+        tempDir = await fs.mkdtemp(join(tmpdir(), 'ontology-xlsx-'));
+        if (files) input = listValue(await readExcelFilesToCsv(files, tempDir, source.sheet));
+        else {
+          const csv = join(tempDir, 'sheet.csv');
+          await readExcelToCsv(source.path, csv, source.sheet);
+          input = csv;
+        }
+        format = 'csv';
+      }
+      const reader = readerSql(format, !!source.folder, source.format === 'excel');
       const types = inputType ? [inputType] : undefined;
       // Describe first, so nested JSON values can be converted to text.
       const desc = await rc.runAndReadAll(`DESCRIBE SELECT * FROM ${reader}`, [input], types);
@@ -179,7 +185,11 @@ export class Engine {
       const columns = described.filter((c) => c.name !== FILE_COLUMN);
       if (columns.length === 0) throw new EngineError(source.folder ? 'The files have no columns' : 'The file has no columns', 'invalid');
       const parts = columns.map((c) => (isScalarType(c.type) ? q(c.name) : `CAST(${q(c.name)} AS VARCHAR) AS ${q(c.name)}`));
-      if (source.folder) parts.push(`parse_filename(${q(FILE_COLUMN)}) AS ${q(sourceFileColumn(columns.map((c) => c.name)))}`);
+      if (source.folder) {
+        // A workbook's CSV copy is named after it plus ".csv"; the column names the workbook.
+        const name = source.format === 'excel' ? `regexp_replace(parse_filename(${q(FILE_COLUMN)}), '\\.csv$', '')` : `parse_filename(${q(FILE_COLUMN)})`;
+        parts.push(`${name} AS ${q(sourceFileColumn(columns.map((c) => c.name)))}`);
+      }
       const result = await rc.stream(`SELECT ${parts.join(', ')} FROM ${reader}`, [input], types);
       await this.copyInto(tableId, result, keep);
       return await finish();
@@ -698,12 +708,15 @@ export function sourceFileColumn(taken: string[]): string {
   for (let i = 2; ; i++) if (!lower.has(`${SOURCE_FILE_COLUMN}_${i}`)) return `${SOURCE_FILE_COLUMN}_${i}`;
 }
 
-function readerSql(format: TableSource['format'], folder: boolean): string {
+function readerSql(format: TableSource['format'], folder: boolean, fromExcel = false): string {
   // Files in a folder are matched by column name, so a file with an extra column does not break the table.
   const many = folder ? `, union_by_name = true, filename = '${FILE_COLUMN}'` : '';
+  // A workbook's CSV copy is a local temporary file, so all of it is read to infer the column types:
+  // a text value far down a column of numbers would otherwise stop the import.
+  const sample = fromExcel ? -1 : 20480;
   switch (format) {
     case 'csv':
-      return `read_csv($1, header = true, sample_size = 20480${many})`;
+      return `read_csv($1, header = true, sample_size = ${sample}${many})`;
     case 'tsv':
       return `read_csv($1, header = true, delim = '\t', sample_size = 20480${many})`;
     case 'parquet':
@@ -718,7 +731,7 @@ function readerSql(format: TableSource['format'], folder: boolean): string {
 /** The data files of a folder source. Refuses folders that are missing, empty or too large. */
 async function checkFolder(source: TableSource): Promise<string[]> {
   if (!(FOLDER_FORMATS as readonly string[]).includes(source.format))
-    throw new EngineError(`A folder can hold CSV, TSV, Parquet or JSON files, not ${source.format.toUpperCase()}.`, 'invalid');
+    throw new EngineError(`A folder can hold CSV, TSV, Parquet, JSON or Excel files, not ${formatName(source.format)}.`, 'invalid');
   let files: string[];
   try {
     const st = await fs.stat(source.path);
@@ -728,7 +741,7 @@ async function checkFolder(source: TableSource): Promise<string[]> {
     if (e instanceof EngineError) throw e;
     throw new EngineError(`The folder ${source.path} was not found. It may have been moved, renamed or deleted.`, 'missing');
   }
-  if (files.length === 0) throw new EngineError(`The folder ${source.path} has no ${source.format.toUpperCase()} files.`, 'missing');
+  if (files.length === 0) throw new EngineError(`The folder ${source.path} has no ${formatName(source.format)} files.`, 'missing');
   if (files.length > MAX_FOLDER_FILES)
     throw new EngineError(
       `The folder ${source.path} has ${files.length.toLocaleString('en-US')} files; at most ${MAX_FOLDER_FILES.toLocaleString('en-US')} can be read.`,

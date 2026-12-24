@@ -144,7 +144,7 @@ export function registerIpc(
   h('data:source', absPath, async (path) => {
     if ((await fs.stat(path).catch(() => null))?.isDirectory()) {
       const format = await folderFormat(path);
-      if (!format) throw new EngineError(`${basename(path)} has no CSV, TSV, Parquet or JSON files to import.`, 'invalid');
+      if (!format) throw new EngineError(`${basename(path)} has no CSV, TSV, Parquet, JSON or Excel files to import.`, 'invalid');
       return { path, format, folder: true } satisfies TableSource;
     }
     const format = formatForPath(path);

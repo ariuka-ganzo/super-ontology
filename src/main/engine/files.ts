@@ -13,7 +13,8 @@ export const FOLDER_EXTENSIONS: Record<string, string[]> = {
   csv: ['.csv'],
   tsv: ['.tsv', '.tab'],
   parquet: ['.parquet', '.pq'],
-  json: ['.json', '.jsonl', '.ndjson']
+  json: ['.json', '.jsonl', '.ndjson'],
+  excel: ['.xlsx']
 };
 
 /** At most this many files are read from one folder. */

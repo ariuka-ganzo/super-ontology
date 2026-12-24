@@ -84,7 +84,8 @@ describe('folder sources', () => {
     const empty = folder('empty', { 'notes.txt': 'hi' });
     await expect(engine.importTable('x', { path: empty, format: 'csv', folder: true })).rejects.toMatchObject({ code: 'missing', message: /has no CSV files/ });
     await expect(engine.importTable('x', { path: join(dir, 'nope'), format: 'csv', folder: true })).rejects.toMatchObject({ code: 'missing' });
-    await expect(engine.importTable('x', { path: empty, format: 'excel', folder: true })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(engine.importTable('x', { path: empty, format: 'excel', folder: true })).rejects.toMatchObject({ code: 'missing', message: /has no Excel files/ });
+    await expect(engine.importTable('x', { path: empty, format: 'sqlite', folder: true })).rejects.toMatchObject({ code: 'invalid' });
   });
 
   it('detects the format with the most files', async () => {

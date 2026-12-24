@@ -3,7 +3,7 @@
 import { fieldColumns } from '../formula/columns';
 import { appendSources } from '../prep/prep';
 import { specFields, type ShareScope } from '../share/share';
-import { isServerFormat, type FieldRef, type Model, type Project, type TableSource } from '../types';
+import { formatName, isServerFormat, type FieldRef, type Model, type Project, type TableSource } from '../types';
 
 export type LineageKind = 'source' | 'table' | 'worksheet' | 'dashboard' | 'explore' | 'share';
 
@@ -53,7 +53,7 @@ export function sourceLabel(s: TableSource): { label: string; sub: string } {
     return { label: s.query ? 'Query' : (s.table?.name ?? 'Table'), sub: `${s.format === 'postgres' ? 'PostgreSQL' : 'MySQL'}: ${where}` };
   }
   if (s.format === 'sqlite') return { label: s.table?.name ?? 'Table', sub: `SQLite: ${fileName(s.path)}` };
-  if (s.folder) return { label: fileName(s.path), sub: `Folder of ${s.format.toUpperCase()} files` };
+  if (s.folder) return { label: fileName(s.path), sub: `Folder of ${formatName(s.format)} files` };
   return { label: fileName(s.path), sub: s.sheet ? `Excel sheet ${s.sheet}` : `${s.format.toUpperCase()} file` };
 }
 

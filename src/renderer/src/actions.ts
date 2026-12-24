@@ -43,7 +43,9 @@ async function importSource(src: TableSource, name: string, password?: PasswordI
     ),
     source: src,
     columns: r.columns,
-    rowCount: r.rowCount
+    rowCount: r.rowCount,
+    // A folder is usually one that grows, such as one export per day: a new file is added by itself.
+    ...(src.folder ? { refresh: { onChange: true } } : {})
   };
   s().update((p) => {
     p.model.tables.push(table);

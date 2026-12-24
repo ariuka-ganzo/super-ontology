@@ -1,4 +1,5 @@
 import { promises as fs } from 'node:fs';
+import { basename, join } from 'node:path';
 import { unzipSync, strFromU8 } from 'fflate';
 import { readSheet } from 'read-excel-file/node';
 import { writeChunks } from '../write';
@@ -34,7 +35,9 @@ export async function excelSheets(path: string): Promise<string[]> {
 export async function readExcelToCsv(path: string, outPath: string, sheet?: string): Promise<void> {
   const data = (sheet ? await readSheet(path, sheet) : await readSheet(path)) as Cell[][];
   if (data.length === 0) throw new Error('The sheet is empty');
-  const width = Math.max(...data.map((r) => r.length));
+  // A loop, not Math.max(...rows): spreading a sheet of more than about 120,000 rows overflows the stack.
+  let width = 0;
+  for (const r of data) if (r.length > width) width = r.length;
   const seen = new Map<string, number>();
   const header = Array.from({ length: width }, (_, i) => {
     const raw = data[0][i];
@@ -52,6 +55,27 @@ export async function readExcelToCsv(path: string, outPath: string, sheet?: stri
     }
   }
   await writeChunks(outPath, lines());
+}
+
+/**
+ * Writes one CSV file into `dir` for each workbook, named after the workbook plus `.csv`, so the
+ * file each row came from can be named. Each workbook is read from the sheet named `sheet` when it
+ * has one, and otherwise from its first sheet. One workbook is in memory at a time.
+ */
+export async function readExcelFilesToCsv(paths: string[], dir: string, sheet?: string): Promise<string[]> {
+  const out: string[] = [];
+  for (const path of paths) {
+    const name = basename(path);
+    try {
+      const use = sheet && (await excelSheets(path)).includes(sheet) ? sheet : undefined;
+      const csv = join(dir, `${name}.csv`);
+      await readExcelToCsv(path, csv, use);
+      out.push(csv);
+    } catch (e) {
+      throw new Error(`${name}: ${(e as Error).message}`);
+    }
+  }
+  return out;
 }
 
 function cell(v: Cell): string {
