@@ -233,7 +233,35 @@ export type FilterDef =
       direction: 'top' | 'bottom';
     });
 
-export const CHART_TYPES = ['bar', 'stackedBar', 'line', 'area', 'scatter', 'pie', 'donut', 'heatmap', 'table', 'pivot', 'kpi'] as const;
+export const CHART_TYPES = [
+  'bar',
+  'stackedBar',
+  'line',
+  'area',
+  'scatter',
+  'pie',
+  'donut',
+  'heatmap',
+  'table',
+  'pivot',
+  'kpi',
+  // Templates (v0.10): see docs/TEMPLATES.md.
+  'percentBar',
+  'combo',
+  'lollipop',
+  'waterfall',
+  'bump',
+  'stream',
+  'race',
+  'calendar',
+  'treemap',
+  'sunburst',
+  'sankey',
+  'funnel',
+  'radar',
+  'radialBar',
+  'gauge'
+] as const;
 export type ChartType = (typeof CHART_TYPES)[number];
 
 export interface SortSpec {
@@ -373,11 +401,11 @@ export interface Lever {
  * Project file format. 2 added data cleaning steps (TableDef.steps); 3 added Explore graphs
  * (Project.explorations); 4 added expansions and what-if scenarios to them; 5 added folder sources
  * (TableSource.folder) and automatic refresh (TableDef.refresh); 6 added the records view's settings
- * (Project.ontology); 7 added quality checks (TableDef.checks) and sensitive fields (Project.privacy).
- * Older files open unchanged.
+ * (Project.ontology); 7 added quality checks (TableDef.checks) and sensitive fields (Project.privacy);
+ * 8 added template chart types (VizSpec.chartType). Older files open unchanged.
  * Older app versions refuse newer files instead of silently ignoring what they do not understand.
  */
-export const FORMAT_VERSION = 7;
+export const FORMAT_VERSION = 8;
 
 export interface Project {
   formatVersion: number;

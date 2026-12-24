@@ -88,7 +88,7 @@ describe('project files', () => {
     const data = join(dir, 'data', 'sales.csv');
     await saveProject(sample(data), file);
     const text = readFileSync(file, 'utf8');
-    expect(text).toContain('\n  "formatVersion": 7,');
+    expect(text).toContain('\n  "formatVersion": 8,');
     expect(JSON.parse(text).model.tables[0].source.path).toBe('data/sales.csv');
     expect(JSON.parse(text).model.tables[1].source.path).toBe('data/daily');
     const loaded = await loadProject(file);

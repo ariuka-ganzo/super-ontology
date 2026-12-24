@@ -1,6 +1,7 @@
 import type { EChartsOption, SeriesOption } from 'echarts';
 import { formatValue } from '@shared/format';
 import type { ChartType, OutputColumn, QueryResult, Scalar, ShelfItem, VizSpec } from '@shared/types';
+import { TEMPLATE_CHARTS, templateOption } from './templates';
 
 export interface ChartTheme {
   text: string;
@@ -185,6 +186,8 @@ export function buildOption({ type, spec, result, theme, selectedKey, compact }:
     nameTextStyle: { color: theme.muted }
   };
 
+  if (TEMPLATE_CHARTS.has(type)) return templateOption({ type, L, rows, theme, base, axisCommon, opacity, tooltipHtml, compact });
+
   if (type === 'scatter') {
     const xm = L.colMeasures[0] ?? L.measures[0];
     const ym = L.rowMeasures[0] ?? L.measures.find((m) => m !== xm);
@@ -304,18 +307,29 @@ export function buildOption({ type, spec, result, theme, selectedKey, compact }:
   if (measures.length === 0 && L.measures[0]) measures = [L.measures[0]];
   if (measures.length === 0) return null;
   let seriesDim = L.color?.col.role === 'dimension' ? L.color : undefined;
-  if (!seriesDim && catDims.length > 1 && (type === 'stackedBar' || type === 'area')) {
+  const percent = type === 'percentBar';
+  if (!seriesDim && catDims.length > 1 && (type === 'stackedBar' || type === 'area' || percent)) {
     seriesDim = catDims[catDims.length - 1];
     catDims = catDims.slice(0, -1);
+  }
+  // Stacked bars split by a dimension on the other shelf too, such as regions on Columns and
+  // subcategories on Rows with the number on Color; the bars are then coloured by that dimension.
+  let splitByOther = false;
+  if (!seriesDim && (type === 'stackedBar' || percent)) {
+    const other = (horizontal ? L.colDims : L.rowDims).find((d) => !catDims.includes(d));
+    if (other) {
+      seriesDim = other;
+      splitByOther = true;
+    }
   }
   const catLabel = (r: Scalar[]): string => (catDims.length ? catDims.map((d) => fmt(d, r[d.index])).join(' · ') : 'All');
   const categories = [...new Set(rows.map(catLabel))];
   const catIndex = new Map(categories.map((c, i) => [c, i]));
-  const colorMeasure = L.color?.col.role === 'measure' ? L.color : undefined;
+  const colorMeasure = L.color?.col.role === 'measure' && !splitByOther ? L.color : undefined;
   const [clo, chi] = colorMeasure ? extent(rows.map((r) => numeric(r[colorMeasure.index]))) : [0, 0];
   const label = L.label;
   const isLine = type === 'line' || type === 'area';
-  const stacked = type === 'stackedBar' || (type === 'area' && !!seriesDim);
+  const stacked = type === 'stackedBar' || percent || (type === 'area' && !!seriesDim);
 
   const series: SeriesOption[] = [];
   const makeSeries = (name: string, m: Bound, filter: (r: Scalar[]) => boolean, colorIndex: number): void => {
@@ -366,6 +380,20 @@ export function buildOption({ type, spec, result, theme, selectedKey, compact }:
     for (const m of measures) for (const v of values) makeSeries(measures.length > 1 ? `${v} · ${m.col.label}` : v, m, (r) => fmt(sd, r[sd.index]) === v, ci++);
   } else measures.forEach((m, i) => makeSeries(m.col.label, m, () => true, i));
 
+  if (percent) {
+    // Each bar becomes 100%: values are shares of their category's total; tooltips keep the real values.
+    const totals = categories.map((_, ci) =>
+      series.reduce((sum, s) => sum + Math.abs(numeric(((s as { data: (Datum | null)[] }).data[ci]?.value ?? null) as Scalar) ?? 0), 0)
+    );
+    for (const s of series)
+      for (const [ci, d] of (s as { data: (Datum | null)[] }).data.entries()) {
+        if (!d) continue;
+        const v = numeric(d.value as Scalar) ?? 0;
+        d.value = totals[ci] ? (Math.abs(v) / totals[ci]) * 100 : 0;
+        if (label) d.lbl = `${(d.value as number).toFixed(0)}%`;
+      }
+  }
+
   const m0 = measures[0];
   const catAxis = {
     type: 'category' as const,
@@ -378,8 +406,9 @@ export function buildOption({ type, spec, result, theme, selectedKey, compact }:
   const valAxis = {
     type: 'value' as const,
     ...axisCommon,
-    name: measures.length === 1 && !compact ? m0.col.label : undefined,
-    axisLabel: { ...axisCommon.axisLabel, formatter: (v: number) => fmt(m0, v) }
+    name: measures.length === 1 && !compact && !percent ? m0.col.label : undefined,
+    max: percent ? 100 : undefined,
+    axisLabel: { ...axisCommon.axisLabel, formatter: (v: number) => (percent ? `${v}%` : fmt(m0, v)) }
   };
   const many = categories.length > 60;
   return {

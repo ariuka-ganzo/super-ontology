@@ -64,8 +64,9 @@ export const Chart = forwardRef<ChartHandle, Props>(function Chart({ type, spec,
       chart.dispose();
       inst.current = null;
     };
-    // Re-create only when switching between canvas, SVG and HTML charts.
-  }, [option === null, renderer]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Re-create when switching between canvas, SVG and HTML charts, and between chart types: swapping
+    // one series type for another in place (a treemap for a sankey, say) can make ECharts throw on hover.
+  }, [option === null, renderer, type]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (option && inst.current) inst.current.setOption(option, true);
