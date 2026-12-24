@@ -2,6 +2,7 @@
 import type { ShareMode, ShareScope } from './share/share';
 import type { ColumnDef, FilterDef, Model, PrepStep, Project, QueryResult, Relationship, Scalar, TableDef, TableSource, VizSpec } from './types';
 import type { Discovery } from './model/discover';
+import type { TableHealth } from './quality/checks';
 
 export interface PasswordInput {
   password: string;
@@ -25,6 +26,36 @@ export interface ImportResult extends PrepareResult {
   elapsedMs: number;
   /** Files and folders: the source's stamp just before it was read (see sourceStamps). Null for servers. */
   stamp: string | null;
+  /** The table's quality checks on the new data, when the import was given the model. */
+  health?: TableHealth;
+  /** Changes whenever the data changes (row count and a hash of every row). */
+  fingerprint?: string | null;
+}
+
+/**
+ * Passed with an import to run the table's quality checks (from the model) on the new data. When a
+ * blocking check fails and there was data before, the table keeps that data.
+ */
+export interface ImportGuard {
+  model: Model;
+}
+
+/** One load of a table, kept in its load history. */
+export interface LoadEntry {
+  tableId: string;
+  /** When (ms since 1970). */
+  at: number;
+  /** What started it. */
+  trigger: 'open' | 'import' | 'reload' | 'refresh';
+  ok: boolean;
+  rows?: number;
+  columns?: string[];
+  added?: string[];
+  removed?: string[];
+  fingerprint?: string | null;
+  /** Checks passed and failed; `blocked` when a blocking check kept the previous data. */
+  checks?: { passed: number; failed: number; errors: number; blocked?: boolean };
+  error?: string;
 }
 
 export interface PreviewResult {
@@ -64,6 +95,10 @@ export interface OpenProjectResult {
   stepErrors: { tableId: string; stepId: string; message: string }[];
   /** Per loaded table, the stamp of its source when it was read. */
   stamps: Record<string, string | null>;
+  /** Per table with quality checks, how they went once every table was loaded. */
+  health: Record<string, TableHealth>;
+  /** Per loaded table, the fingerprint of its data. */
+  fingerprints: Record<string, string | null>;
 }
 
 export interface StartupInfo {
@@ -136,7 +171,13 @@ export interface OntologyApi {
    * Imports a file or database table. For a server, `password` is used instead of the saved one,
    * and saved first when `remember` is true (or the saved one is forgotten when it is false).
    */
-  importTable(tableId: string, source: TableSource, steps?: PrepStep[], password?: PasswordInput): Promise<ImportResult>;
+  importTable(tableId: string, source: TableSource, steps?: PrepStep[], password?: PasswordInput, guard?: ImportGuard): Promise<ImportResult>;
+  /** Runs a table's quality checks on the data loaded now. */
+  runChecks(model: Model, tableId: string): Promise<TableHealth>;
+  /** The load history saved for a project file. */
+  loadHistory(projectPath: string): Promise<LoadEntry[]>;
+  /** Adds loads to a project file's history. */
+  addHistory(projectPath: string, entries: LoadEntry[]): Promise<void>;
   /** Tables in a SQLite file or on a server. */
   listDbTables(source: TableSource, password?: PasswordInput): Promise<DbTable[]>;
   /** False when the operating system offers no secure storage (Linux without a keyring). */

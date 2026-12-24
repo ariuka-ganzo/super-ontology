@@ -1,4 +1,5 @@
-import type { DbTable, OpenProjectResult, PasswordInput } from '@shared/api';
+import type { DbTable, LoadEntry, OpenProjectResult, PasswordInput } from '@shared/api';
+import { afterSave, applyReloadHealth, countResults, loadEntry, recordLoad, startHistory } from './trust';
 import { afterRefresh, effectiveRefresh, retryBase } from '@shared/live/refresh';
 import { appendSources } from '@shared/prep/prep';
 import type { Project, RefreshSetting, TableDef, TableSource } from '@shared/types';
@@ -49,6 +50,7 @@ async function importSource(src: TableSource, name: string, password?: PasswordI
     if (p.name === 'Untitled' && p.model.tables.length === 1) p.name = table.name;
   });
   markLoaded(id, r.stamp);
+  recordLoad(loadEntry(table, 'import', r));
   s().selectTable(id);
   s().go('data');
   s().toast('info', `Imported ${table.name}: ${r.rowCount.toLocaleString('en-US')} rows in ${(r.elapsedMs / 1000).toFixed(2)} s`);
@@ -208,7 +210,18 @@ async function reloadNow(tableId: string, newPath: string | undefined, password:
     }
     if (quiet) s().setRefreshing(tableId, true);
     else s().setBusy(`Reloading ${table.name}…`);
-    const r = await window.ontology.importTable(tableId, source, table.steps, password);
+    // With checks, the engine runs them on the new data and keeps the old data if a blocking one fails.
+    const guard = table.checks?.length ? { model: s().project.model } : undefined;
+    const r = await window.ontology.importTable(tableId, source, table.steps, password, guard);
+    recordLoad(
+      loadEntry(
+        table,
+        quiet ? 'refresh' : 'reload',
+        r,
+        table.columns.map((c) => c.name)
+      )
+    );
+    applyReloadHealth(table, r.health, quiet);
     const before = new Set(table.columns.map((c) => c.name));
     const after = new Set(r.columns.map((c) => c.name));
     const added = [...after].filter((c) => !before.has(c));
@@ -234,10 +247,11 @@ async function reloadNow(tableId: string, newPath: string | undefined, password:
       if (removed.length) parts.push(`removed: ${removed.join(', ')}. Views and calculations that use them will show an error until you fix them`);
       if (added.length) parts.push(`added: ${added.join(', ')}`);
       s().toast('warning', `The columns of ${table.name} changed since the last load. ${parts.join('; ')}.`);
-    } else if (!quiet) s().toast('info', `Reloaded ${table.name}: ${r.rowCount.toLocaleString('en-US')} rows`);
+    } else if (!quiet && !r.health?.blocked) s().toast('info', `Reloaded ${table.name}: ${r.rowCount.toLocaleString('en-US')} rows`);
   } catch (e) {
     const err = e as Error & { code?: string };
     outcome = err.code === 'password' ? 'password' : 'failed';
+    recordLoad({ tableId, at: Date.now(), trigger: quiet ? 'refresh' : 'reload', ok: false, error: err.message });
     if (quiet) {
       // The engine keeps the last good data, so views go on working; say so once.
       const prev = s().live[tableId];
@@ -335,6 +349,25 @@ function applyOpened(r: OpenProjectResult): void {
   const stepErrors = Object.fromEntries(r.stepErrors.map((e) => [e.tableId, { stepId: e.stepId, message: e.message }]));
   s().load(r.project, r.path, errors, stepErrors);
   const now = Date.now();
+  for (const [id, h] of Object.entries(r.health ?? {})) s().setHealth(id, h);
+  const opened: LoadEntry[] = r.project.model.tables.map((t) => {
+    const h = r.health?.[t.id];
+    return t.id in r.stamps
+      ? {
+          tableId: t.id,
+          at: now,
+          trigger: 'open',
+          ok: true,
+          rows: t.rowCount,
+          columns: t.columns.map((c) => c.name),
+          fingerprint: r.fingerprints?.[t.id] ?? null,
+          checks: h?.results.length ? countResults(h) : undefined
+        }
+      : { tableId: t.id, at: now, trigger: 'open', ok: false, error: errors[t.id] ?? 'Not loaded' };
+  });
+  void startHistory(r.path, opened);
+  const failing = Object.values(r.health ?? {}).filter((h) => h.results.some((x) => x.status === 'fail')).length;
+  if (failing) s().toast('warning', `${failing === 1 ? 'A table fails' : `${failing} tables fail`} quality checks. See Trust for details.`);
   for (const t of r.project.model.tables) {
     if (t.id in r.stamps) markLoaded(t.id, r.stamps[t.id] ?? null);
     // A table that could not be loaded is retried by automatic refresh once its source is back.
@@ -382,14 +415,17 @@ export function newProjectAction(): void {
   clearQueryCache();
   const p: Project = newProject();
   s().load(p, null);
+  void startHistory(null, []);
   s().go('data');
 }
 
 export async function saveProject(saveAs = false): Promise<void> {
   try {
-    const path = await window.ontology.saveProject(s().project, s().path, saveAs);
+    const before = s().path;
+    const path = await window.ontology.saveProject(s().project, before, saveAs);
     if (path) {
       s().markSaved(path);
+      void afterSave(before, path);
       s().toast('info', `Saved ${path}`);
     }
   } catch (e) {

@@ -14,12 +14,13 @@ import { DuckDBInstance, LIST, listValue, VARCHAR, type DuckDBConnection, type D
 import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
-import type { CardinalityResult, ColumnProfile, ImportResult, PrepareResult, PreviewResult, QueryRequest } from '@shared/api';
+import type { CardinalityResult, ColumnProfile, ImportGuard, ImportResult, PrepareResult, PreviewResult, QueryRequest } from '@shared/api';
 import { compileViz, type CompiledQuery } from '@shared/compiler/compile';
 import { duckTypeToDataType, engineTableName, quoteIdent as q, sqlType } from '@shared/compiler/sql';
 import { classifyCardinality } from '@shared/model/relationships';
 import { candidates, judge, measurable, type ColumnStats, type Discovery, type Measured } from '@shared/model/discover';
 import { effectiveType } from '@shared/formula/check';
+import { blocks, CheckError, compileCheck, describeOutcome, type CheckResult, type CheckSource, type TableHealth } from '@shared/quality/checks';
 import { appendSources, compilePrep, type PrepColumn, type PrepSource } from '@shared/prep/prep';
 import {
   FOLDER_FORMATS,
@@ -113,19 +114,42 @@ export class Engine {
    * Imports a file for `tableId`, replacing any previous data, then applies the table's cleaning steps.
    * The file's rows are kept unchanged in a raw table, so steps can be edited without reading the file again.
    */
-  async importTable(tableId: string, source: TableSource, steps: PrepStep[] = [], password?: string): Promise<ImportResult> {
+  async importTable(tableId: string, source: TableSource, steps: PrepStep[] = [], password?: string, guard?: ImportGuard): Promise<ImportResult> {
     const started = Date.now();
     // Taken before reading, so a change made while the source is read is noticed afterwards.
     const stamp = await sourceStamp(source);
+    // With a blocking check, the previous data is kept aside until the new data has passed.
+    const keep = !!guard?.model.tables.find((t) => t.id === tableId)?.checks?.some((c) => c.block) && (await this.hasRaw(tableId));
+    const finish = async (): Promise<ImportResult> => {
+      let prepared = await this.applySteps(tableId, steps);
+      let health: TableHealth | undefined;
+      if (guard) {
+        health = await this.runChecks(withColumns(guard.model, tableId, prepared.columns), tableId);
+        const table = guard.model.tables.find((t) => t.id === tableId);
+        const stop =
+          keep &&
+          health.results.some((r) => {
+            const check = table?.checks?.find((c) => c.id === r.checkId);
+            return !!check && blocks(check, r);
+          });
+        if (stop) {
+          await this.restorePrevious(tableId);
+          prepared = await this.applySteps(tableId, steps);
+          health = { ...health, blocked: true };
+        }
+      }
+      if (keep) await this.withQuery((c) => dropRelation(c, prevTableName(tableId)));
+      const fingerprint = await this.fingerprint(tableId);
+      return { ...prepared, elapsedMs: Date.now() - started, stamp, health, fingerprint };
+    };
     if (source.format === 'sqlite' || isServerFormat(source.format)) {
       if (source.format === 'sqlite') await checkFile(source);
       try {
-        await this.connector.read(source, password, (result) => this.copyInto(tableId, result));
+        await this.connector.read(source, password, (result) => this.copyInto(tableId, result, keep));
       } catch (e) {
         throw asEngineError(e);
       }
-      const prepared = await this.applySteps(tableId, steps);
-      return { ...prepared, elapsedMs: Date.now() - started, stamp };
+      return finish();
     }
 
     let tempDir: string | undefined;
@@ -157,9 +181,8 @@ export class Engine {
       const parts = columns.map((c) => (isScalarType(c.type) ? q(c.name) : `CAST(${q(c.name)} AS VARCHAR) AS ${q(c.name)}`));
       if (source.folder) parts.push(`parse_filename(${q(FILE_COLUMN)}) AS ${q(sourceFileColumn(columns.map((c) => c.name)))}`);
       const result = await rc.stream(`SELECT ${parts.join(', ')} FROM ${reader}`, [input], types);
-      await this.copyInto(tableId, result);
-      const prepared = await this.applySteps(tableId, steps);
-      return { ...prepared, elapsedMs: Date.now() - started, stamp };
+      await this.copyInto(tableId, result, keep);
+      return await finish();
     } catch (e) {
       if (e instanceof EngineError) throw e;
       throw new EngineError(`Could not read ${source.path}: ${cleanMessage(e)}`, 'invalid');
@@ -169,7 +192,90 @@ export class Engine {
     }
   }
 
-  private async copyInto(tableId: string, result: DuckDBResult): Promise<number> {
+  private async hasRaw(tableId: string): Promise<boolean> {
+    return this.withQuery(async (c) => (await relationType(c, rawTableName(tableId))) !== null);
+  }
+
+  /** Puts back the data kept aside by an import whose new data failed a blocking check. */
+  private async restorePrevious(tableId: string): Promise<void> {
+    await this.withQuery(async (c) => {
+      const prev = prevTableName(tableId);
+      if ((await relationType(c, prev)) === null) return;
+      await dropRelation(c, engineTableName(tableId));
+      await dropRelation(c, rawTableName(tableId));
+      await c.run(`ALTER TABLE ${q(prev)} RENAME TO ${q(rawTableName(tableId))}`);
+    });
+  }
+
+  /**
+   * Text that changes whenever the table's data changes, whatever the row order: an XOR of a hash of
+   * every row. Null when it cannot be worked out.
+   */
+  async fingerprint(tableId: string): Promise<string | null> {
+    try {
+      return await this.withQuery(async (c) => {
+        const r = await c.runAndReadAll(`SELECT CAST(COALESCE(bit_xor(hash(p)), 0) AS VARCHAR), COUNT(*) FROM ${q(engineTableName(tableId))} AS p`);
+        const [h, rows] = r.getRowsJS()[0];
+        return `${String(rows)}:${String(h)}`;
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Runs a table's quality checks against the data loaded now. A check that cannot run (for example
+   * because a column is gone) is reported as an error, not a failure. See src/shared/quality/checks.ts.
+   */
+  async runChecks(model: Model, tableId: string, today = new Date().toISOString().slice(0, 10)): Promise<TableHealth> {
+    const table = model.tables.find((t) => t.id === tableId);
+    const at = Date.now();
+    if (!table?.checks?.length) return { tableId, at, results: [] };
+    return this.withQuery(async (c) => {
+      const sources = new Map<string, CheckSource | null>();
+      const source = async (id: string): Promise<CheckSource | undefined> => {
+        if (!sources.has(id)) {
+          const t = model.tables.find((x) => x.id === id);
+          sources.set(id, t && (await relationType(c, engineTableName(id))) !== null ? await checkSource(c, t) : null);
+        }
+        return sources.get(id) ?? undefined;
+      };
+      const self = await source(tableId);
+      const results: CheckResult[] = [];
+      for (const check of table.checks ?? []) {
+        if (!self) {
+          results.push({ checkId: check.id, status: 'error', failing: 0, total: 0, detail: 'The table has no data loaded.' });
+          continue;
+        }
+        try {
+          if (check.kind === 'foundIn') await source(check.table);
+          const compiled = compileCheck(check, self, (id) => sources.get(id) ?? undefined, today);
+          const r = await c.runAndReadAll(compiled.count.sql, compiled.count.params);
+          const [row] = convertRows(r.getRowsJS(), r.columnTypes());
+          const failing = Number(row[0]);
+          const total = Number(row[1]);
+          const result: CheckResult = {
+            checkId: check.id,
+            status: failing > 0 ? 'fail' : 'pass',
+            failing,
+            total,
+            detail: describeOutcome(check, failing, total, row[2])
+          };
+          if (failing > 0 && compiled.sample && compiled.sampleColumns) {
+            const s = await c.runAndReadAll(compiled.sample.sql, compiled.sample.params);
+            result.sample = { columns: compiled.sampleColumns, rows: convertRows(s.getRowsJS(), s.columnTypes()) };
+          }
+          results.push(result);
+        } catch (e) {
+          const message = e instanceof CheckError ? e.message : `The check could not run: ${cleanMessage(e)}`;
+          results.push({ checkId: check.id, status: 'error', failing: 0, total: 0, detail: message });
+        }
+      }
+      return { tableId, at, results };
+    });
+  }
+
+  private async copyInto(tableId: string, result: DuckDBResult, keepPrevious = false): Promise<number> {
     const names = result.columnNames();
     const types = result.columnTypes();
     const final = rawTableName(tableId);
@@ -193,6 +299,10 @@ export class Engine {
         throw e;
       }
       // Swap in the new data only once it has fully loaded.
+      if (keepPrevious && (await relationType(c, final)) !== null) {
+        await dropRelation(c, prevTableName(tableId));
+        await c.run(`ALTER TABLE ${q(final)} RENAME TO ${q(prevTableName(tableId))}`);
+      }
       await c.run(`DROP TABLE IF EXISTS ${q(final)}`);
       await c.run(`ALTER TABLE ${q(staging)} RENAME TO ${q(final)}`);
       return rows;
@@ -253,6 +363,7 @@ export class Engine {
       await dropRelation(c, engineTableName(tableId));
       await dropRelation(c, `${engineTableName(tableId)}__prep`);
       await dropRelation(c, rawTableName(tableId));
+      await dropRelation(c, prevTableName(tableId));
     });
   }
 
@@ -524,6 +635,40 @@ function asEngineError(e: unknown): EngineError {
 /** The unchanged rows of the file a table was imported from. Views never read it directly. */
 function rawTableName(tableId: string): string {
   return `${engineTableName(tableId)}__raw`;
+}
+
+/** The raw data of the last good load, kept while a reload's new data is checked. */
+function prevTableName(tableId: string): string {
+  return `${engineTableName(tableId)}__prev`;
+}
+
+/** The model with a table's columns replaced by the ones just loaded, keeping type overrides. */
+function withColumns(model: Model, tableId: string, columns: ColumnDef[]): Model {
+  return {
+    ...model,
+    tables: model.tables.map((t) =>
+      t.id !== tableId
+        ? t
+        : {
+            ...t,
+            columns: columns.map((col) => {
+              const old = t.columns.find((o) => o.name === col.name);
+              return old?.override ? { ...col, override: old.override } : col;
+            })
+          }
+    )
+  };
+}
+
+/** A table as quality checks see it: the loaded columns, with the model's type overrides applied. */
+async function checkSource(c: DuckDBConnection, table: TableDef): Promise<CheckSource> {
+  const loaded = await describeColumns(c, q(engineTableName(table.id)));
+  const columns = loaded.map((col) => {
+    const o = table.columns.find((x) => x.name === col.name)?.override;
+    return { name: col.name, type: o ?? col.type, cast: !!o && o !== col.type };
+  });
+  const select = columns.map((col) => (col.cast ? `TRY_CAST(${q(col.name)} AS ${sqlType(col.type)}) AS ${q(col.name)}` : q(col.name))).join(', ');
+  return { ref: `(SELECT ${select || '*'} FROM ${q(engineTableName(table.id))})`, columns: columns.map(({ name, type }) => ({ name, type })) };
 }
 
 /** 'table', 'view', or null when there is no relation with that name. */

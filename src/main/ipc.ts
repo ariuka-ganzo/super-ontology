@@ -2,10 +2,11 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, shell, type IpcMainInvo
 import { promises as fs } from 'node:fs';
 import { basename, extname, isAbsolute, join } from 'node:path';
 import { z } from 'zod';
-import type { OpenProjectResult } from '@shared/api';
+import type { LoadEntry, OpenProjectResult } from '@shared/api';
 import { appendSources } from '@shared/prep/prep';
-import { modelSchema, prepStepSchema, projectSchema, queryRequestSchema, relationshipSchema, sourceSchema, tableSchema } from '@shared/schema';
-import { isServerFormat, type Project, type SourceFormat, type TableDef, type TableSource } from '@shared/types';
+import { loadEntrySchema, modelSchema, prepStepSchema, projectSchema, queryRequestSchema, relationshipSchema, sourceSchema, tableSchema } from '@shared/schema';
+import { isServerFormat, type Model, type Project, type SourceFormat, type TableDef, type TableSource } from '@shared/types';
+import type { HistoryStore } from './history';
 import { canSavePasswords, forgetPassword, loadPassword, savePassword } from './credentials';
 import { Engine, EngineError } from './engine/engine';
 import { excelSheets } from './engine/excel';
@@ -105,7 +106,13 @@ async function withPassword<T>(
   return result;
 }
 
-export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | null, takeOpenPath: () => string | null = () => null, share?: ShareServer): void {
+export function registerIpc(
+  engine: Engine,
+  getWindow: () => BrowserWindow | null,
+  takeOpenPath: () => string | null = () => null,
+  share?: ShareServer,
+  history?: HistoryStore
+): void {
   const isTrusted = (e: IpcMainInvokeEvent): boolean => {
     const win = getWindow();
     return !!win && e.sender === win.webContents;
@@ -164,9 +171,19 @@ export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | nul
     } else if (!isAbsolute(s.path)) ctx.addIssue({ code: 'custom', path: ['path'], message: 'must be an absolute path' });
   });
   const password = { password: z.string().max(1000).optional(), remember: z.boolean().optional() };
-  h('data:import', z.object({ tableId, source, steps: steps.optional(), ...password }), ({ tableId, source, steps, password, remember }) =>
-    withPassword(source, password, remember, (pw) => engine.importTable(tableId, source, steps, pw))
+  h(
+    'data:import',
+    z.object({ tableId, source, steps: steps.optional(), ...password, guard: z.object({ model: modelSchema }).optional() }),
+    ({ tableId, source, steps, password, remember, guard }) =>
+      withPassword(source, password, remember, (pw) => engine.importTable(tableId, source, steps, pw, guard as { model: Model } | undefined))
   );
+  h('data:checks', z.object({ model: modelSchema, tableId }), ({ model, tableId }) => engine.runChecks(model as Model, tableId));
+  if (history) {
+    h('history:read', absPath, (path) => history.read(path));
+    h('history:add', z.object({ projectPath: absPath, entries: z.array(loadEntrySchema).max(1000) }), ({ projectPath, entries }) =>
+      history.append(projectPath, entries as LoadEntry[])
+    );
+  }
   h('db:tables', z.object({ source, ...password }), ({ source, password, remember }) =>
     withPassword(source, password, remember, (pw) => engine.listDbTables(source, pw))
   );
@@ -197,6 +214,8 @@ export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | nul
     const changed: OpenProjectResult['changed'] = [];
     const stepErrors: OpenProjectResult['stepErrors'] = [];
     const stamps: OpenProjectResult['stamps'] = {};
+    const fingerprints: OpenProjectResult['fingerprints'] = {};
+    const health: OpenProjectResult['health'] = {};
     // Tables whose steps append other tables are loaded last, so the tables they read from are ready.
     const appends = (t: TableDef): boolean => appendSources(t.steps).length > 0;
     const ordered = [...project.model.tables.filter((t) => !appends(t)), ...project.model.tables.filter(appends)];
@@ -204,6 +223,7 @@ export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | nul
       try {
         const r = await withPassword(t.source, undefined, undefined, (pw) => engine.importTable(t.id, t.source, t.steps, pw));
         stamps[t.id] = r.stamp;
+        fingerprints[t.id] = r.fingerprint ?? null;
         if (r.stepError) {
           const i = (t.steps ?? []).findIndex((s) => s.id === r.stepError?.stepId);
           stepErrors.push({ tableId: t.id, stepId: r.stepError.stepId, message: `${t.name}, step ${i + 1}: ${r.stepError.message}` });
@@ -223,7 +243,9 @@ export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | nul
         tableErrors.push({ tableId: t.id, message: (e as Error).message });
       }
     }
-    return { project, path: asPath, tableErrors, changed, stepErrors, stamps };
+    // Checks run once every table is in, so checks that look in other tables find them.
+    for (const t of project.model.tables) if (t.checks?.length && t.id in stamps) health[t.id] = await engine.runChecks(project.model, t.id);
+    return { project, path: asPath, tableErrors, changed, stepErrors, stamps, health, fingerprints };
   };
 
   h('project:open', absPath.optional(), async (path) => {
@@ -336,7 +358,7 @@ export function registerIpc(engine: Engine, getWindow: () => BrowserWindow | nul
     if (process.platform === 'darwin') w.setDocumentEdited(dirty);
   });
   if (share) {
-    const scope = z.object({ dashboardIds: z.array(z.string().max(64)).max(500), explore: z.boolean() });
+    const scope = z.object({ dashboardIds: z.array(z.string().max(64)).max(500), explore: z.boolean(), sensitive: z.boolean().optional() });
     h('share:status', z.undefined(), () => share.status());
     h('share:start', z.object({ mode: z.enum(['local', 'network', 'internet']), scope, project: projectSchema }), ({ mode, scope, project }) =>
       share.start(mode, scope, project as Project)

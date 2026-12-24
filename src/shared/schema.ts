@@ -97,6 +97,23 @@ export const prepStepSchema = z.discriminatedUnion('kind', [
   z.object({ id, kind: z.literal('append'), tableId: id })
 ]);
 
+const checkBase = { id, block: z.boolean().optional() };
+
+export const qualityCheckSchema = z.discriminatedUnion('kind', [
+  z.object({ ...checkBase, kind: z.literal('required'), column: name }),
+  z.object({ ...checkBase, kind: z.literal('unique'), columns: z.array(name).min(1).max(20) }),
+  z.object({ ...checkBase, kind: z.literal('foundIn'), column: name, table: id, toColumn: name }),
+  z.object({ ...checkBase, kind: z.literal('range'), column: name, min: scalar.optional(), max: scalar.optional() }),
+  z.object({ ...checkBase, kind: z.literal('order'), column: name, later: name }),
+  z.object({
+    ...checkBase,
+    kind: z.literal('rows'),
+    min: z.number().int().min(0).max(1e12).optional(),
+    max: z.number().int().min(0).max(1e12).optional()
+  }),
+  z.object({ ...checkBase, kind: z.literal('fresh'), column: name, days: z.number().int().min(0).max(100_000) })
+]);
+
 export const tableSchema = z.object({
   id,
   name,
@@ -105,7 +122,8 @@ export const tableSchema = z.object({
   rowCount: z.number().int().min(0),
   filters: z.array(filterSchema).max(200).optional(),
   steps: z.array(prepStepSchema).max(500).optional(),
-  refresh: refreshSchema.optional()
+  refresh: refreshSchema.optional(),
+  checks: z.array(qualityCheckSchema).max(200).optional()
 });
 
 export const relationshipSchema = z.object({
@@ -235,7 +253,31 @@ export const projectSchema = z.object({
       filters: z.record(z.string().max(256), z.array(filterSchema).max(100)).optional()
     })
     .optional(),
+  privacy: z.object({ sensitive: z.array(z.string().max(1024)).max(10_000).optional() }).optional(),
   theme: z.enum(['light', 'dark']).optional()
+});
+
+const nameList = z.array(z.string().max(512)).max(5000);
+
+export const loadEntrySchema = z.object({
+  tableId: id,
+  at: z.number().int().min(0),
+  trigger: z.enum(['open', 'import', 'reload', 'refresh']),
+  ok: z.boolean(),
+  rows: z.number().int().min(0).optional(),
+  columns: nameList.optional(),
+  added: nameList.optional(),
+  removed: nameList.optional(),
+  fingerprint: z.string().max(200).nullable().optional(),
+  checks: z
+    .object({
+      passed: z.number().int().min(0),
+      failed: z.number().int().min(0),
+      errors: z.number().int().min(0),
+      blocked: z.boolean().optional()
+    })
+    .optional(),
+  error: z.string().max(4000).optional()
 });
 
 export const queryRequestSchema = z.object({

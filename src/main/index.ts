@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, session } from 'electron';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Engine } from './engine/engine';
+import { HistoryStore } from './history';
 import { registerIpc } from './ipc';
 import { PendingOpen, projectFromArgv } from './open-file';
 import { buildMenu } from './menu';
@@ -157,7 +158,8 @@ if (process.argv.includes('--smoke-test')) {
       engine,
       () => mainWindow,
       () => pendingOpen.take(),
-      shareServer
+      shareServer,
+      new HistoryStore(join(app.getPath('userData'), 'history'))
     );
     buildMenu(() => mainWindow, !app.isPackaged);
     mainWindow = createWindow();
