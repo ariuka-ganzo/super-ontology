@@ -56,6 +56,29 @@ test('finds the links in half a million rows and explores the graph by itself', 
   await expect(page.getByTestId('auto-hint')).toHaveCount(0);
   await shot(page, 'auto-explore-graph');
 
+  // A graph this large is drawn as a whole, and its records can still be pointed at and clicked.
+  await expect(canvas).toHaveAttribute('data-dims', '3d');
+  await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 60_000 });
+  await page.waitForTimeout(1000);
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error('no canvas');
+  const card = page.getByTestId('node-card');
+  let at: { x: number; y: number } | null = null;
+  for (let i = 0; i < 600 && !at; i++) {
+    const r = 9 * Math.sqrt(i);
+    const p = { x: box.x + box.width / 2 + r * Math.cos(i * 2.4), y: box.y + box.height / 2 + r * Math.sin(i * 2.4) };
+    await page.mouse.move(p.x, p.y);
+    await page.waitForTimeout(30);
+    if (await card.isVisible()) at = p;
+  }
+  if (!at) throw new Error('no record found under the pointer');
+  const name = await card.locator('.node-card-title').innerText();
+  await page.mouse.click(at.x, at.y);
+  await expect(page.locator('.records').getByText(name, { exact: true }).last()).toBeVisible();
+  await expect(page.getByTestId('type-chips').locator('.type-chip.active')).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  await shot(page, 'auto-explore-selected');
+
   // The links were added to the model, where they can be checked.
   await page.getByTestId('nav-model').click();
   await expect(page.getByText('cust_ref').first()).toBeVisible();

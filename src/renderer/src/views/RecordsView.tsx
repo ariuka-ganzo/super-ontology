@@ -89,6 +89,27 @@ const needsDive = (g: RGraph, id: string): boolean => {
   return !s || [...s.values()].some((x) => x.shown < Math.min(x.total, DIVE_LIMIT));
 };
 
+/** How a link turned out, when its details say so ("Hired", "Rejected"). */
+function outcomeOf(e: GEdge): 'good' | 'bad' | null {
+  for (const v of Object.values(e.props ?? {})) {
+    if (typeof v !== 'string') continue;
+    if (GOOD.test(v)) return 'good';
+    if (BAD.test(v)) return 'bad';
+  }
+  return null;
+}
+
+/** Hands back the view made last time for whatever has not changed, so the canvas can skip it. */
+function keepSame<V extends { id: string }>(last: Map<string, V>, views: V[]): V[] {
+  const out = views.map((v) => {
+    const old = last.get(v.id);
+    return old && (Object.keys(v) as (keyof V)[]).every((k) => old[k] === v[k]) ? old : v;
+  });
+  last.clear();
+  for (const v of out) last.set(v.id, v);
+  return out;
+}
+
 /** A short description of a filter: "status: Hired, Offer", "salary 40,000 – 80,000". */
 function describeFilter(f: FilterDef): string {
   const name = f.field.kind === 'column' ? f.field.column : 'calculation';
@@ -333,7 +354,8 @@ export function RecordsView(): React.JSX.Element {
   }, [hub, resetKey, mode, g.nodes.size === 0]);
 
   // Auto-explore: the explored graph grows by itself from the busiest records, a wave at a time.
-  // Each wave arrives in a few steps, so the graph is seen to grow. Clearing or resetting the graph stops it.
+  // Each wave arrives in a few steps, so the graph is seen to grow; fewer once it is large, when a step
+  // costs more and shows less. Clearing or resetting the graph stops it.
   const [autoOpen, setAutoOpen] = useState(false);
   const [auto, setAuto] = useState<{ wave: number; records: number; links: number; running: boolean; paused: boolean; done?: Wave['done'] } | null>(null);
   const autoCtl = useRef<{ stopped: boolean; paused: boolean } | null>(null);
@@ -352,22 +374,26 @@ export function RecordsView(): React.JSX.Element {
       setSelected(null);
       setSelectedEdge(null);
       setTrail([]);
-      setAuto({ wave: 0, records: 0, links: 0, running: true, paused: false });
       const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
       let last: Wave | null = null;
+      setAuto({ wave: 0, records: 0, links: 0, running: true, paused: false });
       try {
         for await (const w of autoExplore(o, run, { budget, signal: ctl })) {
           if (gen !== live.current) return;
           last = w;
-          const step = Math.max(6, Math.ceil(w.nodes.length / 10));
-          for (let i = 0; i < Math.max(1, w.nodes.length); i += step) {
+          const step = Math.max(6, Math.ceil(w.nodes.length / (w.records > 1500 ? 5 : 10)));
+          const steps = Math.max(1, Math.ceil(w.nodes.length / step));
+          // Each link is drawn in the step that brings in the later of its two records.
+          const stepOf = new Map(w.nodes.map((x, i) => [x.id, Math.floor(i / step)]));
+          const ready: Wave['edges'][] = Array.from({ length: steps }, () => []);
+          for (const e of w.edges) ready[Math.max(stepOf.get(e.a) ?? 0, stepOf.get(e.b) ?? 0)].push(e);
+          for (let i = 0; i < steps; i++) {
             while (ctl.paused && !ctl.stopped && gen === live.current) await sleep(120);
             if (gen !== live.current) return;
-            const part = w.nodes.slice(i, i + step);
             setG((prev) => {
               const next: RGraph = { nodes: new Map(prev.nodes), edges: new Map(prev.edges), shown: prev.shown };
-              for (const x of part) next.nodes.set(x.id, { id: x.id, ref: x.ref, label: x.label });
-              for (const e of w.edges) {
+              for (const x of w.nodes.slice(i * step, (i + 1) * step)) next.nodes.set(x.id, { id: x.id, ref: x.ref, label: x.label });
+              for (const e of ready[i]) {
                 const id = edgeKey(e.link, e.a, e.b);
                 if (next.edges.has(id) || !next.nodes.has(e.a) || !next.nodes.has(e.b)) continue;
                 next.edges.set(id, { id, a: e.a, b: e.b, link: e.link, ...(e.props ? { props: e.props } : {}), ...(e.rows ? { rows: e.rows } : {}) });
@@ -375,9 +401,9 @@ export function RecordsView(): React.JSX.Element {
               graphRef.current = next;
               return next;
             });
-            if (w.nodes.length > step) await sleep(70);
+            if (i === steps - 1) setAuto((a) => (a ? { ...a, wave: w.wave, records: w.records, links: w.links } : a));
+            else await sleep(70);
           }
-          setAuto((a) => (a ? { ...a, wave: w.wave, records: w.records, links: w.links } : a));
         }
       } catch (e) {
         if (gen === live.current) toast('error', e instanceof Error ? e.message : String(e));
@@ -436,13 +462,14 @@ export function RecordsView(): React.JSX.Element {
   const setView = (fn: (prev: RGraph) => RGraph): void => (mode === 'full' ? setFull((f) => (f ? { ...f, g: fn(f.g) } : f)) : setG(fn));
 
   /** A link's colour says how it turned out, when its details have an outcome ("Hired", "Rejected"). */
+  const outcomes = useRef(new WeakMap<GEdge, 'good' | 'bad' | 'none'>());
   const outcome = useCallback((e: GEdge): 'good' | 'bad' | null => {
-    for (const v of Object.values(e.props ?? {})) {
-      if (typeof v !== 'string') continue;
-      if (GOOD.test(v)) return 'good';
-      if (BAD.test(v)) return 'bad';
-    }
-    return null;
+    // Kept per link: the graph is read again on every step it grows.
+    const known = outcomes.current.get(e);
+    if (known) return known === 'none' ? null : known;
+    const found = outcomeOf(e);
+    outcomes.current.set(e, found ?? 'none');
+    return found;
   }, []);
 
   // Links that are off are not drawn; then the filters decide what is.
@@ -478,28 +505,36 @@ export function RecordsView(): React.JSX.Element {
   const fg = theme === 'dark' ? '#e6e9ef' : '#1c2330';
   const accent = theme === 'dark' ? '#6ea2ff' : '#2f6fdf';
 
+  const lastNodeViews = useRef(new Map<string, RNodeView>());
+  const lastEdgeViews = useRef(new Map<string, REdgeView>());
   const nodeViews = useMemo<RNodeView[]>(
     () =>
-      drawn.nodes.map(({ n }) => ({
-        id: n.id,
-        label: n.label,
-        color: color(n.ref),
-        size: n.ref.kind === 'value' ? 5 : Math.min(20, 6 + 2.2 * Math.sqrt(degree.get(n.id) ?? 0))
-      })),
+      keepSame(
+        lastNodeViews.current,
+        drawn.nodes.map(({ n }) => ({
+          id: n.id,
+          label: n.label,
+          color: color(n.ref),
+          size: n.ref.kind === 'value' ? 5 : Math.min(20, 6 + 2.2 * Math.sqrt(degree.get(n.id) ?? 0))
+        }))
+      ),
     [drawn, color, degree]
   );
   const edgeViews = useMemo<REdgeView[]>(
     () =>
-      edges.map((e) => {
-        const oc = outcome(e);
-        return {
-          id: e.id,
-          a: e.a,
-          b: e.b,
-          color: oc === 'good' ? withAlpha(up, 0.75) : oc === 'bad' ? withAlpha(down, 0.55) : neutral,
-          size: oc === 'good' ? 2.2 : 1.3
-        };
-      }),
+      keepSame(
+        lastEdgeViews.current,
+        edges.map((e) => {
+          const oc = outcome(e);
+          return {
+            id: e.id,
+            a: e.a,
+            b: e.b,
+            color: oc === 'good' ? withAlpha(up, 0.75) : oc === 'bad' ? withAlpha(down, 0.55) : neutral,
+            size: oc === 'good' ? 2.2 : 1.3
+          };
+        })
+      ),
     [edges, outcome, up, down, neutral]
   );
 
@@ -623,29 +658,45 @@ export function RecordsView(): React.JSX.Element {
     }
   };
 
-  // What the filter panel lists: per type and link, how many there are in the graph and how many are drawn.
-  const shownNodes = new Set(visible.nodes.map((x) => x.id));
-  const shownEdges = new Set(visible.edges.map((x) => x.id));
-  const typeRows = (mode === 'full' ? fullGraphTypes(o) : o.recordTypes).map((t) => {
-    let total = 0;
-    let shown = 0;
-    for (const x of fNodes)
-      if (x.kind === 'record' && x.type === t.id) {
-        total++;
-        if (shownNodes.has(x.id)) shown++;
-      }
-    return { id: t.id, name: t.name, color: palette[t.index % palette.length], total, shown };
-  });
-  const valueNodes = fNodes.filter((x) => x.kind === 'value');
-  const linkRows = o.links
-    .filter((l) => l.on)
-    .map((l) => {
-      const mine = fEdges.filter((e) => e.link === l.id);
-      return { id: l.id, name: l.name, total: mine.length, shown: mine.filter((e) => shownEdges.has(e.id)).length };
-    })
-    .filter((l) => l.total > 0 || filters.hiddenLinks.includes(l.id));
-  const outcomes = { good: 0, bad: 0, other: 0 };
-  for (const e of fEdges) outcomes[e.outcome ?? 'other']++;
+  // What the filter panel lists: per type and link, how many there are in the graph and how many are
+  // drawn. Only counted while the panel is open.
+  const panelCounts = () => {
+    const shownNodes = new Set(visible.nodes.map((x) => x.id));
+    const shownEdges = new Set(visible.edges.map((x) => x.id));
+    const tally = (): { total: number; shown: number } => ({ total: 0, shown: 0 });
+    const values = tally();
+    const byType = new Map<string, { total: number; shown: number }>();
+    for (const x of fNodes) {
+      let n = x.kind === 'value' ? values : byType.get(x.type);
+      if (!n) byType.set(x.type, (n = tally()));
+      n.total++;
+      if (shownNodes.has(x.id)) n.shown++;
+    }
+    const byLink = new Map<string, { total: number; shown: number }>();
+    const outcomes = { good: 0, bad: 0, other: 0 };
+    for (const e of fEdges) {
+      let n = byLink.get(e.link);
+      if (!n) byLink.set(e.link, (n = tally()));
+      n.total++;
+      if (shownEdges.has(e.id)) n.shown++;
+      outcomes[e.outcome ?? 'other']++;
+    }
+    return {
+      values,
+      outcomes,
+      types: (mode === 'full' ? fullGraphTypes(o) : o.recordTypes).map((t) => ({
+        id: t.id,
+        name: t.name,
+        color: palette[t.index % palette.length],
+        ...(byType.get(t.id) ?? tally())
+      })),
+      links: o.links
+        .filter((l) => l.on)
+        .map((l) => ({ id: l.id, name: l.name, ...(byLink.get(l.id) ?? tally()) }))
+        .filter((l) => l.total > 0 || filters.hiddenLinks.includes(l.id))
+    };
+  };
+  const panel = filtersOpen ? panelCounts() : null;
   const nActive = activeFilters(filters);
   const truncated = mode === 'full' && full ? full.info.types.filter((t) => t.loaded < t.total) : [];
   const status = busy
@@ -807,19 +858,15 @@ export function RecordsView(): React.JSX.Element {
               <span className="faint">finds the links in your data and explores them.</span>
             </div>
           )}
-          {filtersOpen && (
+          {panel && (
             <GraphFilterPanel
               filters={filters}
               onChange={setFilters}
               onClose={() => setFiltersOpen(false)}
-              types={typeRows}
-              values={
-                valueNodes.length
-                  ? { id: 'values', name: 'Shared values', total: valueNodes.length, shown: valueNodes.filter((x) => shownNodes.has(x.id)).length }
-                  : null
-              }
-              links={linkRows}
-              outcomes={outcomes}
+              types={panel.types}
+              values={panel.values.total ? { id: 'values', name: 'Shared values', ...panel.values } : null}
+              links={panel.links}
+              outcomes={panel.outcomes}
               selectedLabel={selNode?.label ?? null}
               dataFilters={o.recordTypes.flatMap((t) => (settings.filters?.[t.id]?.length ? [{ name: t.name, n: settings.filters[t.id].length }] : []))}
             />

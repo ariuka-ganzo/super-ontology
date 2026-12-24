@@ -81,6 +81,8 @@ export function filterGraph<N extends FilterNode, E extends FilterEdge>(
   f: GraphFilters,
   selected: string | null = null
 ): { nodes: N[]; edges: E[] } {
+  // Nothing to leave out (the usual case, and every step of an auto-explore).
+  if (activeFilters(f) === 0) return { nodes, edges };
   const hiddenTypes = new Set(f.hiddenTypes);
   const hiddenLinks = new Set(f.hiddenLinks);
   let keep = new Set(nodes.filter((n) => (n.kind === 'value' ? f.values && !hiddenTypes.has(n.type) : !hiddenTypes.has(n.type))).map((n) => n.id));

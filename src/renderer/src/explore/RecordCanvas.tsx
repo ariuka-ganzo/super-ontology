@@ -3,11 +3,11 @@
 // picture grows instead of reshuffling. Selecting a record or a link fades everything not touching it.
 import EdgeCurveProgram from '@sigma/edge-curve';
 import Graph from 'graphology';
-import forceAtlas2 from 'graphology-layout-forceatlas2';
 import { useEffect, useRef, useState } from 'react';
 import Sigma from 'sigma';
 import { flatten, mix, withAlpha } from '@shared/color';
-import { drawHover, drawLabel, ease, FONT, GraphTools, NodeProgram, separate, type EdgeAttrs, type NodeAttrs } from './GraphCanvas';
+import { drawHover, drawLabel, ease, FONT, GraphTools, NodeProgram, type EdgeAttrs, type NodeAttrs } from './GraphCanvas';
+import { LayoutClient } from './layoutClient';
 
 export interface RNodeView {
   id: string;
@@ -55,7 +55,7 @@ export interface RecordCanvasProps {
 /** How far records and links the filters leave out fade towards the background. */
 const FILTER_DIM = 0.9;
 
-type Attrs = NodeAttrs & { fixed?: boolean };
+type Attrs = NodeAttrs;
 const FADE_MS = 170;
 
 export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
@@ -68,7 +68,13 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
   const hovered = useRef<string | null>(null);
   const state = useRef(props);
   state.current = props;
-  const layoutRun = useRef(0);
+  const layout = useRef<LayoutClient | null>(null);
+  const settling = useRef(false);
+  /** The records being laid out, by their place in the layout's arrays. */
+  const placed = useRef(new Map<string, number>());
+  /** The views last drawn: one that is the same object has not changed. */
+  const drawnNodes = useRef(new Map<string, RNodeView>());
+  const drawnEdges = useRef(new Map<string, REdgeView>());
   /** Where records hidden by a filter were, so they come back to the same place. */
   const parked = useRef(new Map<string, { x: number; y: number }>());
   const dim = useRef<{ near: Set<string> | null; nearEdges: Set<string> | null; t: number; target: number; frame: number }>({
@@ -101,7 +107,8 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
       dm.nearEdges = new Set(g.edges(sel));
       dm.target = 1;
     } else dm.target = 0;
-    if (dm.frame) return;
+    // Nothing lit and nothing fading: there is nothing to redraw.
+    if (dm.frame || (dm.target === 0 && dm.t === 0)) return;
     let last = performance.now();
     const tick = (now: number): void => {
       const step = (now - last) / FADE_MS;
@@ -179,6 +186,23 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
       return;
     }
     sigma.current = s;
+    layout.current = new LayoutClient((pos, done) => {
+      const at = placed.current;
+      graph.current.updateEachNodeAttributes(
+        (id, a) => {
+          const i = at.get(id);
+          if (i !== undefined) {
+            a.x = pos[i * 2];
+            a.y = pos[i * 2 + 1];
+          }
+          return a;
+        },
+        { attributes: ['x', 'y'] }
+      );
+      if (!done) return;
+      settling.current = false;
+      setCounts((c) => ({ ...c, settled: true }));
+    });
     const place = (): void => {
       const id = hovered.current;
       const p = id ? s.getNodeDisplayData(id) : undefined;
@@ -211,10 +235,10 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
       event.preventSigmaDefault();
       state.current.onDive(node);
     });
-    const runs = layoutRun;
     const dm = dim.current;
     return () => {
-      runs.current++;
+      layout.current?.dispose();
+      layout.current = null;
       cancelAnimationFrame(dm.frame);
       s.kill();
       sigma.current = null;
@@ -237,6 +261,7 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
     }
     const added: string[] = [];
     for (const n of nodes) {
+      if (drawnNodes.current.get(n.id) === n && g.hasNode(n.id)) continue;
       const attrs = { color: n.color, label: n.label, target: n.size, size: n.size, field: 0 };
       if (g.hasNode(n.id)) g.mergeNodeAttributes(n.id, attrs);
       else {
@@ -256,8 +281,9 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
     const loose: string[] = [];
     for (const id of added) {
       const a = anchorOf.get(id);
-      if (a) rings.set(a, [...(rings.get(a) ?? []), id]);
-      else loose.push(id);
+      if (!a) loose.push(id);
+      else if (rings.has(a)) rings.get(a)?.push(id);
+      else rings.set(a, [id]);
     }
     for (const [a, ids] of rings) {
       const ax = g.getNodeAttribute(a, 'x');
@@ -280,40 +306,49 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
     g.forEachEdge((id) => {
       if (!wantEdges.has(id)) g.dropEdge(id);
     });
+    let linked = false;
     for (const e of edges) {
-      if (!g.hasNode(e.a) || !g.hasNode(e.b)) continue;
+      if (!g.hasNode(e.a) || !g.hasNode(e.b) || (drawnEdges.current.get(e.id) === e && g.hasEdge(e.id))) continue;
       const attrs = { size: e.size, color: e.color, weight: 1, curvature: 0.12 };
       if (g.hasEdge(e.id)) g.mergeEdgeAttributes(e.id, attrs);
-      else if (!g.hasEdge(e.a, e.b)) g.addEdgeWithKey(e.id, e.a, e.b, attrs);
+      else if (!g.hasEdge(e.a, e.b)) {
+        g.addEdgeWithKey(e.id, e.a, e.b, attrs);
+        linked = true;
+      }
     }
-    setCounts({ nodes: g.order, edges: g.size, settled: !added.length });
+    drawnNodes.current = want;
+    drawnEdges.current = new Map(edges.map((e) => [e.id, e]));
+    // New links pull a growing graph together even when they bring no new records.
+    const settle = added.length > 0 || (linked && !!growingRef.current);
+    if (settle) settling.current = true;
+    setCounts({ nodes: g.order, edges: g.size, settled: !settling.current });
     refocus.current();
-    if (!added.length) return;
+    if (!settle) return;
 
-    const run = ++layoutRun.current;
     const firstTime = added.length === g.order;
     // While growing, the whole graph keeps settling, so it opens up around each new burst of records.
     const live = !!growingRef.current;
-    g.forEachNode((id) => g.setNodeAttribute(id, 'fixed', !firstTime && !live && !fresh.has(id)));
-    // Large graphs (the full graph) settle in smaller steps, so the window stays responsive.
-    const big = g.order > 1500;
-    const total = firstTime ? (big ? 120 : 200) : 90;
-    const settings = { ...forceAtlas2.inferSettings(g), adjustSizes: true, gravity: 0.6, scalingRatio: 10, slowDown: 4 };
-    let done = 0;
-    const step = (): void => {
-      if (run !== layoutRun.current || !g.order) return;
-      const slice = Math.min(big ? 2 : 15, total - done);
-      forceAtlas2.assign(g as unknown as Graph, { iterations: slice, settings });
-      done += slice;
-      if (done < total) requestAnimationFrame(step);
-      else {
-        g.forEachNode((id) => g.setNodeAttribute(id, 'fixed', false));
-        // Pushing overlapping records apart compares every pair, too slow for thousands.
-        if (!big) separate(g as unknown as Graph<NodeAttrs, EdgeAttrs>);
-        setCounts((c) => ({ ...c, settled: true }));
-      }
-    };
-    requestAnimationFrame(step);
+    const at = new Map<string, number>();
+    const positions = new Float32Array(g.order * 2);
+    const sizes = new Float32Array(g.order);
+    const fixed = new Uint8Array(g.order);
+    g.forEachNode((id, a) => {
+      const i = at.size;
+      at.set(id, i);
+      positions[i * 2] = a.x;
+      positions[i * 2 + 1] = a.y;
+      sizes[i] = a.size;
+      fixed[i] = !firstTime && !live && !fresh.has(id) ? 1 : 0;
+    });
+    const links = new Uint32Array(g.size * 2);
+    let k = 0;
+    g.forEachEdge((_, _attrs, a, b) => {
+      links[k++] = at.get(a) as number;
+      links[k++] = at.get(b) as number;
+    });
+    placed.current = at;
+    const iterations = firstTime || live ? 200 : 90;
+    layout.current?.start({ dims: 2, positions, sizes, fixed, links, iterations, perFrame: 15 });
   }, [nodes, edges]);
 
   // A change of filters restyles in place; nothing moves.
