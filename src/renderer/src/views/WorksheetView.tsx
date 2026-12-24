@@ -12,7 +12,7 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import { itemLabel } from '@shared/compiler/compile';
 import { calcInfo } from '@shared/formula/check';
-import { CHART_LABELS, chartFits, recommendCharts, resolveChartType, viewShape } from '@shared/recommend/recommend';
+import { CHART_INFO, CHART_LABELS, chartFits, recommendCharts, resolveChartType, viewShape } from '@shared/recommend/recommend';
 import {
   CHART_TYPES,
   DATE_LEVELS,
@@ -29,6 +29,7 @@ import { ChartIcon } from '../chart/icons';
 import { FilterDialog, filterSummary } from '../components/FilterDialog';
 import { FormulaEditor } from '../components/FormulaEditor';
 import { MenuItem, MenuSep, MenuTitle, Popover } from '../components/Popover';
+import { TemplateGallery } from '../components/TemplateGallery';
 import { ViewChart } from '../components/ViewChart';
 import { defaultAggFor, fieldInfo, isAggregateCalc, isTemporal, listFields, type FieldInfo } from '../fields';
 import { newId } from '../ids';
@@ -575,6 +576,8 @@ function ChartTypes({ spec, edit }: { spec: VizSpec; edit: (fn: (s: VizSpec) => 
   const recos = recommendCharts(shape);
   const current = resolveChartType(spec, model);
   const best = recos[0];
+  const [gallery, setGallery] = useState(false);
+  const isTemplate = !!CHART_INFO[current].template;
   return (
     <div className="col" style={{ gap: 6 }}>
       <div className="row">
@@ -585,7 +588,7 @@ function ChartTypes({ spec, edit }: { spec: VizSpec; edit: (fn: (s: VizSpec) => 
         </label>
       </div>
       <div className="chart-types">
-        {CHART_TYPES.map((t) => (
+        {CHART_TYPES.filter((t) => !CHART_INFO[t].template || t === current).map((t) => (
           <button
             key={t}
             className={`chart-type${t === current ? ' active' : ''}${best?.type === t ? ' recommended' : ''}${chartFits(t, shape) ? '' : ' unfit'}`}
@@ -597,7 +600,19 @@ function ChartTypes({ spec, edit }: { spec: VizSpec; edit: (fn: (s: VizSpec) => 
             {CHART_LABELS[t]}
           </button>
         ))}
+        <button
+          className="chart-type more"
+          title="Treemap, sankey, bar chart race, waterfall and more"
+          onClick={() => setGallery(true)}
+          data-testid="chart-gallery"
+        >
+          <svg viewBox="0 0 26 20">
+            <path d="M4 4h7v5H4zM15 4h7v5h-7zM4 11h7v5H4zM15 11h7v5h-7z" fill="currentColor" opacity={isTemplate ? 0.35 : 0.6} />
+          </svg>
+          Templates…
+        </button>
       </div>
+      {gallery && <TemplateGallery shape={shape} current={current} onPick={(t) => edit((s) => (s.chartType = t))} onClose={() => setGallery(false)} />}
       {best && shape.dims.length + shape.measures > 0 && (
         <div className="reco" data-testid="recommendation">
           Recommended: <b>{CHART_LABELS[best.type]}</b>. {best.reason}.
