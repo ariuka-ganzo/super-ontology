@@ -139,14 +139,42 @@ export interface BuildArgs {
   theme: ChartTheme;
   selectedKey?: string;
   compact?: boolean;
+  /** Values of the first dimension to highlight, dimming the rest (a story slide's highlight). */
+  highlight?: Scalar[];
+}
+
+/** Whether row `row` is highlighted, or undefined when nothing is: by a cross-filter's key, else by first-dimension values. */
+export function highlighted(L: Layout, row: Scalar[], selectedKey?: string, highlight?: Scalar[]): boolean | undefined {
+  if (selectedKey !== undefined) return rowKey(L, row) === selectedKey;
+  if (!highlight?.length || !L.dims.length) return undefined;
+  const v = JSON.stringify(row[L.dims[0].index]);
+  return highlight.some((h) => JSON.stringify(h) === v);
+}
+
+/**
+ * Story slides move from one state to the next: same-type charts keep their marks and animate them to
+ * their new sizes and places. Printing draws at once.
+ */
+export function withMotion(option: EChartsOption | null, motion: 'normal' | 'story' | 'none'): EChartsOption | null {
+  if (!option || motion === 'normal') return option;
+  if (motion === 'none') return { ...option, animation: false };
+  const list = Array.isArray(option.series) ? option.series : option.series ? [option.series] : [];
+  // ECharts tells series apart by name (the measure's), so a slide that swaps the measure would get
+  // new series that grow from nothing. Ids by position let the marks move from where they were.
+  const series = list.map((s, i) => ({ ...s, id: (s as { id?: string }).id ?? `story-${i}` })) as SeriesOption[];
+  return { ...option, series, animationDuration: 700, animationDurationUpdate: 900, animationEasingUpdate: 'cubicInOut' };
 }
 
 /** Builds the ECharts option for chart types drawn on a canvas. Returns null for HTML ones. */
-export function buildOption({ type, spec, result, theme, selectedKey, compact }: BuildArgs): EChartsOption | null {
+export function buildOption({ type, spec, result, theme, selectedKey, compact, highlight }: BuildArgs): EChartsOption | null {
   if (type === 'table' || type === 'pivot' || type === 'kpi') return null;
   const L = bind(spec, result);
   const rows = result.rows;
-  const opacity = (ri: number): number | undefined => (selectedKey === undefined ? undefined : rowKey(L, rows[ri]) === selectedKey ? 1 : 0.3);
+  const dim = selectedKey === undefined ? 0.2 : 0.3;
+  const opacity = (ri: number): number | undefined => {
+    const h = highlighted(L, rows[ri], selectedKey, highlight);
+    return h === undefined ? undefined : h ? 1 : dim;
+  };
 
   const tooltipHtml = (ri: number): string => {
     const row = rows[ri];

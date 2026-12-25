@@ -358,7 +358,12 @@ export function registerIpc(
     if (process.platform === 'darwin') w.setDocumentEdited(dirty);
   });
   if (share) {
-    const scope = z.object({ dashboardIds: z.array(z.string().max(64)).max(500), explore: z.boolean(), sensitive: z.boolean().optional() });
+    const scope = z.object({
+      dashboardIds: z.array(z.string().max(64)).max(500),
+      explore: z.boolean(),
+      sensitive: z.boolean().optional(),
+      storyIds: z.array(z.string().max(64)).max(500).optional()
+    });
     h('share:status', z.undefined(), () => share.status());
     h('share:start', z.object({ mode: z.enum(['local', 'network', 'internet']), scope, project: projectSchema }), ({ mode, scope, project }) =>
       share.start(mode, scope, project as Project)

@@ -12,6 +12,7 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import { itemLabel } from '@shared/compiler/compile';
 import { calcInfo } from '@shared/formula/check';
+import { chartSlide, newStory } from '@shared/story/story';
 import { CHART_INFO, CHART_LABELS, chartFits, recommendCharts, resolveChartType, viewShape } from '@shared/recommend/recommend';
 import {
   CHART_TYPES,
@@ -96,6 +97,53 @@ export function WorksheetView(): React.JSX.Element {
 }
 
 type DragData = { kind: 'field'; field: FieldInfo } | { kind: 'pill'; shelf: ShelfName; item: ShelfItem };
+
+/** Adds the view as it is now to the end of a story, as a new chart slide. See docs/STORIES.md. */
+function AddToStory({ worksheetId }: { worksheetId: string }): React.JSX.Element {
+  const stories = useStore((s) => s.project.stories);
+  const update = useStore((s) => s.update);
+  const toast = useStore((s) => s.toast);
+  const go = useStore((s) => s.go);
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
+
+  const add = (storyId: string | null): void => {
+    const p = useStore.getState().project;
+    const ws = p.worksheets.find((w) => w.id === worksheetId);
+    if (!ws) return;
+    const st = storyId ? p.stories?.find((s) => s.id === storyId) : newStory(newId('s'), `Story ${(p.stories?.length ?? 0) + 1}`);
+    if (!st) return;
+    const slide = chartSlide(newId('sl'), ws);
+    update((proj) => {
+      const list = (proj.stories ??= []);
+      const target = list.find((s) => s.id === st.id);
+      if (target) target.slides.push(slide);
+      else list.push({ ...st, slides: [slide] });
+    });
+    setMenu(null);
+    toast('info', `Added slide ${st.slides.length + 1} to ${st.name}.`);
+    if (!storyId) go('story', st.id);
+  };
+
+  return (
+    <>
+      <button onClick={(e) => setMenu(e.currentTarget)} title="Add this view to a story as a slide" data-testid="add-to-story">
+        + Story
+      </button>
+      {menu && (
+        <Popover anchor={menu} onClose={() => setMenu(null)}>
+          <MenuTitle>Add this view as a slide to</MenuTitle>
+          {(stories ?? []).map((s) => (
+            <MenuItem key={s.id} onClick={() => add(s.id)}>
+              {s.name} ({s.slides.length} slide{s.slides.length === 1 ? '' : 's'})
+            </MenuItem>
+          ))}
+          {!!stories?.length && <MenuSep />}
+          <MenuItem onClick={() => add(null)}>New story</MenuItem>
+        </Popover>
+      )}
+    </>
+  );
+}
 
 function Worksheet(): React.JSX.Element {
   const id = useStore((s) => s.worksheetId) as string;
@@ -183,6 +231,7 @@ function Worksheet(): React.JSX.Element {
           <button onClick={() => edit((s) => Object.assign(s, { columns: s.rows, rows: s.columns }))} title="Swap rows and columns">
             Swap
           </button>
+          <AddToStory worksheetId={id} />
           <button onClick={() => void exportPng()}>Export PNG</button>
           <button onClick={() => void exportCsv()}>Export CSV</button>
           <button

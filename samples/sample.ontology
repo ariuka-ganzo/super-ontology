@@ -1,5 +1,5 @@
 {
-  "formatVersion": 1,
+  "formatVersion": 8,
   "name": "Sample: Harbor & Pine sales",
   "model": {
     "tables": [
@@ -776,6 +776,258 @@
               "worksheetId": "heat"
             }
           ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "profit-story",
+      "name": "Where the profit is",
+      "slides": [
+        {
+          "id": "sl1",
+          "kind": "text",
+          "title": "Harbor & Pine, 2023 to 2025",
+          "text": "Sales nearly doubled in three years, from **$4.0M** to **$7.8M**.\n\nThis story walks through where the sales come from, and where the profit is."
+        },
+        {
+          "id": "sl2",
+          "kind": "chart",
+          "worksheetId": "trend",
+          "spec": {
+            "chartType": "line",
+            "columns": [
+              {
+                "id": "i7",
+                "field": {
+                  "kind": "column",
+                  "table": "orders",
+                  "column": "order_date"
+                },
+                "role": "dimension",
+                "dateLevel": "month"
+              }
+            ],
+            "rows": [
+              {
+                "id": "i1",
+                "field": {
+                  "kind": "column",
+                  "table": "orders",
+                  "column": "sales"
+                },
+                "role": "measure",
+                "agg": "SUM",
+                "format": {
+                  "style": "currency",
+                  "currency": "USD",
+                  "decimals": 0
+                }
+              }
+            ],
+            "tooltip": [
+              {
+                "id": "i8",
+                "field": {
+                  "kind": "column",
+                  "table": "orders",
+                  "column": "profit"
+                },
+                "role": "measure",
+                "agg": "SUM",
+                "format": {
+                  "style": "currency",
+                  "currency": "USD",
+                  "decimals": 0
+                }
+              }
+            ],
+            "filters": []
+          },
+          "title": "Every year ends with a rush",
+          "text": "November and December are the biggest months every year.\n\nDecember 2025 alone brought in **$1.08M**.",
+          "captionAt": "side"
+        },
+        {
+          "id": "sl3",
+          "kind": "chart",
+          "worksheetId": "category",
+          "spec": {
+            "chartType": "bar",
+            "columns": [
+              {
+                "id": "st1",
+                "field": {
+                  "kind": "column",
+                  "table": "products",
+                  "column": "category"
+                },
+                "role": "dimension"
+              }
+            ],
+            "rows": [
+              {
+                "id": "st2",
+                "field": {
+                  "kind": "column",
+                  "table": "orders",
+                  "column": "sales"
+                },
+                "role": "measure",
+                "agg": "SUM",
+                "format": {
+                  "style": "currency",
+                  "currency": "USD",
+                  "decimals": 0
+                }
+              }
+            ],
+            "tooltip": [],
+            "filters": []
+          },
+          "title": "Furniture sells the most…",
+          "text": "**Furniture** is the largest category, with $7.3M of sales, ahead of Outdoor and Technology.",
+          "highlight": [
+            "Furniture"
+          ],
+          "captionAt": "side"
+        },
+        {
+          "id": "sl4",
+          "kind": "chart",
+          "worksheetId": "category",
+          "spec": {
+            "chartType": "bar",
+            "columns": [
+              {
+                "id": "st1",
+                "field": {
+                  "kind": "column",
+                  "table": "products",
+                  "column": "category"
+                },
+                "role": "dimension"
+              }
+            ],
+            "rows": [
+              {
+                "id": "st3",
+                "field": {
+                  "kind": "calc",
+                  "id": "profit_ratio"
+                },
+                "role": "measure",
+                "format": {
+                  "style": "percent",
+                  "decimals": 1
+                }
+              }
+            ],
+            "tooltip": [],
+            "filters": []
+          },
+          "title": "…but Outdoor earns the most",
+          "text": "Furniture keeps only **15%** of its sales as profit.\n\n**Outdoor** keeps almost 40%, and Office Supplies 41% on far smaller sales.",
+          "highlight": [
+            "Outdoor"
+          ],
+          "captionAt": "side"
+        },
+        {
+          "id": "sl5",
+          "kind": "chart",
+          "worksheetId": "segment",
+          "spec": {
+            "chartType": "donut",
+            "columns": [],
+            "rows": [
+              {
+                "id": "i12",
+                "field": {
+                  "kind": "column",
+                  "table": "orders",
+                  "column": "sales"
+                },
+                "role": "measure",
+                "agg": "SUM",
+                "format": {
+                  "style": "currency",
+                  "currency": "USD",
+                  "decimals": 0
+                }
+              }
+            ],
+            "tooltip": [],
+            "filters": [],
+            "color": {
+              "id": "i11",
+              "field": {
+                "kind": "column",
+                "table": "customers",
+                "column": "segment"
+              },
+              "role": "dimension"
+            }
+          },
+          "title": "Enterprise buys two thirds",
+          "text": "**Enterprise** customers account for $11.6M, about two thirds of all sales.",
+          "captionAt": "side"
+        },
+        {
+          "id": "sl6",
+          "kind": "chart",
+          "spec": {
+            "chartType": "treemap",
+            "columns": [
+              {
+                "id": "st4",
+                "field": {
+                  "kind": "column",
+                  "table": "products",
+                  "column": "category"
+                },
+                "role": "dimension"
+              },
+              {
+                "id": "st5",
+                "field": {
+                  "kind": "column",
+                  "table": "products",
+                  "column": "subcategory"
+                },
+                "role": "dimension"
+              }
+            ],
+            "rows": [
+              {
+                "id": "st6",
+                "field": {
+                  "kind": "column",
+                  "table": "orders",
+                  "column": "sales"
+                },
+                "role": "measure",
+                "agg": "SUM",
+                "format": {
+                  "style": "currency",
+                  "currency": "USD",
+                  "decimals": 0
+                }
+              }
+            ],
+            "tooltip": [],
+            "filters": []
+          },
+          "title": "Desks and grills lead",
+          "text": "**Desks** ($3.9M) and **Grills** ($3.5M) are the two biggest subcategories, but grills earn nearly three times the margin of desks.",
+          "captionAt": "below"
+        },
+        {
+          "id": "sl7",
+          "kind": "text",
+          "title": "What to do next",
+          "text": "Grow **Outdoor** and **Office Supplies**, where margins are high.\n\nReview **Furniture** pricing and discounts."
         }
       ]
     }

@@ -26,7 +26,7 @@ Automatic chart choice is unchanged: templates are never picked automatically, b
 
 ## Project format
 
-Worksheets can now use these chart types, so projects saved by v0.10 are project format 8. Super Ontology 0.9 and earlier refuse to open them rather than show an empty chart.
+Worksheets can now use these chart types (and projects can hold stories, see [STORIES.md](STORIES.md)), so projects saved by v0.10 are project format 8. Super Ontology 0.9 and earlier refuse to open them rather than show an empty chart.
 
 ## Code
 

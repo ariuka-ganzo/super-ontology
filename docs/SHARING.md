@@ -4,6 +4,7 @@
 
 ## What viewers get
 
+- The stories you tick, played in the page with the same controls as in the app (see [STORIES.md](STORIES.md)). Viewers may query only the fields their slides use, as for dashboards.
 - The dashboards you tick, with every page, chart and slicer. Viewers can click marks to cross-filter, use slicers, switch pages and print. Their filtering happens in their own browser and changes nothing for you or anyone else.
 - **Explore**, if you tick it: the records view (with its HR measures) and the patterns view.
 - No editing. Viewers cannot add, move, rename or remove anything, and cannot import, save or export files.

@@ -2,12 +2,13 @@
 // on the owner's computer. It checks every few seconds for the owner's changes. See docs/SHARING.md.
 import { useEffect, useRef, useState } from 'react';
 import type { ShareScope } from '@shared/api';
-import type { Project } from '@shared/types';
+import type { Project, Story } from '@shared/types';
 import { Logo } from '../App';
 import { clearQueryCache } from '../query';
 import { useStore } from '../store';
 import { DashboardView } from '../views/DashboardView';
 import { ExploreView } from '../views/ExploreView';
+import { StoryPlayer } from '../components/StoryPlayer';
 import { getJson } from './webApi';
 
 interface Shared {
@@ -19,6 +20,7 @@ interface Shared {
 
 type Phase = 'loading' | 'ready' | 'offline' | 'ended';
 const POLL_MS = 4000;
+const NO_STORIES: Story[] = [];
 
 export function SharedApp(): React.JSX.Element {
   const [phase, setPhase] = useState<Phase>('loading');
@@ -30,6 +32,8 @@ export function SharedApp(): React.JSX.Element {
   const name = useStore((s) => s.project.name);
   const dashboards = useStore((s) => s.project.dashboards);
   const dashboardId = useStore((s) => s.dashboardId);
+  const stories = useStore((s) => s.project.stories) ?? NO_STORIES;
+  const storyId = useStore((s) => s.storyId);
   const toasts = useStore((s) => s.toasts);
 
   useEffect(() => {
@@ -55,12 +59,18 @@ export function SharedApp(): React.JSX.Element {
         useStore.setState({ readOnly: true });
         st.load(s.project, null);
         if (s.project.dashboards.length) st.go('dashboard', s.project.dashboards[0].id);
+        else if (s.project.stories?.length) st.go('story', s.project.stories[0].id);
         else st.go('explore');
       } else {
         // Keep the viewer where they are, unless what they were looking at is no longer shared.
         useStore.setState({ project: s.project });
-        if (!s.project.dashboards.some((d) => d.id === st.dashboardId)) {
+        const gone =
+          st.view === 'story'
+            ? !s.project.stories?.some((x) => x.id === st.storyId)
+            : st.view === 'dashboard' && !s.project.dashboards.some((d) => d.id === st.dashboardId);
+        if (gone) {
           if (s.project.dashboards[0]) st.go('dashboard', s.project.dashboards[0].id);
+          else if (s.project.stories?.[0]) st.go('story', s.project.stories[0].id);
           else if (s.scope.explore) st.go('explore');
         }
         if (!s.scope.explore && st.view === 'explore' && s.project.dashboards[0]) st.go('dashboard', s.project.dashboards[0].id);
@@ -128,6 +138,16 @@ export function SharedApp(): React.JSX.Element {
               {d.name}
             </button>
           ))}
+          {stories.map((s) => (
+            <button
+              key={s.id}
+              className={`page-tab small${view === 'story' && storyId === s.id ? ' active' : ''}`}
+              onClick={() => go('story', s.id)}
+              data-testid="share-tab-story"
+            >
+              ▶ {s.name}
+            </button>
+          ))}
           {scope?.explore && (
             <button className={`page-tab small${view === 'explore' ? ' active' : ''}`} onClick={() => go('explore')} data-testid="share-tab-explore">
               Explore
@@ -153,7 +173,15 @@ export function SharedApp(): React.JSX.Element {
             The computer that shares this view cannot be reached right now: the app may be closed, asleep or offline. This page reconnects by itself.
           </div>
         )}
-        {view === 'explore' && scope?.explore ? <ExploreView /> : dashboards.length ? <DashboardView /> : <div className="empty">Nothing is shared.</div>}
+        {view === 'explore' && scope?.explore ? (
+          <ExploreView />
+        ) : view === 'story' && stories.some((s) => s.id === storyId) ? (
+          <StoryPlayer key={storyId} inline story={stories.find((s) => s.id === storyId) as Story} />
+        ) : dashboards.length ? (
+          <DashboardView />
+        ) : (
+          <div className="empty">Nothing is shared.</div>
+        )}
       </main>
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (

@@ -195,6 +195,25 @@ export const tileSchema = z.discriminatedUnion('kind', [
   })
 ]);
 
+export const storySlideSchema = z.object({
+  id,
+  kind: z.enum(['chart', 'text']),
+  title: z.string().max(1024).optional(),
+  text: z.string().max(20_000).optional(),
+  worksheetId: id.optional(),
+  spec: vizSpecSchema.optional(),
+  highlight: z.array(scalar).max(500).optional(),
+  captionAt: z.enum(['side', 'below']).optional()
+});
+
+export const storySchema = z.object({
+  id,
+  name,
+  slides: z.array(storySlideSchema).max(300),
+  autoplay: z.number().min(0).max(600).optional(),
+  loop: z.boolean().optional()
+});
+
 export const projectSchema = z.object({
   formatVersion: z.number().int(),
   name: z.string().max(512),
@@ -254,6 +273,7 @@ export const projectSchema = z.object({
     })
     .optional(),
   privacy: z.object({ sensitive: z.array(z.string().max(1024)).max(10_000).optional() }).optional(),
+  stories: z.array(storySchema).max(200).optional(),
   theme: z.enum(['light', 'dark']).optional()
 });
 

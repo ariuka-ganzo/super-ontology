@@ -6,7 +6,7 @@ import type { LoadEntry, ShareStatus } from '@shared/api';
 import type { TableHealth } from '@shared/quality/checks';
 import { newId } from './ids';
 
-export type View = 'data' | 'model' | 'explore' | 'worksheet' | 'dashboard' | 'trust';
+export type View = 'data' | 'model' | 'explore' | 'worksheet' | 'dashboard' | 'story' | 'trust';
 
 export interface Toast {
   id: string;
@@ -62,6 +62,7 @@ interface State {
   explorationId: string | null;
   dashboardId: string | null;
   pageId: string | null;
+  storyId: string | null;
   tableId: string | null;
   theme: ThemeName;
   tableErrors: Record<string, string>;
@@ -134,6 +135,7 @@ export const useStore = create<State>((set, get) => ({
   explorationId: null,
   dashboardId: null,
   pageId: null,
+  storyId: null,
   tableId: null,
   theme: initialTheme(),
   tableErrors: {},
@@ -197,6 +199,7 @@ export const useStore = create<State>((set, get) => ({
       explorationId: project.explorations?.[0]?.id ?? null,
       dashboardId: db?.id ?? null,
       pageId: db?.pages[0]?.id ?? null,
+      storyId: project.stories?.[0]?.id ?? null,
       tableId: project.model.tables[0]?.id ?? null
     });
   },
@@ -210,7 +213,8 @@ export const useStore = create<State>((set, get) => ({
       const dash = get().project.dashboards.find((d) => d.id === dashId);
       const pageId = dash?.pages.some((p) => p.id === get().pageId) ? get().pageId : (dash?.pages[0]?.id ?? null);
       set({ view, dashboardId: dashId, pageId });
-    } else if (view === 'explore') set({ view, explorationId: id ?? get().explorationId ?? get().project.explorations?.[0]?.id ?? null });
+    } else if (view === 'story') set({ view, storyId: id ?? get().storyId ?? get().project.stories?.[0]?.id ?? null });
+    else if (view === 'explore') set({ view, explorationId: id ?? get().explorationId ?? get().project.explorations?.[0]?.id ?? null });
     else set({ view });
   },
   setPage(pageId) {
