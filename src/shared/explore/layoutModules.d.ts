@@ -14,7 +14,7 @@ declare module 'd3-force-3d' {
   export interface Force {
     (alpha: number): void;
     strength(v: number): this;
-    distance(v: number): this;
+    distance(v: number | ((link: unknown, i: number) => number)): this;
     theta(v: number): this;
   }
   export interface Simulation {
