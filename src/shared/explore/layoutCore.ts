@@ -144,17 +144,41 @@ export function separate(pos: Float32Array, sizes: Float32Array, passes = 24): v
   }
 }
 
+/**
+ * How long a 3D link is. The records linked to a hub (the employees of an office, say) sit on a shell
+ * around it, which grows with their number to keep the same room between them: a sphere's surface
+ * grows with the square of its radius. A link between two hubs is as long as both shells, so their
+ * records do not sink into each other.
+ */
+export function linkDistance(degreeA: number, degreeB: number): number {
+  const shell = (d: number): number => 11 * Math.sqrt(Math.max(0, d - 1));
+  return 38 + shell(degreeA) + shell(degreeB);
+}
+
+/** Links per node, from pairs of node indexes. */
+export function degrees(n: number, links: ArrayLike<number>): Uint32Array {
+  const deg = new Uint32Array(n);
+  for (let i = 0; i < links.length; i++) deg[links[i]]++;
+  return deg;
+}
+
 function spatial(job: LayoutJob): Layout {
   const n = job.positions.length / 3;
   const nodes: SimNode[] = Array.from({ length: n }, (_, i) => ({ x: job.positions[i * 3], y: job.positions[i * 3 + 1], z: job.positions[i * 3 + 2] }));
   const links = Array.from({ length: job.links.length / 2 }, (_, i) => ({ source: job.links[i * 2], target: job.links[i * 2 + 1] }));
+  const deg = degrees(n, job.links);
   const sim = forceSimulation(nodes, 3)
     .stop()
-    .force('link', forceLink(links).distance(38))
+    .force(
+      'link',
+      forceLink(links).distance((_: unknown, i: number) => linkDistance(deg[job.links[i * 2]], deg[job.links[i * 2 + 1]]))
+    )
     .force(
       'charge',
       forceManyBody()
-        .strength(-70)
+        // Records push each other apart harder than in a small graph: a ball of a thousand records
+        // shows on screen as a disc, and only wider gaps leave room to see between them.
+        .strength(-140)
         .theta(n > GROUPED ? 1.2 : 0.9)
     )
     .force('center', forceCenter())

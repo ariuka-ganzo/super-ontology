@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import SpriteText from 'three-spritetext';
 import { flatten, mix, parseColor, withAlpha } from '@shared/color';
+import { linkDistance } from '@shared/explore/layoutCore';
 import { BigGraph3D } from './bigGraph3d';
 import { ease, FONT } from './GraphCanvas';
 import { LayoutClient } from './layoutClient';
@@ -73,6 +74,8 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
   });
   const fitted = useRef(false);
   const big = useRef<BigGraph3D | null>(null);
+  /** Links per record in a small graph, for the length of its links. */
+  const linkCount = useRef(new Map<string, number>());
   const layout = useRef<LayoutClient | null>(null);
   /** Set once the person moves the camera: from then on it is left alone. */
   const moved = useRef(false);
@@ -303,7 +306,11 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
         setCounts((c) => ({ ...c, settled: true }));
       });
     f.d3Force('charge')?.strength(-70);
-    f.d3Force('link')?.distance(38);
+    // As in a large graph: the records around a hub get a shell that grows with their number.
+    (f.d3Force('link') as unknown as { distance(fn: (l: L) => number): void } | undefined)?.distance((l: L) => {
+      const deg = (x: string | N): number => linkCount.current.get(endId(x)) ?? 1;
+      return linkDistance(deg(l.source), deg(l.target));
+    });
     layout.current = new LayoutClient((pos, done) => {
       const b = big.current;
       if (!b || pos.length !== b.nodes.length * 3) return;
@@ -524,6 +531,9 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
         });
       }
     } else if (!b && (changed || wasBig)) {
+      const count = new Map<string, number>();
+      for (const l of nextLinks.values()) for (const end of [endId(l.source), endId(l.target)]) count.set(end, (count.get(end) ?? 0) + 1);
+      linkCount.current = count;
       f.graphData({ nodes: [...next.values()], links: [...nextLinks.values()] });
       setCounts({ nodes: next.size, edges: nextLinks.size, settled: false });
     } else if (rebuild) f.nodeThreeObject(f.nodeThreeObject());
