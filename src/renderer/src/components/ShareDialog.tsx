@@ -2,8 +2,11 @@
 // See docs/SHARING.md.
 import { useState } from 'react';
 import type { ShareMode, ShareStatus } from '@shared/api';
+import type { Story } from '@shared/types';
 import { useStore } from '../store';
 import { Modal } from './Modal';
+
+const NO_STORIES: Story[] = [];
 
 const MODES: { mode: ShareMode; label: string; detail: string }[] = [
   { mode: 'local', label: 'This computer only', detail: 'To check what viewers will see. Nobody else can open the link.' },
@@ -33,20 +36,26 @@ function StartSharing({ status }: { status: ShareStatus | null }): React.JSX.Ele
   const dashboards = useStore((s) => s.project.dashboards);
   const hasData = useStore((s) => s.project.model.tables.length > 0);
   const [ids, setIds] = useState<string[]>(() => dashboards.map((d) => d.id));
+  const stories = useStore((s) => s.project.stories) ?? NO_STORIES;
+  const [storyIds, setStoryIds] = useState<string[]>(() => stories.map((s) => s.id));
   const [explore, setExplore] = useState(false);
   const sensitiveCount = useStore((s) => s.project.privacy?.sensitive?.length ?? 0);
   const [sensitive, setSensitive] = useState(false);
   const [mode, setMode] = useState<ShareMode>('network');
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
-  const nothing = !ids.length && !explore;
+  const nothing = !ids.length && !explore && !storyIds.length;
   const noCloudflared = mode === 'internet' && status && !status.cloudflared;
 
   const start = async (): Promise<void> => {
     setStarting(true);
     setError(null);
     try {
-      const s = await window.ontology.shareStart(mode, { dashboardIds: ids, explore, sensitive: sensitive && sensitiveCount > 0 }, useStore.getState().project);
+      const s = await window.ontology.shareStart(
+        mode,
+        { dashboardIds: ids, storyIds, explore, sensitive: sensitive && sensitiveCount > 0 },
+        useStore.getState().project
+      );
       useStore.getState().setShare(s);
     } catch (e) {
       setError((e as Error).message);
@@ -68,6 +77,17 @@ function StartSharing({ status }: { status: ShareStatus | null }): React.JSX.Ele
           Dashboard: {d.name}
         </label>
       ))}
+      {stories.map((s) => (
+        <label className="opt" key={s.id}>
+          <input
+            type="checkbox"
+            checked={storyIds.includes(s.id)}
+            onChange={(e) => setStoryIds(e.target.checked ? [...storyIds, s.id] : storyIds.filter((x) => x !== s.id))}
+            data-testid="share-story"
+          />
+          Story: {s.name}
+        </label>
+      ))}
       <label className="opt">
         <input type="checkbox" checked={explore} onChange={(e) => setExplore(e.target.checked)} data-testid="share-explore" />
         Explore (records and patterns)
@@ -75,7 +95,7 @@ function StartSharing({ status }: { status: ShareStatus | null }): React.JSX.Ele
       <p className="faint">
         {explore
           ? 'Explore shows every record of every table, so viewers can see all of the project’s data.'
-          : 'Viewers can only read the fields the shared dashboards use.'}
+          : 'Viewers can only read the fields the shared dashboards and stories use.'}
       </p>
       {sensitiveCount > 0 && (
         <>
@@ -123,6 +143,7 @@ function Sharing({ status }: { status: ShareStatus }): React.JSX.Element {
   const [copied, setCopied] = useState<string | null>(null);
   const toast = useStore((s) => s.toast);
   const dashboards = useStore((s) => s.project.dashboards);
+  const stories = useStore((s) => s.project.stories);
   const stop = async (): Promise<void> => useStore.getState().setShare(await window.ontology.shareStop());
   const copy = async (url: string): Promise<void> => {
     await window.ontology.copyText(url);
@@ -139,7 +160,10 @@ function Sharing({ status }: { status: ShareStatus }): React.JSX.Element {
     </div>
   );
   const shared = status.scope;
-  const names = dashboards.filter((d) => shared?.dashboardIds.includes(d.id)).map((d) => d.name);
+  const names = [
+    ...dashboards.filter((d) => shared?.dashboardIds.includes(d.id)).map((d) => d.name),
+    ...(stories ?? []).filter((s) => shared?.storyIds?.includes(s.id)).map((s) => s.name)
+  ];
   return (
     <div className="col share-dialog" data-testid="share-running">
       <p>

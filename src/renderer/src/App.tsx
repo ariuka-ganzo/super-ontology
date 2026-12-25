@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { MenuAction } from '@shared/api';
+import type { Project, Story } from '@shared/types';
 import { chooseAndImport, chooseAndImportFolder, importPaths, newProjectAction, openProject, openSample, refreshAll, saveProject } from './actions';
 import { MenuItem, Popover } from './components/Popover';
 import { Modal } from './components/Modal';
@@ -16,6 +17,8 @@ import { DashboardView } from './views/DashboardView';
 import { DataView } from './views/DataView';
 import { ExploreView } from './views/ExploreView';
 import { ModelView } from './views/ModelView';
+import { StoryView } from './views/StoryView';
+import { newStory } from '@shared/story/story';
 import { TrustView } from './views/TrustView';
 import { WorksheetView } from './views/WorksheetView';
 
@@ -29,6 +32,8 @@ export function Logo(): React.JSX.Element {
     </svg>
   );
 }
+
+const NO_STORIES: Story[] = [];
 
 function isTextField(el: Element | null): boolean {
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el as HTMLElement).isContentEditable);
@@ -149,6 +154,7 @@ export function App(): React.JSX.Element {
         {view === 'explore' && <ExploreView />}
         {view === 'worksheet' && <WorksheetView />}
         {view === 'dashboard' && <DashboardView />}
+        {view === 'story' && <StoryView />}
         {view === 'trust' && <TrustView />}
       </main>
       {dropping && <div className="dropzone">Drop files or folders to import them</div>}
@@ -255,12 +261,14 @@ function Nav(): React.JSX.Element {
   const dashboards = useStore((s) => s.project.dashboards);
   const wsId = useStore((s) => s.worksheetId);
   const dbId = useStore((s) => s.dashboardId);
+  const stories = useStore((s) => s.project.stories ?? NO_STORIES);
+  const storyId = useStore((s) => s.storyId);
   const tables = useStore((s) => s.project.model.tables.length);
   const errors = useStore((s) => Object.keys(s.tableErrors).length);
   const failingChecks = useStore((s) => Object.values(s.health).filter((h) => h.results.some((r) => r.status === 'fail')).length);
   const go = useStore((s) => s.go);
   const update = useStore((s) => s.update);
-  const [menu, setMenu] = useState<{ el: HTMLElement; kind: 'worksheet' | 'dashboard'; id: string } | null>(null);
+  const [menu, setMenu] = useState<{ el: HTMLElement; kind: 'worksheet' | 'dashboard' | 'story'; id: string } | null>(null);
 
   const item = (v: View, label: string, icon: string, extra?: React.ReactNode): React.JSX.Element => (
     <button className={`nav-item${view === v ? ' active' : ''}`} onClick={() => go(v)} data-testid={`nav-${v}`}>
@@ -280,6 +288,13 @@ function Nav(): React.JSX.Element {
     update((p) => void p.dashboards.push(d));
     go('dashboard', d.id);
   };
+  const addStory = (): void => {
+    const st = newStory(newId('s'), `Story ${stories.length + 1}`);
+    update((p) => void (p.stories ??= []).push(st));
+    go('story', st.id);
+  };
+  const listOf = (p: Project, kind: 'worksheet' | 'dashboard' | 'story'): { id: string; name: string }[] =>
+    kind === 'worksheet' ? p.worksheets : kind === 'dashboard' ? p.dashboards : (p.stories ?? []);
 
   return (
     <nav className="nav">
@@ -340,16 +355,34 @@ function Nav(): React.JSX.Element {
           <span className="label">{d.name}</span>
         </button>
       ))}
+      <div className="nav-section">
+        <h3 className="grow">Stories</h3>
+        <button className="small ghost" onClick={addStory} title="New story: slides of charts to present" data-testid="add-story">
+          +
+        </button>
+      </div>
+      {stories.map((st) => (
+        <button
+          key={st.id}
+          className={`nav-item${view === 'story' && storyId === st.id ? ' active' : ''}`}
+          onClick={() => go('story', st.id)}
+          onContextMenu={(e) => (e.preventDefault(), setMenu({ el: e.currentTarget, kind: 'story', id: st.id }))}
+          title="Right-click to rename, duplicate or delete"
+          data-testid="nav-story"
+        >
+          <span className="icon">▶</span>
+          <span className="label">{st.name}</span>
+        </button>
+      ))}
       {menu && (
         <Popover anchor={menu.el} onClose={() => setMenu(null)}>
           <MenuItem
             onClick={() => {
-              const list = menu.kind === 'worksheet' ? worksheets : dashboards;
-              const cur = list.find((x) => x.id === menu.id);
+              const cur = listOf(useStore.getState().project, menu.kind).find((x) => x.id === menu.id);
               const n = window.prompt('Name', cur?.name ?? '');
               if (n?.trim())
                 update((p) => {
-                  const target = (menu.kind === 'worksheet' ? p.worksheets : p.dashboards).find((x) => x.id === menu.id);
+                  const target = listOf(p, menu.kind).find((x) => x.id === menu.id);
                   if (target) target.name = n.trim();
                 });
               setMenu(null);
@@ -357,6 +390,21 @@ function Nav(): React.JSX.Element {
           >
             Rename
           </MenuItem>
+          {menu.kind === 'story' && (
+            <MenuItem
+              onClick={() => {
+                const src = stories.find((s) => s.id === menu.id);
+                if (src) {
+                  const copy = { ...structuredClone(src), id: newId('s'), name: `${src.name} copy` };
+                  update((p) => void (p.stories ??= []).push(copy));
+                  go('story', copy.id);
+                }
+                setMenu(null);
+              }}
+            >
+              Duplicate
+            </MenuItem>
+          )}
           {menu.kind === 'worksheet' && (
             <MenuItem
               onClick={() => {
@@ -376,7 +424,8 @@ function Nav(): React.JSX.Element {
             onClick={() => {
               update((p) => {
                 if (menu.kind === 'worksheet') p.worksheets = p.worksheets.filter((w) => w.id !== menu.id);
-                else p.dashboards = p.dashboards.filter((d) => d.id !== menu.id);
+                else if (menu.kind === 'dashboard') p.dashboards = p.dashboards.filter((d) => d.id !== menu.id);
+                else p.stories = (p.stories ?? []).filter((s) => s.id !== menu.id);
               });
               setMenu(null);
             }}

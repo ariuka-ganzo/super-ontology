@@ -1,6 +1,6 @@
-import { forwardRef, useEffect, useState } from 'react';
+import { forwardRef, useEffect, useRef, useState } from 'react';
 import { chartFits, CHART_LABELS, recommendCharts, resolveChartType, viewShape } from '@shared/recommend/recommend';
-import type { FilterDef, QueryResult, VizSpec } from '@shared/types';
+import type { FilterDef, QueryResult, Scalar, VizSpec } from '@shared/types';
 import { Chart, type ChartHandle } from '../chart/Chart';
 import { useVizQuery } from '../query';
 import { useStore } from '../store';
@@ -12,14 +12,21 @@ interface Props {
   onMarkClick?: (rowIndex: number, result: QueryResult) => void;
   compact?: boolean;
   onResult?: (r: QueryResult | null) => void;
+  /** Values of the first dimension to highlight (a story slide's). */
+  highlight?: Scalar[];
+  motion?: 'normal' | 'story' | 'none';
 }
 
 /** Runs a view's query and draws it, with notices for truncation, warnings, errors and slow queries. */
-export const ViewChart = forwardRef<ChartHandle, Props>(function ViewChart({ spec, externalFilters, selectedKey, onMarkClick, compact, onResult }, ref) {
+export const ViewChart = forwardRef<ChartHandle, Props>(function ViewChart(
+  { spec, externalFilters, selectedKey, onMarkClick, compact, onResult, highlight, motion },
+  ref
+) {
   const model = useStore((s) => s.project.model);
   const hasFields = spec.columns.length + spec.rows.length + spec.tooltip.length + (spec.color ? 1 : 0) + (spec.size ? 1 : 0) + (spec.label ? 1 : 0) > 0;
   const q = useVizQuery(model, hasFields ? spec : null, externalFilters);
   const [slow, setSlow] = useState(false);
+  const drawn = useRef<{ spec: VizSpec; result: QueryResult } | null>(null);
 
   useEffect(() => {
     if (!q.loading) {
@@ -41,8 +48,12 @@ export const ViewChart = forwardRef<ChartHandle, Props>(function ViewChart({ spe
       </div>
     );
 
-  const type = resolveChartType(spec, model);
-  const shape = viewShape(spec, model);
+  // A result always draws with the view it was run for: until a changed view's result arrives, the
+  // chart keeps the old view and its result, so the two match and the chart can animate to the new one.
+  if (q.result !== drawn.current?.result) drawn.current = q.result ? { spec, result: q.result } : null;
+  const shown = drawn.current?.spec ?? spec;
+  const type = resolveChartType(shown, model);
+  const shape = viewShape(shown, model);
   const fits = chartFits(type, shape);
   const result = q.result;
 
@@ -83,11 +94,13 @@ export const ViewChart = forwardRef<ChartHandle, Props>(function ViewChart({ spe
           <Chart
             ref={ref}
             type={type}
-            spec={spec}
+            spec={shown}
             result={result}
             selectedKey={selectedKey}
             onMarkClick={onMarkClick ? (ri) => onMarkClick(ri, result) : undefined}
             compact={compact}
+            highlight={highlight}
+            motion={motion}
           />
         )}
       </div>

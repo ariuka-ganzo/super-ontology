@@ -1,7 +1,7 @@
 import * as echarts from 'echarts';
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import type { ChartType, QueryResult, Scalar, VizSpec } from '@shared/types';
-import { bind, buildOption, DARK, fmt, LIGHT, rowKey, type Bound } from './options';
+import { bind, buildOption, DARK, fmt, highlighted, LIGHT, withMotion, type Bound } from './options';
 import { useStore } from '../store';
 
 export interface ChartHandle {
@@ -16,9 +16,16 @@ interface Props {
   selectedKey?: string;
   onMarkClick?: (rowIndex: number) => void;
   compact?: boolean;
+  /** Values of the first dimension to highlight (a story slide's). */
+  highlight?: Scalar[];
+  /** 'story' morphs smoothly from one slide's state to the next; 'none' draws at once, for printing. */
+  motion?: 'normal' | 'story' | 'none';
 }
 
-export const Chart = forwardRef<ChartHandle, Props>(function Chart({ type, spec, result, selectedKey, onMarkClick, compact }, ref) {
+export const Chart = forwardRef<ChartHandle, Props>(function Chart(
+  { type, spec, result, selectedKey, onMarkClick, compact, highlight, motion = 'normal' },
+  ref
+) {
   const themeName = useStore((s) => s.theme);
   const theme = themeName === 'dark' ? DARK : LIGHT;
   const el = useRef<HTMLDivElement>(null);
@@ -26,7 +33,10 @@ export const Chart = forwardRef<ChartHandle, Props>(function Chart({ type, spec,
   const clickRef = useRef(onMarkClick);
   clickRef.current = onMarkClick;
 
-  const option = useMemo(() => buildOption({ type, spec, result, theme, selectedKey, compact }), [type, spec, result, theme, selectedKey, compact]);
+  const option = useMemo(
+    () => withMotion(buildOption({ type, spec, result, theme, selectedKey, compact, highlight }), motion),
+    [type, spec, result, theme, selectedKey, compact, highlight, motion]
+  );
 
   // SVG keeps marks crisp and individually addressable; very large results use the faster canvas.
   const renderer: 'svg' | 'canvas' = result.rows.length <= 3000 ? 'svg' : 'canvas';
@@ -57,7 +67,12 @@ export const Chart = forwardRef<ChartHandle, Props>(function Chart({ type, spec,
       const ri = (p.data as { ri?: number } | undefined)?.ri;
       if (typeof ri === 'number') clickRef.current?.(ri);
     });
-    const ro = new ResizeObserver(() => chart.resize());
+    // Only when the size really changes: the observer also fires once on start, and a resize ends any
+    // running animation at once, which would skip a chart's entrance and a story slide's transition.
+    const host = el.current;
+    const ro = new ResizeObserver(() => {
+      if (host.clientWidth !== chart.getWidth() || host.clientHeight !== chart.getHeight()) chart.resize();
+    });
     ro.observe(el.current);
     return () => {
       ro.disconnect();
@@ -75,7 +90,7 @@ export const Chart = forwardRef<ChartHandle, Props>(function Chart({ type, spec,
   if (option) return <div ref={el} className="chart-canvas" data-testid="echart" />;
   if (type === 'kpi') return <Kpis spec={spec} result={result} />;
   if (type === 'pivot') return <Pivot spec={spec} result={result} />;
-  return <ResultTable spec={spec} result={result} selectedKey={selectedKey} onRowClick={onMarkClick} />;
+  return <ResultTable spec={spec} result={result} selectedKey={selectedKey} highlight={highlight} onRowClick={onMarkClick} />;
 });
 
 function Kpis({ spec, result }: { spec: VizSpec; result: QueryResult }): React.JSX.Element {
@@ -101,11 +116,13 @@ function ResultTable({
   spec,
   result,
   selectedKey,
+  highlight,
   onRowClick
 }: {
   spec: VizSpec;
   result: QueryResult;
   selectedKey?: string;
+  highlight?: Scalar[];
   onRowClick?: (ri: number) => void;
 }): React.JSX.Element {
   const L = bind(spec, result);
@@ -124,8 +141,8 @@ function ResultTable({
         </thead>
         <tbody>
           {result.rows.map((r, ri) => {
-            const k = rowKey(L, r);
-            const cls = selectedKey === undefined ? '' : k === selectedKey ? 'selected' : 'dimmed';
+            const h = highlighted(L, r, selectedKey, highlight);
+            const cls = h === undefined ? '' : h ? 'selected' : 'dimmed';
             return (
               <tr key={ri} className={cls} onClick={() => onRowClick?.(ri)}>
                 {cols.map((c) => (

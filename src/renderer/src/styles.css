@@ -2887,3 +2887,328 @@ button.share-on {
 .gallery-needs.fits {
   color: var(--good, #2b9a74);
 }
+
+/* Stories (v0.10): see docs/STORIES.md. Slides size their text by the frame's height (cqh). */
+.story-editor {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr) 290px;
+}
+.story-slides {
+  border-right: 1px solid var(--border);
+  background: var(--panel);
+  overflow: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.story-thumb {
+  display: grid;
+  grid-template-columns: 20px 16px 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  cursor: pointer;
+  user-select: none;
+  font-size: 13px;
+}
+.story-thumb:hover {
+  border-color: var(--border-strong);
+}
+.story-thumb.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.story-thumb.dragging {
+  opacity: 0.5;
+}
+.thumb-num {
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.thumb-kind {
+  color: var(--muted);
+}
+.thumb-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.story-hint {
+  font-size: 12px;
+  padding: 6px 2px;
+  line-height: 1.5;
+}
+.story-stage {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.story-stage .slide-frame {
+  width: 100%;
+  max-width: calc((100vh - 150px) * 16 / 9);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+}
+.story-panel {
+  border-left: 1px solid var(--border);
+  background: var(--panel);
+  overflow: auto;
+  padding: 12px;
+}
+.story-form {
+  gap: 12px;
+}
+.story-form h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.story-form textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+}
+.story-form input:not([type='checkbox']),
+.story-form select {
+  width: 100%;
+}
+.field-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.story-values {
+  max-height: 200px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 4px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+.story-auto {
+  font-size: 13px;
+  color: var(--muted);
+  gap: 6px;
+}
+
+.slide-frame {
+  aspect-ratio: 16 / 9;
+  container-type: size;
+  background: var(--panel);
+  border-radius: var(--radius);
+  overflow: hidden;
+  position: relative;
+}
+.slide {
+  position: absolute;
+  inset: 0;
+  padding: 5cqh 4.5cqh;
+  display: grid;
+  gap: 3cqh;
+  color: var(--text);
+}
+.slide h1 {
+  font-size: 9cqh;
+  line-height: 1.1;
+  margin: 0 0 3cqh;
+  letter-spacing: -0.01em;
+}
+.slide h2 {
+  font-size: 5.2cqh;
+  line-height: 1.15;
+  margin: 0 0 2cqh;
+}
+.slide p {
+  font-size: 3.3cqh;
+  line-height: 1.45;
+  margin: 0 0 1.6cqh;
+  color: var(--muted);
+}
+.slide p b {
+  color: var(--text);
+}
+.slide-text {
+  place-items: center;
+  text-align: center;
+}
+.slide-text .slide-words {
+  max-width: 80%;
+}
+.slide-text p {
+  font-size: 4.2cqh;
+}
+.slide-chart.caption-side {
+  grid-template-columns: minmax(0, 32fr) minmax(0, 68fr);
+  align-items: center;
+}
+.slide-chart.caption-below {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.slide-chart.caption-below .slide-words {
+  order: 0;
+}
+.slide-chart.no-words {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+.slide-chart.no-words .slide-words {
+  display: none;
+}
+.slide-chart-box {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  position: relative;
+}
+.slide-chart.caption-below .slide-chart-box {
+  height: auto;
+}
+.slide .chart-box {
+  border: none;
+  background: transparent;
+}
+.fade-in {
+  animation: story-fade 0.5s ease both;
+}
+@keyframes story-fade {
+  from {
+    opacity: 0;
+    transform: translateY(1.5cqh);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.story-player {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+.story-player.inline {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  height: 100%;
+  background: var(--bg);
+}
+.player-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.player-stage .slide-frame {
+  width: 100%;
+  max-width: calc((100vh - 90px) * 16 / 9);
+}
+.story-player.inline .player-stage .slide-frame {
+  max-width: calc((100vh - 160px) * 16 / 9);
+  box-shadow: var(--shadow);
+}
+.player-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+}
+.player-bar > button.ghost:not(.small) {
+  font-size: 22px;
+  line-height: 1;
+  padding: 2px 12px;
+}
+.player-dots {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-width: 50vw;
+}
+.player-dot {
+  width: 10px;
+  height: 10px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: var(--border-strong);
+}
+.player-dot.active {
+  background: var(--accent);
+  transform: scale(1.25);
+}
+.player-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 13px;
+}
+.player-progress {
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left;
+  animation: story-progress linear both;
+}
+@keyframes story-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* A story exported as PDF: one slide per landscape page, drawn above the app while it prints. */
+.story-print {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  overflow: auto;
+  background: var(--bg);
+}
+.story-page {
+  width: 270mm;
+  margin: 0 auto 8mm;
+}
+.story-page .slide-frame {
+  border-radius: 0;
+}
+@media print {
+  body.printing-story .app > :not(.main),
+  body.printing-story .main > .view > :not(.story-print) {
+    display: none !important;
+  }
+  body.printing-story .story-print {
+    position: static;
+    overflow: visible;
+    background: #fff;
+  }
+  body.printing-story .story-page {
+    break-after: page;
+    margin: 0;
+  }
+  body.printing-story .story-page:last-child {
+    break-after: auto;
+  }
+}

@@ -333,6 +333,37 @@ export interface Dashboard {
   pages: DashboardPage[];
 }
 
+/**
+ * One slide of a story. A chart slide keeps its own copy of a worksheet's view, captured when it was
+ * added, so later slides can show the same chart in other states. See docs/STORIES.md.
+ */
+export interface StorySlide {
+  id: string;
+  kind: 'chart' | 'text';
+  title?: string;
+  /** The caption, or a text slide's text. A blank line starts a paragraph; **bold** is bold. */
+  text?: string;
+  /** Chart slides: the worksheet the view was captured from. */
+  worksheetId?: string;
+  /** Chart slides: the view as captured, with this slide's chart type. */
+  spec?: VizSpec;
+  /** Values of the chart's first dimension to highlight; the others are dimmed. */
+  highlight?: Scalar[];
+  /** Where a chart slide's title and caption go. */
+  captionAt?: 'side' | 'below';
+}
+
+/** A story: slides presented one after another. Format 8. */
+export interface Story {
+  id: string;
+  name: string;
+  slides: StorySlide[];
+  /** Seconds per slide when playing by itself; missing or 0 for manual. */
+  autoplay?: number;
+  /** Start again after the last slide when playing by itself. */
+  loop?: boolean;
+}
+
 export type ThemeName = 'light' | 'dark';
 
 /** A saved Explore graph: see docs/EXPLORE.md. */
@@ -402,7 +433,7 @@ export interface Lever {
  * (Project.explorations); 4 added expansions and what-if scenarios to them; 5 added folder sources
  * (TableSource.folder) and automatic refresh (TableDef.refresh); 6 added the records view's settings
  * (Project.ontology); 7 added quality checks (TableDef.checks) and sensitive fields (Project.privacy);
- * 8 added template chart types (VizSpec.chartType). Older files open unchanged.
+ * 8 added template chart types (VizSpec.chartType) and stories (Project.stories). Older files open unchanged.
  * Older app versions refuse newer files instead of silently ignoring what they do not understand.
  */
 export const FORMAT_VERSION = 8;
@@ -419,6 +450,8 @@ export interface Project {
   ontology?: OntologySettings;
   /** Sensitive fields (format 7). */
   privacy?: PrivacySettings;
+  /** Stories: slides of charts and text to present (format 8). */
+  stories?: Story[];
   theme?: ThemeName;
 }
 

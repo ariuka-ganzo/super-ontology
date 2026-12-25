@@ -5,6 +5,7 @@
 // source queries, and every query they send is run against the owner's model, not the one they send.
 import { WHATIF_CALC_ID } from '../explore/whatif';
 import { fieldColumns } from '../formula/columns';
+import { storySpecs } from '../story/story';
 import type { FieldRef, FilterDef, Model, Project, VizSpec } from '../types';
 
 /** Who can open the link: this computer only, devices on the same network, or anyone on the internet. */
@@ -15,6 +16,8 @@ export interface ShareScope {
   dashboardIds: string[];
   /** Whether viewers can use Explore, which can show every record of every table. */
   explore: boolean;
+  /** The stories viewers can play (format 8). */
+  storyIds?: string[];
   /** Whether viewers see the fields marked sensitive (Project.privacy). Hidden when false or missing. */
   sensitive?: boolean;
 }
@@ -73,8 +76,13 @@ function sharedDashboards(p: Project, scope: ShareScope): Project['dashboards'] 
   return p.dashboards.filter((d) => ids.has(d.id));
 }
 
+function sharedStories(p: Project, scope: ShareScope): Project['stories'] {
+  const ids = new Set(scope.storyIds ?? []);
+  return (p.stories ?? []).filter((s) => ids.has(s.id));
+}
+
 /**
- * The project as viewers receive it: the shared dashboards and the worksheets they show, Explore's
+ * The project as viewers receive it: the shared dashboards and stories, the worksheets they show, Explore's
  * settings when Explore is shared, and the model without where its data comes from.
  */
 export function sharedProject(p: Project, scope: ShareScope): Project {
@@ -93,6 +101,7 @@ export function sharedProject(p: Project, scope: ShareScope): Project {
     },
     worksheets: p.worksheets.filter((w) => used.has(w.id)),
     dashboards,
+    stories: sharedStories(p, scope),
     explorations: scope.explore ? hideInExplorations(p.explorations, p.model, hidden) : [],
     ontology: scope.explore ? hideInOntology(p.ontology, hidden) : undefined
   };
@@ -124,9 +133,10 @@ function hideInOntology(o: Project['ontology'], hidden: string[]): Project['onto
   return { ...o, types, valueLinks: o.valueLinks?.filter((v) => !set.has(v)) };
 }
 
-/** The fields the shared dashboards read, which is all a dashboards-only link may query. */
+/** The fields the shared dashboards and stories read, which is all a link without Explore may query. */
 export function dashboardFields(p: Project, scope: ShareScope): Set<string> {
   const out = new Set<string>();
+  for (const spec of storySpecs(p, scope.storyIds ?? [])) for (const f of specFields(spec)) out.add(fieldKey(f));
   const sheets = new Map(p.worksheets.map((w) => [w.id, w]));
   for (const d of sharedDashboards(p, scope))
     for (const page of d.pages)
