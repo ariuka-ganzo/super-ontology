@@ -14,6 +14,7 @@ import { itemLabel } from '@shared/compiler/compile';
 import { calcInfo } from '@shared/formula/check';
 import { chartSlide, newStory } from '@shared/story/story';
 import { CHART_INFO, CHART_LABELS, chartFits, recommendCharts, resolveChartType, viewShape } from '@shared/recommend/recommend';
+import { canShowTotal } from '@shared/totals';
 import {
   CHART_TYPES,
   DATE_LEVELS,
@@ -666,6 +667,22 @@ function ChartTypes({ spec, edit }: { spec: VizSpec; edit: (fn: (s: VizSpec) => 
         <div className="reco" data-testid="recommendation">
           Recommended: <b>{CHART_LABELS[best.type]}</b>. {best.reason}.
         </div>
+      )}
+      {canShowTotal(spec, current) && (
+        <label className="row" style={{ fontSize: 12 }} title={current === 'table' ? 'Add a total row under the table' : 'Add a Total bar after the others'}>
+          <input
+            type="checkbox"
+            data-testid="show-total"
+            checked={!!spec.showTotal}
+            onChange={(e) =>
+              edit((s) => {
+                if (e.target.checked) s.showTotal = true;
+                else delete s.showTotal;
+              })
+            }
+          />
+          Show total
+        </label>
       )}
     </div>
   );

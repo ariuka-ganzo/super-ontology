@@ -16,6 +16,8 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import type { CardinalityResult, ColumnProfile, ImportGuard, ImportResult, PrepareResult, PreviewResult, QueryRequest } from '@shared/api';
 import { compileViz, type CompiledQuery } from '@shared/compiler/compile';
+import { resolveChartType } from '@shared/recommend/recommend';
+import { alignTotal, totalSkipsFilters, totalSpec } from '@shared/totals';
 import { duckTypeToDataType, engineTableName, quoteIdent as q, sqlType } from '@shared/compiler/sql';
 import { classifyCardinality } from '@shared/model/relationships';
 import { candidates, judge, measurable, type ColumnStats, type Discovery, type Measured } from '@shared/model/discover';
@@ -564,7 +566,21 @@ export class Engine {
       const rows = convertRows(r.getRowsJS(), r.columnTypes());
       const truncated = rows.length > compiled.maxRows;
       if (truncated) rows.length = compiled.maxRows;
-      return { columns: compiled.columns, rows, truncated, limit: compiled.maxRows, warnings: compiled.warnings, elapsedMs: Date.now() - started };
+      const warnings = [...compiled.warnings];
+      let total: Scalar[][] | undefined;
+      const ts = totalSpec(req.spec, resolveChartType(req.spec, req.model));
+      if (ts && rows.length) {
+        try {
+          const tq = compileViz(ts, req.model, { externalFilters: req.externalFilters, maxRows: 1000 });
+          const tr = await c.runAndReadAll(tq.sql, tq.params);
+          total = alignTotal(compiled.columns, tq.columns, convertRows(tr.getRowsJS(), tr.columnTypes()));
+          if (totalSkipsFilters(req.spec)) warnings.push('The total includes rows that filters on measures hide.');
+        } catch (e) {
+          if (/interrupt/i.test(cleanMessage(e))) throw e;
+          warnings.push(`The total could not be worked out: ${cleanMessage(e)}`);
+        }
+      }
+      return { columns: compiled.columns, rows, truncated, limit: compiled.maxRows, warnings, elapsedMs: Date.now() - started, ...(total ? { total } : {}) };
     } catch (e) {
       if (e instanceof EngineError) throw e;
       const msg = cleanMessage(e);

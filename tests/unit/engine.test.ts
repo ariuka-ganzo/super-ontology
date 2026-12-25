@@ -233,6 +233,40 @@ describe('queries', () => {
     expect(t.rows).toHaveLength(1);
   });
 
+  it('works out a grand total with its own query, right for averages and counts too', async () => {
+    const m = await model();
+    const base = req(m).spec;
+    const spec = {
+      ...base,
+      showTotal: true,
+      rows: [
+        base.rows[0],
+        { id: 'avg', field: { kind: 'column' as const, table: 'a', column: 'amount' }, role: 'measure' as const, agg: 'AVG' as const },
+        { id: 'n', field: { kind: 'column' as const, table: 'a', column: 'name' }, role: 'measure' as const, agg: 'COUNT' as const }
+      ]
+    };
+    const r = await engine.query({ ...req(m), spec });
+    expect(r.rows).toEqual([
+      [false, 20, 20, 1],
+      [true, 40.5, 20.25, 1]
+    ]);
+    // Sum 60.5 over three rows: the average of all rows is 20.17, not the average of the two bars.
+    expect(r.total).toHaveLength(1);
+    expect(r.total?.[0][0]).toBeNull();
+    expect(r.total?.[0][1]).toBe(60.5);
+    expect(r.total?.[0][2]).toBeCloseTo(60.5 / 3);
+    expect(r.total?.[0][3]).toBe(2);
+    // Off by default, and a filter on a measure is left out of the total with a note.
+    expect((await engine.query(req(m))).total).toBeUndefined();
+    const filtered = await engine.query({
+      ...req(m),
+      spec: { ...spec, filters: [{ id: 'f', kind: 'measure', field: base.rows[0].field, agg: 'SUM', op: '>', value: 30 }] }
+    });
+    expect(filtered.rows).toEqual([[true, 40.5, 20.25, 1]]);
+    expect(filtered.total?.[0][1]).toBe(60.5);
+    expect(filtered.warnings.join(' ')).toMatch(/filters on measures/);
+  });
+
   it('streams CSV export with escaping', async () => {
     const m = await model();
     let csv = '';
