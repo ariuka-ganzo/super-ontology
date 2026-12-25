@@ -1,6 +1,6 @@
 {
   "name": "super-ontology",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Free, open-source desktop app for exploring local data and building interactive dashboards.",
   "main": "out/main/index.js",
   "author": "Super Ontology contributors",
