@@ -1,5 +1,6 @@
 import type { EChartsOption, SeriesOption } from 'echarts';
 import { formatValue } from '@shared/format';
+import { TOTAL_CHARTS, TOTAL_LABEL } from '@shared/totals';
 import type { ChartType, OutputColumn, QueryResult, Scalar, ShelfItem, VizSpec } from '@shared/types';
 import { TEMPLATE_CHARTS, templateOption } from './templates';
 
@@ -165,6 +166,11 @@ export function withMotion(option: EChartsOption | null, motion: 'normal' | 'sto
   return { ...option, series, animationDuration: 700, animationDurationUpdate: 900, animationEasingUpdate: 'cubicInOut' };
 }
 
+/** Bar types that draw a grand total as one more bar. */
+function isTotalBar(type: ChartType): boolean {
+  return TOTAL_CHARTS.has(type) && type !== 'table';
+}
+
 /** Builds the ECharts option for chart types drawn on a canvas. Returns null for HTML ones. */
 export function buildOption({ type, spec, result, theme, selectedKey, compact, highlight }: BuildArgs): EChartsOption | null {
   if (type === 'table' || type === 'pivot' || type === 'kpi') return null;
@@ -177,13 +183,16 @@ export function buildOption({ type, spec, result, theme, selectedKey, compact, h
   };
 
   const tooltipHtml = (ri: number): string => {
-    const row = rows[ri];
+    const total = ri < 0;
+    const row = total ? result.total?.[-1 - ri] : rows[ri];
+    if (!row) return '';
     const seen = new Set<number>();
     const lines: string[] = [];
     for (const b of [...L.dims, ...L.measures]) {
       if (seen.has(b.index)) continue;
       seen.add(b.index);
-      lines.push(`<span style="color:${theme.muted}">${escapeHtml(b.col.label)}</span>&nbsp;&nbsp;<b>${escapeHtml(fmt(b, row[b.index]))}</b>`);
+      const v = total && b.col.role === 'dimension' && row[b.index] === null ? TOTAL_LABEL : fmt(b, row[b.index]);
+      lines.push(`<span style="color:${theme.muted}">${escapeHtml(b.col.label)}</span>&nbsp;&nbsp;<b>${escapeHtml(v)}</b>`);
     }
     return lines.join('<br/>');
   };
@@ -352,6 +361,11 @@ export function buildOption({ type, spec, result, theme, selectedKey, compact, h
   }
   const catLabel = (r: Scalar[]): string => (catDims.length ? catDims.map((d) => fmt(d, r[d.index])).join(' · ') : 'All');
   const categories = [...new Set(rows.map(catLabel))];
+  // The grand total is one more bar at the end. Total rows carry negative row indexes (-1 for the
+  // first), so tooltips can find them and clicks leave them alone.
+  const totals = !isTotalBar(type) || !catDims.length || (seriesDim && seriesDim !== L.color) ? [] : (result.total ?? []);
+  const totalAt = totals.length ? categories.length : -1;
+  if (totals.length) categories.push(TOTAL_LABEL);
   const catIndex = new Map(categories.map((c, i) => [c, i]));
   const colorMeasure = L.color?.col.role === 'measure' && !splitByOther ? L.color : undefined;
   const [clo, chi] = colorMeasure ? extent(rows.map((r) => numeric(r[colorMeasure.index]))) : [0, 0];
@@ -375,6 +389,12 @@ export function buildOption({ type, spec, result, theme, selectedKey, compact, h
       const op = opacity(ri);
       if (op !== undefined) d.itemStyle = { ...d.itemStyle, opacity: op };
       data[ci] = d;
+    });
+    totals.forEach((r, k) => {
+      if (!filter(r)) return;
+      const d: Datum = { value: r[m.index], ri: -1 - k, itemStyle: colorMeasure ? { color: theme.ramp[1] } : {} };
+      if (label) d.lbl = fmt(label, r[label.index]);
+      data[totalAt] = d;
     });
     series.push({
       type: isLine ? 'line' : 'bar',

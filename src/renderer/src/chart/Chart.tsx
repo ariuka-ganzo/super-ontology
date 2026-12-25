@@ -1,5 +1,6 @@
 import * as echarts from 'echarts';
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { TOTAL_LABEL } from '@shared/totals';
 import type { ChartType, QueryResult, Scalar, VizSpec } from '@shared/types';
 import { bind, buildOption, DARK, fmt, highlighted, LIGHT, withMotion, type Bound } from './options';
 import { useStore } from '../store';
@@ -65,7 +66,8 @@ export const Chart = forwardRef<ChartHandle, Props>(function Chart(
     inst.current = chart;
     chart.on('click', (p) => {
       const ri = (p.data as { ri?: number } | undefined)?.ri;
-      if (typeof ri === 'number') clickRef.current?.(ri);
+      // Total bars have negative row indexes: they are not one mark to filter by.
+      if (typeof ri === 'number' && ri >= 0) clickRef.current?.(ri);
     });
     // Only when the size really changes: the observer also fires once on start, and a resize ends any
     // running animation at once, which would skip a chart's entrance and a story slide's transition.
@@ -154,6 +156,20 @@ function ResultTable({
             );
           })}
         </tbody>
+        {result.total?.[0] && (
+          <tfoot>
+            <tr className="total-row" data-testid="total-row">
+              {cols.map((c, i) => {
+                const v = result.total?.[0][c.index] ?? null;
+                return (
+                  <td key={c.item.id} className={isNum(c) ? 'num' : ''}>
+                    {c.col.role === 'dimension' ? (i === 0 ? TOTAL_LABEL : '') : fmt(c, v)}
+                  </td>
+                );
+              })}
+            </tr>
+          </tfoot>
+        )}
       </table>
     </div>
   );

@@ -285,6 +285,8 @@ export interface VizSpec {
    * then Rows, then Color.
    */
   calcAlong?: string;
+  /** Bar charts and tables: add a grand total bar or row. Older versions ignore it. See src/shared/totals.ts. */
+  showTotal?: boolean;
 }
 
 export interface Worksheet {
@@ -474,4 +476,9 @@ export interface QueryResult {
   limit: number;
   warnings: string[];
   elapsedMs: number;
+  /**
+   * The grand total, when the view shows one: rows laid out like `rows`, with null for the dimensions
+   * it adds up over. One row, or one per value of a dimension on Color.
+   */
+  total?: Scalar[][];
 }

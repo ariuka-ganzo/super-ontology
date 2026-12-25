@@ -171,7 +171,8 @@ export const vizSpecSchema = z.object({
   tooltip: z.array(shelfItemSchema).max(50),
   filters: z.array(filterSchema).max(200),
   sort: z.object({ itemId: id, dir: z.enum(['asc', 'desc']) }).optional(),
-  calcAlong: id.optional()
+  calcAlong: id.optional(),
+  showTotal: z.boolean().optional()
 });
 
 const layout = z.object({

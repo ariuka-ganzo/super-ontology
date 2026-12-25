@@ -949,6 +949,13 @@ table.result th.num {
 table.result tbody tr {
   cursor: pointer;
 }
+table.result tfoot td {
+  position: sticky;
+  bottom: 0;
+  background: var(--panel-2);
+  border-top: 2px solid var(--border);
+  font-weight: 600;
+}
 table.result tbody tr:hover td {
   background: var(--panel-2);
 }
