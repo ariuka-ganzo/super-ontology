@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Engine } from '../../src/main/engine/engine';
 import { loadProject } from '../../src/main/project/project';
+import { blockedOn, checkFirewall, kindOf } from '../../src/main/share/firewall';
 import { ShareServer } from '../../src/main/share/server';
 import { findCloudflared, tunnelUrl } from '../../src/main/share/tunnel';
 import { WHATIF_CALC_ID } from '@shared/explore/whatif';
@@ -174,10 +175,70 @@ describe('the share server', () => {
     expect(changes).toBeGreaterThan(0);
   });
 
+  it('warns when the firewall keeps other devices out of the network link, and fixes it', async () => {
+    let allowed: string[] = [];
+    const s = new ShareServer({
+      engine,
+      rendererDir: join(dir, 'renderer'),
+      cloudflared: () => null,
+      firewall: {
+        check: async () => ({ networks: ['Public'], blocked: allowed.includes('Public') ? [] : ['Public'] }),
+        allow: async (kinds) => void (allowed = kinds)
+      }
+    });
+    try {
+      const first = await s.start('network', dashboardsOnly, project);
+      expect(first.firewall).toBeUndefined();
+      await new Promise((r) => setTimeout(r, 20));
+      expect(s.status().firewall).toEqual({ networks: ['Public'], blocked: ['Public'] });
+      const after = await s.allowFirewall();
+      expect(allowed).toEqual(['Public']);
+      expect(after.firewall?.blocked).toEqual([]);
+      // Only the network link listens beyond this computer.
+      const local = await s.start('local', dashboardsOnly, project);
+      expect(local.firewall).toBeUndefined();
+    } finally {
+      await s.stop();
+    }
+  });
+
   it('needs cloudflared for an internet link', async () => {
     const s = new ShareServer({ engine, rendererDir: join(dir, 'renderer'), cloudflared: () => null });
     await expect(s.start('internet', dashboardsOnly, project)).rejects.toThrow(/cloudflared/);
     expect(s.running).toBe(false);
+  });
+});
+
+describe('the firewall check', () => {
+  it("reads Windows' network kinds", () => {
+    expect(kindOf('Public')).toBe('Public');
+    expect(kindOf('Private')).toBe('Private');
+    expect(kindOf('DomainAuthenticated')).toBe('Domain');
+    expect(kindOf('Something')).toBeNull();
+  });
+
+  it('blocks where no rule allows the app, or a rule blocks it', () => {
+    expect(blockedOn(['Public'], ['Public', 'Private'], [])).toEqual(['Public']);
+    expect(blockedOn(['Public'], ['Public'], [{ action: 'Allow', profile: 'Private' }])).toEqual(['Public']);
+    expect(blockedOn(['Public', 'Private'], ['Public', 'Private'], [{ action: 'Allow', profile: 'Private, Public' }])).toEqual([]);
+    expect(blockedOn(['Public'], ['Public'], [{ action: 'Allow', profile: 'Any' }])).toEqual([]);
+    // A block rule wins over an allow rule, as in Windows.
+    expect(
+      blockedOn(
+        ['Private'],
+        ['Private'],
+        [
+          { action: 'Allow', profile: 'Any' },
+          { action: 'Block', profile: 'Private' }
+        ]
+      )
+    ).toEqual(['Private']);
+    // With that network's firewall off, nothing is blocked.
+    expect(blockedOn(['Public'], ['Private'], [])).toEqual([]);
+  });
+
+  it('says nothing off Windows', async () => {
+    expect(await checkFirewall('/usr/bin/x', 'linux')).toBeNull();
   });
 });
 

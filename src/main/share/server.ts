@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { calcSchema, queryRequestSchema } from '@shared/schema';
 import { dashboardFields, hiddenFields, ShareDenied, sharedProject, viewerModel, type ShareMode, type ShareScope } from '@shared/share/share';
 import type { Project, QueryResult } from '@shared/types';
+import { allowThroughFirewall, checkFirewall, type FirewallCheck } from './firewall';
 import { findCloudflared, Tunnel } from './tunnel';
 
 export interface QueryEngine {
@@ -29,6 +30,8 @@ export interface ShareServerOptions {
   onChange?: () => void;
   /** Tests: where cloudflared is, or null for none. Defaults to looking for it. */
   cloudflared?: () => string | null;
+  /** Tests: what the firewall does to the app. Defaults to asking Windows about this program. */
+  firewall?: { check(): Promise<FirewallCheck | null>; allow(kinds: FirewallCheck['blocked']): Promise<void> };
 }
 
 const MAX_BODY = 4 * 1024 * 1024;
@@ -70,10 +73,10 @@ class HttpError extends Error {
 }
 
 /** This computer's addresses on its networks, for the links other devices use. */
-export function lanAddresses(): string[] {
-  const out: string[] = [];
-  for (const list of Object.values(networkInterfaces()))
-    for (const a of list ?? []) if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')) out.push(a.address);
+export function lanAddresses(): { address: string; name: string }[] {
+  const out: { address: string; name: string }[] = [];
+  for (const [name, list] of Object.entries(networkInterfaces()))
+    for (const a of list ?? []) if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')) out.push({ address: a.address, name });
   return out;
 }
 
@@ -93,8 +96,30 @@ export class ShareServer {
   private tunnel: Tunnel | null = null;
   private error: string | null = null;
   private ended: string | null = null;
+  private firewall: FirewallCheck | null = null;
+  private readonly fw: NonNullable<ShareServerOptions['firewall']>;
 
-  constructor(private readonly opts: ShareServerOptions) {}
+  constructor(private readonly opts: ShareServerOptions) {
+    this.fw = opts.firewall ?? { check: () => checkFirewall(process.execPath), allow: (kinds) => allowThroughFirewall(process.execPath, kinds) };
+  }
+
+  /** Looks at the firewall for the network link, without holding up the start. */
+  private async refreshFirewall(): Promise<void> {
+    const server = this.server;
+    const found = await this.fw.check().catch(() => null);
+    if (this.server !== server || this.mode !== 'network') return;
+    this.firewall = found;
+    this.changed();
+  }
+
+  /** Adds the firewall rule the network link needs (Windows asks for permission), then looks again. */
+  async allowFirewall(): Promise<ShareStatus> {
+    if (!this.server || this.mode !== 'network') return this.status();
+    const blocked = this.firewall?.blocked ?? [];
+    if (blocked.length) await this.fw.allow(blocked);
+    await this.refreshFirewall();
+    return this.status();
+  }
 
   get running(): boolean {
     return !!this.server;
@@ -127,7 +152,9 @@ export class ShareServer {
     // listens on all addresses (Windows allows that), and every share makes a new link anyway.
     this.port = await listen(server, host, 0);
     this.server = server;
+    this.firewall = null;
     if (cloudflared) this.tunnel = new Tunnel(cloudflared, this.port, () => this.changed());
+    if (mode === 'network') void this.refreshFirewall();
     this.changed();
     return this.status();
   }
@@ -171,17 +198,20 @@ export class ShareServer {
     const cloudflared = !!(this.opts.cloudflared ?? findCloudflared)();
     if (!this.server) return { running: false, networkUrls: [], viewers: 0, cloudflared, ended: this.ended ?? undefined };
     const path = `/${this.token}/`;
+    const lan = this.mode === 'network' ? lanAddresses() : [];
     return {
       running: true,
       mode: this.mode,
       scope: this.scope,
       localUrl: `http://127.0.0.1:${this.port}${path}`,
-      networkUrls: this.mode === 'network' ? lanAddresses().map((a) => `http://${a}:${this.port}${path}`) : [],
+      networkUrls: lan.map((a) => `http://${a.address}:${this.port}${path}`),
+      networkNames: lan.map((a) => a.name),
       internetUrl: this.tunnel?.url ? `${this.tunnel.url}${path}` : undefined,
       tunnel: this.tunnel?.state,
       error: this.tunnel?.error ?? this.error ?? undefined,
       viewers: this.seen.size,
-      cloudflared
+      cloudflared,
+      ...(this.mode === 'network' && this.firewall ? { firewall: this.firewall } : {})
     };
   }
 

@@ -150,7 +150,7 @@ export function RecordsView(): React.JSX.Element {
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
   const [trail, setTrail] = useState<string[]>([]);
   const [focusType, setFocusType] = useState<string | null>(null);
-  const [flyTo, setFlyTo] = useState<{ id: string; seq: number } | null>(null);
+  const [flyTo, setFlyTo] = useState<{ id: string; seq: number; also?: string } | null>(null);
   const [busy, setBusy] = useState(0);
   const [search, setSearch] = useState('');
   const [linksAnchor, setLinksAnchor] = useState<HTMLElement | null>(null);
@@ -504,6 +504,14 @@ export function RecordsView(): React.JSX.Element {
   const bg = theme === 'dark' ? '#1a1f2a' : '#fdfdff';
   const fg = theme === 'dark' ? '#e6e9ef' : '#1c2330';
   const accent = theme === 'dark' ? '#6ea2ff' : '#2f6fdf';
+  const pathColor = theme === 'dark' ? '#ff7a6b' : '#e0483a';
+  const onPath = visible.path?.found ? visible.path.edges : null;
+  // When a path is chosen, bring both of its ends into view.
+  const pathFound = !!visible.path?.found;
+  useEffect(() => {
+    if (pathFound && filters.pathFrom && filters.pathTo)
+      setFlyTo((f) => ({ id: filters.pathFrom as string, also: filters.pathTo as string, seq: (f?.seq ?? 0) + 1 }));
+  }, [pathFound, filters.pathFrom, filters.pathTo]);
 
   const lastNodeViews = useRef(new Map<string, RNodeView>());
   const lastEdgeViews = useRef(new Map<string, REdgeView>());
@@ -525,6 +533,8 @@ export function RecordsView(): React.JSX.Element {
       keepSame(
         lastEdgeViews.current,
         edges.map((e) => {
+          // Links on the path between two records are drawn bold, in the path colour.
+          if (onPath?.has(e.id)) return { id: e.id, a: e.a, b: e.b, color: pathColor, size: 3.2 };
           const oc = outcome(e);
           return {
             id: e.id,
@@ -535,7 +545,7 @@ export function RecordsView(): React.JSX.Element {
           };
         })
       ),
-    [edges, outcome, up, down, neutral]
+    [edges, outcome, up, down, neutral, onPath, pathColor]
   );
 
   const tip = useCallback(
@@ -697,6 +707,9 @@ export function RecordsView(): React.JSX.Element {
     };
   };
   const panel = filtersOpen ? panelCounts() : null;
+  const pathRecords = filtersOpen
+    ? fNodes.filter((x) => x.kind === 'record').map((x) => ({ id: x.id, label: x.label, type: o.type(x.type)?.one ?? x.type }))
+    : [];
   const nActive = activeFilters(filters);
   const truncated = mode === 'full' && full ? full.info.types.filter((t) => t.loaded < t.total) : [];
   const status = busy
@@ -868,6 +881,9 @@ export function RecordsView(): React.JSX.Element {
               links={panel.links}
               outcomes={panel.outcomes}
               selectedLabel={selNode?.label ?? null}
+              records={pathRecords}
+              selectedId={selNode && selNode.ref.kind === 'record' ? selNode.id : null}
+              path={visible.path}
               dataFilters={o.recordTypes.flatMap((t) => (settings.filters?.[t.id]?.length ? [{ name: t.name, n: settings.filters[t.id].length }] : []))}
             />
           )}

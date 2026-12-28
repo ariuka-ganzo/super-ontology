@@ -13,11 +13,19 @@
 
 ## Who can open it
 
-| Choice | Who | How |
-| --- | --- | --- |
-| **This computer only** | You | To check what viewers will see. The server listens on `127.0.0.1` only. |
-| **People on my network** | Devices on the same Wi-Fi or office network | The server listens on your network addresses, on a free port the system picks, and the dialog lists one link per address (for example `http://192.168.1.20:52814/…`). The first time, Windows Firewall or macOS asks whether Super Ontology may accept incoming connections: allow it on **private** networks. |
-| **Anyone with the link, over the internet** | Anyone you send the link to | Through a free [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/). Super Ontology starts Cloudflare's `cloudflared` program, which connects out to Cloudflare and gives a random `https://….trycloudflare.com` address that forwards to the app. You need no Cloudflare account and no router or firewall changes. The server itself still listens on `127.0.0.1` only. |
+| Choice                                      | Who                                         | How                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **This computer only**                      | You                                         | To check what viewers will see. The server listens on `127.0.0.1` only.                                                                                                                                                                                                                                                                                                                                             |
+| **People on my network**                    | Devices on the same Wi-Fi or office network | The server listens on your network addresses, on a free port the system picks, and the dialog lists one link per address, named by its network (for example **Wi-Fi** `http://192.168.1.20:52814/…`, or **Tailscale** for a VPN both devices are in). On a Mac, macOS asks whether Super Ontology may accept incoming connections: allow it. On Windows, see below.                                                 |
+| **Anyone with the link, over the internet** | Anyone you send the link to                 | Through a free [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/). Super Ontology starts Cloudflare's `cloudflared` program, which connects out to Cloudflare and gives a random `https://….trycloudflare.com` address that forwards to the app. You need no Cloudflare account and no router or firewall changes. The server itself still listens on `127.0.0.1` only. |
+
+### Windows Firewall and the network link
+
+If Windows Firewall does not let Super Ontology accept connections, another device that opens a network link just keeps loading and never shows anything. Windows asks the first time a program listens, but often only for private networks, and not at all when its notifications are off. A new Wi-Fi is marked **Public** by default, where nothing is let in.
+
+So when you share on your network, Super Ontology asks Windows which kinds of network the computer is on (Public, Private, Domain) and whether a firewall rule lets the app in on each. If one does not, the Share dialog says so, and **Allow on … networks** adds an inbound rule named "Super Ontology sharing" for this program only, on just those kinds of network, and turns off any rule that blocks it. Windows asks for administrator permission first. The rule lets in connections to Super Ontology only, and every link still needs its secret.
+
+If the Wi-Fi is your home or office network, you can mark it **Private** instead, in Windows Settings → Network & internet → Wi-Fi → the network's properties. To remove the rule later, open "Windows Defender Firewall with Advanced Security" → Inbound Rules → "Super Ontology sharing".
 
 The internet link needs `cloudflared` to be installed:
 

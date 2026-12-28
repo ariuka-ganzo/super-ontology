@@ -136,6 +136,8 @@ export interface ShareStatus {
   localUrl?: string;
   /** Links for other devices on the same network, one per network address of this computer. */
   networkUrls: string[];
+  /** The network of each of those links ("Wi-Fi", "Ethernet", "Tailscale"…), in the same order. */
+  networkNames?: string[];
   /** The internet link, once the Cloudflare tunnel is ready. */
   internetUrl?: string;
   tunnel?: 'starting' | 'ready' | 'failed';
@@ -147,6 +149,8 @@ export interface ShareStatus {
   cloudflared: boolean;
   /** Why sharing ended, when the app ended it. */
   ended?: string;
+  /** The network link on Windows: the kinds of network this computer is on, and where the firewall blocks the app. */
+  firewall?: { networks: ('Public' | 'Private' | 'Domain')[]; blocked: ('Public' | 'Private' | 'Domain')[] };
 }
 
 export interface QueryRequest {
@@ -210,6 +214,8 @@ export interface OntologyApi {
   shareStatus(): Promise<ShareStatus>;
   shareStart(mode: ShareMode, scope: ShareScope, project: Project): Promise<ShareStatus>;
   shareStop(): Promise<ShareStatus>;
+  /** Lets the app through Windows Firewall for the network link; Windows asks for permission. */
+  shareAllowFirewall(): Promise<ShareStatus>;
   /** The project changed while it is shared. */
   shareProject(project: Project): Promise<void>;
   /** The data of a table changed while the project is shared, so viewers reload it. */

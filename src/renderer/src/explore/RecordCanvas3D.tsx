@@ -87,8 +87,8 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
   const pointer = useRef({ x: 0, y: 0 });
 
   /** Moves the camera back, along the way it looks, until a large graph (or part of it) is in view. */
-  const fit = useRef((_ms: number, _only?: Set<string>): void => undefined);
-  fit.current = (ms, only) => {
+  const fit = useRef((_ms: number, _only?: Set<string>, _room?: number): void => undefined);
+  fit.current = (ms, only, room = 1.1) => {
     const f = fg.current;
     const at = big.current?.bounds(only ? (id) => only.has(id) : undefined);
     if (!f || !at) return;
@@ -97,7 +97,7 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
     const way = camera.position.clone().sub(target);
     if (way.lengthSq() < 1) way.set(0, 0, 1);
     const half = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, camera.aspect));
-    const p = way.setLength((at.radius * 1.1) / Math.sin(half)).add(at.center);
+    const p = way.setLength((at.radius * room) / Math.sin(half)).add(at.center);
     f.cameraPosition({ x: p.x, y: p.y, z: p.z }, { x: at.center.x, y: at.center.y, z: at.center.z }, ms);
   };
 
@@ -555,11 +555,40 @@ export function RecordCanvas3D(props: RecordCanvasProps): React.JSX.Element {
     const f = fg.current;
     if (!f || !flyTo) return;
     const t = setTimeout(() => {
-      const n = byId.current.get(flyTo.id);
-      if (!n || n.x === undefined) return;
-      const d = Math.hypot(n.x ?? 0, n.y ?? 0, n.z ?? 0) || 1;
+      // A large graph: frame the two ends of a path, as it frames the whole graph.
+      if (big.current && flyTo.also) {
+        // The first fit, when the layout settles, must not take the view away again.
+        fitted.current = true;
+        // Extra room: the filter panel covers part of the graph.
+        fit.current(900, new Set([flyTo.id, flyTo.also]), 2);
+        return;
+      }
+      const a = byId.current.get(flyTo.id);
+      if (!a || a.x === undefined) return;
+      // With a second record (the two ends of a path), look at the middle from far enough to see both.
+      const b = flyTo.also ? byId.current.get(flyTo.also) : undefined;
+      const two = b && b.x !== undefined ? b : null;
+      const n = two
+        ? { x: ((a.x ?? 0) + (two.x ?? 0)) / 2, y: ((a.y ?? 0) + (two.y ?? 0)) / 2, z: ((a.z ?? 0) + (two.z ?? 0)) / 2 }
+        : { x: a.x ?? 0, y: a.y ?? 0, z: a.z ?? 0 };
+      if (two) {
+        // From the side of the line between them, so neither hides the other.
+        const u = new THREE.Vector3((two.x ?? 0) - (a.x ?? 0), (two.y ?? 0) - (a.y ?? 0), (two.z ?? 0) - (a.z ?? 0));
+        const span = u.length();
+        u.normalize();
+        const out = new THREE.Vector3(n.x, n.y, n.z);
+        if (out.lengthSq() < 1e-6) out.set(0, 0, 1);
+        out.normalize();
+        let side = out.clone().sub(u.clone().multiplyScalar(out.dot(u)));
+        if (side.lengthSq() < 1e-4) side = new THREE.Vector3(0, 1, 0).cross(u);
+        if (side.lengthSq() < 1e-4) side = new THREE.Vector3(1, 0, 0).cross(u);
+        side.normalize().multiplyScalar(80 + 1.05 * span);
+        f.cameraPosition({ x: n.x + side.x, y: n.y + side.y, z: n.z + side.z }, n, 900);
+        return;
+      }
+      const d = Math.hypot(n.x, n.y, n.z) || 1;
       const ratio = 1 + 240 / d;
-      f.cameraPosition({ x: (n.x ?? 0) * ratio, y: (n.y ?? 0) * ratio, z: (n.z ?? 0) * ratio }, { x: n.x ?? 0, y: n.y ?? 0, z: n.z ?? 0 }, 900);
+      f.cameraPosition({ x: n.x * ratio, y: n.y * ratio, z: n.z * ratio }, n, 900);
     }, 450);
     return () => clearTimeout(t);
   }, [flyTo]);
