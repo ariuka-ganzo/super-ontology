@@ -373,7 +373,9 @@ export function registerIpc(
     h('window:fullScreen', z.boolean(), (on) => {
       const w = win();
       w.setFullScreen(on);
-      return w.isFullScreen() || on;
+      // The state asked for: on Linux the window changes a moment later, so isFullScreen() still
+      // says the old state here.
+      return on;
     });
     h('share:project', projectSchema, (project) => share.setProject(project as Project));
     h('share:data', z.undefined(), () => share.dataChanged());
