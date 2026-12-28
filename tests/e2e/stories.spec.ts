@@ -45,6 +45,14 @@ test('stories: edit slides, present them with animated changes, add views and ex
     const player = page.getByTestId('story-player');
     await expect(player).toBeVisible();
     await expect(page.getByTestId('player-count')).toHaveText('3 / 7');
+    // Presenting fills the screen; the button (or F) leaves full screen and comes back.
+    const isFull = (): Promise<boolean> => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen());
+    await expect.poll(isFull).toBe(true);
+    await expect(page.getByTestId('player-fullscreen')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('player-fullscreen').click();
+    await expect.poll(isFull).toBe(false);
+    await page.keyboard.press('f');
+    await expect.poll(isFull).toBe(true);
     await page.waitForTimeout(1200);
     await page.keyboard.press('ArrowRight');
     await expect(page.getByTestId('player-count')).toHaveText('4 / 7');
@@ -66,6 +74,8 @@ test('stories: edit slides, present them with animated changes, add views and ex
     await shot(page, 'story-present-treemap');
     await page.getByTestId('player-close').click();
     await expect(player).toHaveCount(0);
+    // Ending the presentation leaves full screen.
+    await expect.poll(isFull).toBe(false);
 
     // Edit: another chart type for slide 3, then a new text slide with a title and caption.
     await page.getByTestId('story-slide').nth(2).click();

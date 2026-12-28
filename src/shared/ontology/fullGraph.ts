@@ -61,13 +61,23 @@ export function fullGraphTypes(o: Ontology): ObjectType[] {
 
 const k = (v: Scalar): string => JSON.stringify(v);
 
-export async function loadFullGraph(o: Ontology, run: Runner, perType = FULL_PER_TYPE): Promise<FullGraph> {
+/**
+ * `extra`: per type, keys of records to load besides the first `perType` (the ones a search found
+ * among records past the limit), so they are drawn with their links.
+ */
+export async function loadFullGraph(o: Ontology, run: Runner, perType = FULL_PER_TYPE, extra: Record<string, Scalar[]> = {}): Promise<FullGraph> {
   const types = fullGraphTypes(o);
   const shown = new Set(types.map((t) => t.id));
   const loaded = await Promise.all(
     types.map(async (t) => {
-      const [list, total] = await Promise.all([listRecords(o, run, t.id, perType), count(run, t.id, t.key, o.filters(t.id))]);
-      return { t, items: list.items, total };
+      const more = extra[t.id] ?? [];
+      const [list, total, added] = await Promise.all([
+        listRecords(o, run, t.id, perType),
+        count(run, t.id, t.key, o.filters(t.id)),
+        more.length ? listRecords(o, run, t.id, more.length, more) : Promise.resolve({ items: [] })
+      ]);
+      const seen = new Set(list.items.map((it) => k(it.key)));
+      return { t, items: [...list.items, ...added.items.filter((it) => !seen.has(k(it.key)))], total };
     })
   );
 

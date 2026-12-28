@@ -10,6 +10,8 @@ export interface PathRecord {
   label: string;
   /** The record's type, to tell apart records with the same name. */
   type: string;
+  /** Its identifier as text (an employee code), which can be typed instead of the name. */
+  key?: string;
 }
 
 export interface FilterRow {
@@ -39,6 +41,8 @@ export interface GraphFilterPanelProps {
   selectedId: string | null;
   /** What the path filter found, when it is on. */
   path?: PathResult;
+  /** What is typed in a path's end (0 from, 1 to), so a record not on the graph yet can be brought in. */
+  onPathText?(end: 0 | 1, text: string): void;
 }
 
 const MAX_CHOICES = 40;
@@ -51,6 +55,8 @@ function PathEnd(p: {
   byId: Map<string, PathRecord>;
   selected: PathRecord | null;
   onChange(id: string | null): void;
+  /** The text typed, so records not yet on the graph can be brought in. */
+  onText?(text: string): void;
   testid: string;
 }): React.JSX.Element {
   const current = p.value ? p.byId.get(p.value) : undefined;
@@ -65,25 +71,44 @@ function PathEnd(p: {
     const has: PathRecord[] = [];
     for (const r of p.records) {
       const l = r.label.toLowerCase();
-      if (l.startsWith(q)) starts.push(r);
-      else if (l.includes(q)) has.push(r);
+      const k = r.key?.toLowerCase() ?? '';
+      if (l.startsWith(q) || k.startsWith(q)) starts.push(r);
+      else if (l.includes(q) || k.includes(q)) has.push(r);
       if (starts.length >= MAX_CHOICES) break;
     }
     return [...starts, ...has].slice(0, MAX_CHOICES);
   }, [q, p.records, current]);
   const listId = `${p.testid}-list`;
+  const find = (v: string): PathRecord | undefined => {
+    const t = v.trim().toLowerCase();
+    return (
+      p.records.find((r) => r.label === v) ??
+      p.records.find((r) => r.label.toLowerCase() === t) ??
+      p.records.find((r) => !!t && r.key?.toLowerCase() === t) ??
+      // A value by itself ("Дэлгүүрийн ажилтан" for "Албан тушаал нэр: Дэлгүүрийн ажилтан").
+      p.records.find((r) => !!t && r.type === 'value' && r.label.toLowerCase().endsWith(`: ${t}`))
+    );
+  };
   const pick = (v: string): void => {
     setText(v);
-    const exact = p.records.find((r) => r.label === v) ?? p.records.find((r) => r.label.toLowerCase() === v.trim().toLowerCase());
+    p.onText?.(v);
+    const exact = find(v);
     if (exact) p.onChange(exact.id);
     else if (!v.trim()) p.onChange(null);
   };
+  // A record typed before it was on the graph is chosen once it is brought in.
+  useEffect(() => {
+    if (!text.trim() || text === shown) return;
+    const exact = find(text);
+    if (exact) p.onChange(exact.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.records]);
   return (
     <div className="gf-path-end">
       <span className="gf-path-label">{p.label}</span>
       <input
         list={listId}
-        placeholder="Type a record's name…"
+        placeholder="A record's name or code…"
         aria-label={`Path ${p.label.toLowerCase()}`}
         value={text}
         onChange={(e) => pick(e.target.value)}
@@ -93,7 +118,7 @@ function PathEnd(p: {
       <datalist id={listId}>
         {choices.map((r) => (
           <option key={r.id} value={r.label}>
-            {r.type}
+            {r.key && r.key !== r.label ? `${r.type} · ${r.key}` : r.type}
           </option>
         ))}
       </datalist>
@@ -165,7 +190,7 @@ export function GraphFilterPanel(p: GraphFilterPanelProps): React.JSX.Element {
       <section className="gf-section">
         <input
           type="search"
-          placeholder="Search records…"
+          placeholder="Search by name or code…"
           aria-label="Search records in the graph"
           value={f.search}
           onChange={(e) => set({ search: e.target.value })}
@@ -186,9 +211,19 @@ export function GraphFilterPanel(p: GraphFilterPanelProps): React.JSX.Element {
           byId={byId}
           selected={selected}
           onChange={(id) => set({ pathFrom: id })}
+          onText={(t) => p.onPathText?.(0, t)}
           testid="gf-path-from"
         />
-        <PathEnd label="To" value={f.pathTo} records={p.records} byId={byId} selected={selected} onChange={(id) => set({ pathTo: id })} testid="gf-path-to" />
+        <PathEnd
+          label="To"
+          value={f.pathTo}
+          records={p.records}
+          byId={byId}
+          selected={selected}
+          onChange={(id) => set({ pathTo: id })}
+          onText={(t) => p.onPathText?.(1, t)}
+          testid="gf-path-to"
+        />
         <div className="gf-row">
           <div className="segmented grow" role="tablist" aria-label="Which paths" data-testid="gf-path-mode">
             {(

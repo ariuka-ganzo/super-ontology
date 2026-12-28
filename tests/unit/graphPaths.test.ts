@@ -47,6 +47,21 @@ describe('paths between two records', () => {
   });
 });
 
+describe('the search', () => {
+  it('finds a record by its identifier as well as its name', () => {
+    const coded = nodes.map((n) => ({ ...n, key: n.id === 'G' ? '2603104' : undefined }));
+    const r = filterGraph(coded, edges, { ...DEFAULT_FILTERS, search: '2603104', searchNeighbors: false });
+    expect(r.nodes.map((n) => n.id)).toEqual(['G']);
+    expect(filterGraph(coded, edges, { ...DEFAULT_FILTERS, search: '260310', searchNeighbors: false }).nodes.map((n) => n.id)).toEqual(['G']);
+    expect(filterGraph(coded, edges, { ...DEFAULT_FILTERS, search: 'name g', searchNeighbors: false }).nodes.map((n) => n.id)).toEqual(['G']);
+  });
+
+  it('finds a record by any of its other values', () => {
+    const withText = nodes.map((n) => ({ ...n, text: n.id === 'G' ? 'unit: cu100\nstore: cu417' : undefined }));
+    expect(filterGraph(withText, edges, { ...DEFAULT_FILTERS, search: 'CU100', searchNeighbors: false }).nodes.map((n) => n.id)).toEqual(['G']);
+  });
+});
+
 describe('the path filter', () => {
   const f = { ...DEFAULT_FILTERS, pathFrom: 'A', pathTo: 'D' };
 

@@ -7,7 +7,7 @@
 export interface GraphFilters {
   /** What happens to records and links the filters leave out: dimmed in place, or hidden. */
   rest: 'dim' | 'hide';
-  /** Keep records whose name contains this text (case ignored). */
+  /** Keep records whose name or identifier contains this text (case ignored). */
   search: string;
   /** With a search, also keep the records linked to a match. */
   searchNeighbors: boolean;
@@ -177,6 +177,10 @@ export interface FilterNode {
   type: string;
   kind: 'record' | 'value';
   label: string;
+  /** The record's identifier as text (an employee code), so a search finds it by that too. */
+  key?: string;
+  /** Every other value of the record, in lower case ("unit: cu100"), so a search finds it by any of them. */
+  text?: string;
 }
 
 export interface FilterEdge {
@@ -247,7 +251,9 @@ export function filterGraph<N extends FilterNode, E extends FilterEdge>(
 
   const q = f.search.trim().toLowerCase();
   if (q) {
-    const hits = new Set(nodes.filter((n) => keep.has(n.id) && n.label.toLowerCase().includes(q)).map((n) => n.id));
+    const hits = new Set(
+      nodes.filter((n) => keep.has(n.id) && (n.label.toLowerCase().includes(q) || !!n.key?.toLowerCase().includes(q) || !!n.text?.includes(q))).map((n) => n.id)
+    );
     if (pinned) hits.add(pinned);
     restrict(f.searchNeighbors ? neighbours(hits) : hits);
   }

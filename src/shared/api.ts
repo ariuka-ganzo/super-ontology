@@ -216,6 +216,8 @@ export interface OntologyApi {
   shareStop(): Promise<ShareStatus>;
   /** Lets the app through Windows Firewall for the network link; Windows asks for permission. */
   shareAllowFirewall(): Promise<ShareStatus>;
+  /** Puts the app's window in full screen or takes it out (a story's presentation); says whether it is. */
+  setFullScreen(on: boolean): Promise<boolean>;
   /** The project changed while it is shared. */
   shareProject(project: Project): Promise<void>;
   /** The data of a table changed while the project is shared, so viewers reload it. */

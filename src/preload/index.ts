@@ -51,6 +51,7 @@ const api: OntologyApi = {
   shareStart: (mode, scope, project) => call('share:start', { mode, scope, project }),
   shareStop: () => call('share:stop'),
   shareAllowFirewall: () => call('share:allowFirewall'),
+  setFullScreen: (on: boolean) => call('window:fullScreen', on),
   shareProject: (project) => call('share:project', project),
   shareData: () => call('share:data'),
   shareOpen: (url) => call('share:open', url),

@@ -156,6 +156,10 @@ async function fullGraph({ page }: Launched): Promise<void> {
   await page.getByTestId('nav-explore').click();
   const canvas = page.getByTestId('record-canvas');
   const status = page.getByTestId('records-status');
+  // Flat: this is about the filters, and CI machines have no graphics card. Drawing 1,456 records in
+  // 3D in software can keep the Windows runner's page too busy to answer (the 3D graph is tested above).
+  await page.getByTestId('dims').getByRole('tab', { name: '2D' }).click();
+  await expect(canvas).toHaveAttribute('data-dims', '2d');
 
   // Every candidate, job order and client, with the applications drawn as links.
   await page.getByTestId('graph-mode').getByRole('tab', { name: 'Full graph' }).click();
@@ -199,7 +203,15 @@ async function fullGraph({ page }: Launched): Promise<void> {
   // A path between two records: Arar Galtor applied to an Accountant job of Arfen Retail.
   await panel.getByTestId('gf-reset').click();
   await panel.getByTestId('gf-rest').getByRole('tab', { name: 'Dim' }).click();
-  await panel.getByTestId('gf-path-from').fill('Arar Galtor');
+  // The search finds a record by its code as well as its name.
+  await panel.getByTestId('gf-search').fill('CA0001');
+  await panel.getByLabel('With what they link to').uncheck();
+  await expect(status).toContainText('1 of 1,456 records');
+  await panel.getByTestId('gf-search').fill('');
+  await panel.getByLabel('With what they link to').check();
+  // So do the path's ends: the code shows as the record's name.
+  await panel.getByTestId('gf-path-from').fill('CA0001');
+  await expect(panel.getByTestId('gf-path-from')).toHaveValue('Arar Galtor');
   await panel.getByTestId('gf-path-to').fill('Arfen Retail');
   await expect(page.getByTestId('filters-button')).toHaveText('Filters (1)');
   const result = panel.getByTestId('gf-path-result');
