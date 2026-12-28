@@ -28,25 +28,26 @@ A free, open-source desktop app for exploring local data and building interactiv
 - **Share dashboards and Explore with a link.** **Share** serves the dashboards you choose, and Explore if you want, to web browsers straight from your computer: on this computer, to people on your network, or to anyone over the internet through a free Cloudflare tunnel. Viewers can filter and explore but not edit, see your changes within seconds, and lose access when you stop sharing or close the app. Nothing is uploaded. See [docs/SHARING.md](docs/SHARING.md).
 - **Trust your data.** The **Trust** view checks, traces and protects the data behind every chart. **Quality checks** are rules a table must meet (filled in, unique, found in another table, in a range, a start date not after an end date, a number of rows, recent enough); they run on every load and refresh, say what they found in plain words ("12 of 1,456 have no store_code") with the rows that break them, and are suggested from your model. Tick **Stop refresh** and a reload that fails the check is not used: the table keeps its last good data. **Lineage** draws every table from its file or database through worksheets and dashboards to the shared link; click one to see everything it affects. **Load history** lists every load with its rows, whether the data changed and how the checks went. **Sensitive fields** (names, contact details, pay) are left out of shared links unless you choose to show them. See [docs/TRUST.md](docs/TRUST.md).
 - **Control it from Claude Desktop.** **Help > Connect to Claude Desktop** lets Claude look at your project, add up its data, import files, and make charts and dashboards in the app while you watch ("Which channel sold the most? Show it as a bar chart on a new dashboard"). Every change shows on screen and can be undone. See [docs/CLAUDE-DESKTOP.md](docs/CLAUDE-DESKTOP.md).
+- **Or from ChatGPT.** **Help > Connect to ChatGPT** does the same for the ChatGPT desktop app, with the same tools. See [docs/CHATGPT.md](docs/CHATGPT.md).
 - **Export** a chart as PNG, a view's data as CSV, and a dashboard page as PDF.
 - **Save projects** as `.ontology` files: pretty-printed JSON that diffs well in Git.
 - **Light and dark themes.**
 - A generated, fictional **sample project** opens on first launch so there is something to explore straight away, a **recruiting sample** (candidates, job orders, applications and clients) shows the records view, and a **workforce sample** (stores, job posts, candidates, active and exited employees, weekly hours) shows the HR measures.
 
-| Explore: diving through records | Explore: relationships and a written briefing |
-|---|---|
+| Explore: diving through records                                                                                    | Explore: relationships and a written briefing                                         |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | ![A job order with its candidates and client, ranked against all job orders](docs/screenshots/explore-records.png) | ![Explore graph with a written briefing and a timeline](docs/screenshots/explore.png) |
-| **A value's own story** | **What-if: a city's sales +50%, with its customers pulled in** |
-| ![A selected city with what makes it different](docs/screenshots/explore-value.png) | ![What-if scenario with its effects explained](docs/screenshots/explore-whatif.png) |
+| **A value's own story**                                                                                            | **What-if: a city's sales +50%, with its customers pulled in**                        |
+| ![A selected city with what makes it different](docs/screenshots/explore-value.png)                                | ![What-if scenario with its effects explained](docs/screenshots/explore-whatif.png)   |
 
 **HR measures: a store's turnover, early leavers, hours and time to fill, each against all 24 stores**
 
 ![A store in the workforce sample, ranked against all stores](docs/screenshots/explore-workforce.png)
 
-| Worksheet | Data and column profile |
-|---|---|
-| ![Worksheet](docs/screenshots/worksheet.png) | ![Data view](docs/screenshots/data.png) |
-| **Formula editor** | **Cross-filtering, dark theme** |
+| Worksheet                                       | Data and column profile                                                            |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------- |
+| ![Worksheet](docs/screenshots/worksheet.png)    | ![Data view](docs/screenshots/data.png)                                            |
+| **Formula editor**                              | **Cross-filtering, dark theme**                                                    |
 | ![Formula editor](docs/screenshots/formula.png) | ![Dark theme with a cross-filter](docs/screenshots/dashboard-dark-crossfilter.png) |
 
 ## Install
@@ -145,12 +146,12 @@ node scripts/generate-sample.mjs
 
 Measured target: a 1 million row CSV (52 MB, 8 columns) imported and charted in under 5 seconds.
 
-| | Result |
-|---|---|
-| Import, engine time | 0.80 to 0.85 s |
-| Import, from clicking Import to the data view being ready | 0.90 to 1.45 s |
-| First chart (sum of sales by region), from adding the fields to the chart drawn | 0.19 to 0.23 s |
-| **Total, import plus first chart** | **1.1 to 1.7 s** over 3 runs |
+|                                                                                 | Result                       |
+| ------------------------------------------------------------------------------- | ---------------------------- |
+| Import, engine time                                                             | 0.80 to 0.85 s               |
+| Import, from clicking Import to the data view being ready                       | 0.90 to 1.45 s               |
+| First chart (sum of sales by region), from adding the fields to the chart drawn | 0.19 to 0.23 s               |
+| **Total, import plus first chart**                                              | **1.1 to 1.7 s** over 3 runs |
 
 Measured on the packaged Linux build in a cloud container with 4 vCPUs (Intel Xeon, 2.1 GHz). To measure on your own machine:
 
@@ -182,15 +183,15 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design, and [docs/
 
 Fields go in square brackets: `[Sales]`, or `[Orders].[Sales]` when two tables share a name. Text goes in quotes, dates look like `#2024-12-31#`, and `//` starts a comment.
 
-| Kind | Functions and syntax |
-|---|---|
-| Aggregates | `SUM AVG MIN MAX COUNT COUNTD MEDIAN` |
-| Logic | `IF … THEN … ELSEIF … ELSE … END`, `CASE [x] WHEN … THEN … ELSE … END`, `AND OR NOT`, `ISNULL(x)`, `IFNULL(x, fallback)` |
-| Text | `LEFT RIGHT UPPER LOWER TRIM CONTAINS REPLACE`, and `+` joins text |
-| Dates | `YEAR QUARTER MONTH DAY`, `DATETRUNC('month', d)`, `DATEADD('day', 7, d)`, `DATEDIFF('day', start, end)`, `TODAY()` |
-| Maths | `ABS ROUND FLOOR CEIL`, `+ - * /`. Division by zero gives null instead of an error |
-| Level of detail | `{FIXED [Region] : SUM([Sales])}`, `{INCLUDE [Customer] : SUM([Sales])}`, `{EXCLUDE [Month] : SUM([Sales])}` |
-| Table calculations | `RUNNING_SUM(SUM([Sales]))`, `PERCENT_OF_TOTAL(…)`, `RANK(…)`, `LAG(…, 1)` |
+| Kind               | Functions and syntax                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Aggregates         | `SUM AVG MIN MAX COUNT COUNTD MEDIAN`                                                                                    |
+| Logic              | `IF … THEN … ELSEIF … ELSE … END`, `CASE [x] WHEN … THEN … ELSE … END`, `AND OR NOT`, `ISNULL(x)`, `IFNULL(x, fallback)` |
+| Text               | `LEFT RIGHT UPPER LOWER TRIM CONTAINS REPLACE`, and `+` joins text                                                       |
+| Dates              | `YEAR QUARTER MONTH DAY`, `DATETRUNC('month', d)`, `DATEADD('day', 7, d)`, `DATEDIFF('day', start, end)`, `TODAY()`      |
+| Maths              | `ABS ROUND FLOOR CEIL`, `+ - * /`. Division by zero gives null instead of an error                                       |
+| Level of detail    | `{FIXED [Region] : SUM([Sales])}`, `{INCLUDE [Customer] : SUM([Sales])}`, `{EXCLUDE [Month] : SUM([Sales])}`             |
+| Table calculations | `RUNNING_SUM(SUM([Sales]))`, `PERCENT_OF_TOTAL(…)`, `RANK(…)`, `LAG(…, 1)`                                               |
 
 How the level of detail expressions behave:
 
@@ -208,7 +209,7 @@ A saved calculation is a **calculated column** when it works row by row, or a **
 
 - No telemetry or update checks. The window blocks every web request that is not one of the app's own files. The only network connections are to PostgreSQL or MySQL servers you add, made by DuckDB in the main process, and, only while you share, the share server and the Cloudflare tunnel you chose.
 - **Sharing** is off until you start it and ends when you stop it, open another project or quit. Each link has a new random secret; without Explore, viewers can only query the fields the shared dashboards use; fields marked sensitive are hidden unless you choose to show them; file paths, server addresses, source queries and quality checks are never sent. See [docs/SHARING.md](docs/SHARING.md#security).
-- **Claude Desktop** can control the app only after you connect it (Help menu). The app then listens on a local socket that only your user account can open, not a network port, and Claude can only use the app's tools (no SQL, no commands, no deleting). What Claude reads through them is part of your conversation with Claude. See [docs/CLAUDE-DESKTOP.md](docs/CLAUDE-DESKTOP.md#privacy).
+- **Claude Desktop** can control the app only after you connect it (Help menu). The app then listens on a local socket that only your user account can open, not a network port, and Claude can only use the app's tools (no SQL, no commands, no deleting). What Claude reads through them is part of your conversation with Claude. See [docs/CLAUDE-DESKTOP.md](docs/CLAUDE-DESKTOP.md#privacy). The same goes for **ChatGPT** (Help > Connect to ChatGPT), whose chats go to OpenAI. See [docs/CHATGPT.md](docs/CHATGPT.md#privacy).
 - **Load history** is kept in the app's settings folder on this computer, not in the project file. See [docs/TRUST.md](docs/TRUST.md#load-history).
 - Database connections use DuckDB's official connectors, which ship inside the installer (they are never downloaded at run time) and whose signatures DuckDB checks when loading them. They run in a separate DuckDB instance that only runs fixed statements, and every database is attached read-only. A query you type runs on your server as a bound parameter.
 - Database passwords are saved only if you tick "Remember the password", encrypted with Electron `safeStorage` (Windows DPAPI, macOS Keychain or the Linux Secret Service) in the app's settings folder. They are never written to project files or included in error messages. On Linux without a keyring, passwords are not saved.

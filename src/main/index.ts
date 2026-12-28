@@ -24,7 +24,7 @@ async function claudeDialog(link: ClaudeLink): Promise<void> {
   const win = mainWindow ?? undefined;
   const show = (o: Electron.MessageBoxOptions): Promise<Electron.MessageBoxReturnValue> => (win ? dialog.showMessageBox(win, o) : dialog.showMessageBox(o));
   try {
-    const on = (await link.enabled()) && (await link.inClaude());
+    const on = (await link.enabled('claude')) && (await link.inClient('claude'));
     if (on) {
       const r = await show({
         type: 'info',
@@ -62,6 +62,52 @@ async function claudeDialog(link: ClaudeLink): Promise<void> {
     });
   } catch (e) {
     await show({ type: 'error', title: 'Claude Desktop', message: 'Could not connect to Claude Desktop.', detail: (e as Error).message });
+  }
+}
+
+/** Help > Connect to ChatGPT: the same for the ChatGPT desktop app. See docs/CHATGPT.md. */
+async function chatgptDialog(link: ClaudeLink): Promise<void> {
+  const win = mainWindow ?? undefined;
+  const show = (o: Electron.MessageBoxOptions): Promise<Electron.MessageBoxReturnValue> => (win ? dialog.showMessageBox(win, o) : dialog.showMessageBox(o));
+  const restart = 'In ChatGPT, open Settings > MCP servers and select Restart, or quit ChatGPT completely and open it again.';
+  try {
+    const on = (await link.enabled('chatgpt')) && (await link.inClient('chatgpt'));
+    if (on) {
+      const r = await show({
+        type: 'info',
+        buttons: ['Keep connected', 'Disconnect'],
+        defaultId: 0,
+        cancelId: 0,
+        title: 'ChatGPT',
+        message: 'Super Ontology is connected to ChatGPT.',
+        detail: `In the ChatGPT desktop app, ask about your data, for example "Which region sold the most last year? Show it as a chart."\n\nDisconnect removes Super Ontology from ChatGPT's settings. ${restart}`
+      });
+      if (r.response === 1) {
+        await link.disconnect('chatgpt');
+        await show({ type: 'info', title: 'ChatGPT', message: 'Disconnected.', detail: restart });
+      }
+      return;
+    }
+    const r = await show({
+      type: 'question',
+      buttons: ['Connect', 'Cancel'],
+      defaultId: 0,
+      cancelId: 1,
+      title: 'ChatGPT',
+      message: 'Let the ChatGPT desktop app control Super Ontology?',
+      detail:
+        "ChatGPT will be able to see your project, read and add up its data, import files, make charts and dashboards, and take pictures of this window. Every change shows here and can be undone with Ctrl+Z. What it reads is sent to OpenAI as part of your chat.\n\nThis adds Super Ontology to ChatGPT's settings (config.toml, shared with Codex). Only programs on this computer can reach it. It works in the desktop app, not on chatgpt.com."
+    });
+    if (r.response !== 0) return;
+    const files = await link.connect('chatgpt');
+    await show({
+      type: 'info',
+      title: 'ChatGPT',
+      message: 'Connected. One more step: restart ChatGPT.',
+      detail: `${restart} Super Ontology then shows in its list of MCP servers.\n\nSettings updated: ${files.join('\n')}`
+    });
+  } catch (e) {
+    await show({ type: 'error', title: 'ChatGPT', message: 'Could not connect to ChatGPT.', detail: (e as Error).message });
   }
 }
 
@@ -214,7 +260,8 @@ if (process.argv.includes('--smoke-test')) {
     buildMenu(
       () => mainWindow,
       !app.isPackaged,
-      () => void claudeDialog(link)
+      () => void claudeDialog(link),
+      () => void chatgptDialog(link)
     );
     mainWindow = createWindow();
     // Tests turn the connection on without touching Claude Desktop's settings.

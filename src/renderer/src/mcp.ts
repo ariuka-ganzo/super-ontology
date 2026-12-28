@@ -1,4 +1,4 @@
-// Carries out the tools Claude Desktop calls (see docs/CLAUDE-DESKTOP.md), with the same actions as the
+// Carries out the tools Claude Desktop or ChatGPT calls (see docs/CLAUDE-DESKTOP.md), with the same actions as the
 // app's own buttons, so each change shows on screen, goes into undo, and is announced in a toast.
 import type { McpCall } from '@shared/api';
 import { checkFormula } from '@shared/formula/check';
@@ -13,9 +13,12 @@ const s = (): ReturnType<typeof useStore.getState> => useStore.getState();
 
 const text = (value: unknown): ToolResult => ({ content: [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value, null, 1) }] });
 
-/** Tells the person what Claude just did. */
+/** The assistant whose tool is being carried out: Claude or ChatGPT. */
+let assistant = 'Claude';
+
+/** Tells the person what the assistant just did. */
 function announce(what: string): void {
-  s().toast('info', `Claude: ${what}`);
+  s().toast('info', `${assistant}: ${what}`);
 }
 
 function baseName(path: string): string {
@@ -256,6 +259,7 @@ async function execute(name: string, args: Record<string, unknown>): Promise<Too
 
 async function run(call: McpCall): Promise<void> {
   let result: ToolResult;
+  assistant = call.client || 'Claude';
   try {
     result = await execute(call.name, call.args);
   } catch (e) {

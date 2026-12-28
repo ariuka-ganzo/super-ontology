@@ -1,4 +1,4 @@
-// The bridge Claude Desktop starts (see docs/CLAUDE-DESKTOP.md). It runs in Node mode of the app's own
+// The bridge Claude Desktop or ChatGPT starts (see docs/CLAUDE-DESKTOP.md). It runs in Node mode of the app's own
 // executable and passes messages between Claude (stdin and stdout) and the running app (a local
 // socket). When the app is not running it starts it and waits for it. It must not import anything
 // but Node's own modules: it is built as a file of its own.
@@ -12,12 +12,17 @@ function arg(name: string): string | undefined {
 }
 
 const socketPath = arg('--socket');
+/** Which assistant started the bridge, told to the app so its notes name it. */
+const client = arg('--client');
 let launch: string[] = [];
 try {
   launch = JSON.parse(arg('--launch') ?? '[]') as string[];
 } catch {
   launch = [];
 }
+
+/** The first message to the app when `client` is set (the app's server reads it too). */
+const CLIENT_NOTICE = 'notifications/super-ontology/client';
 
 /** Waits this long for the app to start and open its socket. */
 const START_TIMEOUT_MS = 60_000;
@@ -65,7 +70,9 @@ async function connectOrStart(): Promise<Socket> {
       return await tryConnect();
     } catch (e) {
       if (Date.now() > until)
-        throw new Error(`Super Ontology did not answer (${(e as Error).message}). Open Super Ontology and check that Help > Connect to Claude Desktop is on.`);
+        throw new Error(
+          `Super Ontology did not answer (${(e as Error).message}). Open Super Ontology and check that Help > Connect to ${client === 'ChatGPT' ? 'ChatGPT' : 'Claude Desktop'} is on.`
+        );
     }
   }
 }
@@ -122,6 +129,7 @@ async function ensureSocket(): Promise<void> {
       failPending('Super Ontology closed before it answered.');
     });
     s.on('error', (e) => log(`connection: ${e.message}`));
+    if (client) s.write(`${JSON.stringify({ jsonrpc: '2.0', method: CLIENT_NOTICE, params: { name: client } })}\n`);
     flush();
   } catch (e) {
     log((e as Error).message);
