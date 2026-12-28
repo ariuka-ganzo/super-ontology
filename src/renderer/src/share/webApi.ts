@@ -87,6 +87,7 @@ export function installWebApi(): void {
     shareStatus: refuse,
     shareStart: refuse,
     shareStop: refuse,
+    shareAllowFirewall: refuse,
     shareProject: refuse,
     shareData: refuse,
     shareOpen: refuse,

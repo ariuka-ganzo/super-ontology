@@ -50,6 +50,7 @@ const api: OntologyApi = {
   shareStatus: () => call('share:status'),
   shareStart: (mode, scope, project) => call('share:start', { mode, scope, project }),
   shareStop: () => call('share:stop'),
+  shareAllowFirewall: () => call('share:allowFirewall'),
   shareProject: (project) => call('share:project', project),
   shareData: () => call('share:data'),
   shareOpen: (url) => call('share:open', url),

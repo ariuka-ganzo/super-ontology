@@ -40,7 +40,8 @@ export interface RecordCanvasProps {
   accent: string;
   selected: string | null;
   selectedEdge: string | null;
-  flyTo: { id: string; seq: number } | null;
+  /** A record to bring into view; with `also`, both records (the ends of a path). */
+  flyTo: { id: string; seq: number; also?: string } | null;
   tip(id: string): RecordTip | null;
   onSelect(id: string | null): void;
   onSelectEdge(id: string): void;
@@ -368,7 +369,14 @@ export function RecordCanvas(props: RecordCanvasProps): React.JSX.Element {
     const t = setTimeout(() => {
       if (!graph.current.hasNode(flyTo.id)) return;
       const p = s.getNodeDisplayData(flyTo.id);
-      if (p) void s.getCamera().animate({ x: p.x, y: p.y, ratio: Math.min(1, s.getCamera().ratio) }, { duration: 450, easing: 'cubicInOut' });
+      if (!p) return;
+      // With a second record (the two ends of a path), frame both.
+      const q = flyTo.also && graph.current.hasNode(flyTo.also) ? s.getNodeDisplayData(flyTo.also) : undefined;
+      if (q) {
+        const span = Math.hypot(p.x - q.x, p.y - q.y);
+        const ratio = Math.min(1, Math.max(0.05, span * 1.6));
+        void s.getCamera().animate({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, ratio }, { duration: 450, easing: 'cubicInOut' });
+      } else void s.getCamera().animate({ x: p.x, y: p.y, ratio: Math.min(1, s.getCamera().ratio) }, { duration: 450, easing: 'cubicInOut' });
     }, 260);
     return () => clearTimeout(t);
   }, [flyTo]);

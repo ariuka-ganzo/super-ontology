@@ -154,7 +154,7 @@ The **recruiting sample** (File, Open recruiting sample) has 1,200 candidates, 2
 
 ### Not in v0.6
 
-Links between records without a relationship in the model (for example fuzzy matches on names), paths between two chosen records, and saving a dive to come back to. Filters on one type do not yet hide the records of another type that link only to filtered-out records.
+Links between records without a relationship in the model (for example fuzzy matches on names), and saving a dive to come back to (paths between two chosen records came in v0.13, in the filter panel). Filters on one type do not yet hide the records of another type that link only to filtered-out records.
 
 ## Workforce measures (v0.7)
 
@@ -199,9 +199,9 @@ The records view started as a graph you grow one dive at a time. That keeps it f
 
 ### What the leading tools do
 
-- **Obsidian** puts graph settings in a floating panel over the graph: *Filters* (a search, tags, attachments, existing files only, orphans), *Groups* (colour by a query), *Display* and *Forces*. Its **local graph** shows only what is within a chosen depth of the current note.
+- **Obsidian** puts graph settings in a floating panel over the graph: _Filters_ (a search, tags, attachments, existing files only, orphans), _Groups_ (colour by a query), _Display_ and _Forces_. Its **local graph** shows only what is within a chosen depth of the current note.
 - **Logseq** offers toggles for journals, orphan pages, built-in and excluded pages, and a search that narrows the graph.
-- **Neo4j Bloom** filters a scene by category, relationship type and property value, and its *Slicer* narrows by a range. Filtered elements are dimmed or dismissed.
+- **Neo4j Bloom** filters a scene by category, relationship type and property value, and its _Slicer_ narrows by a range. Filtered elements are dimmed or dismissed.
 
 What they share: filters hide rather than delete, they are quick toggles rather than a query language, orphans and depth are first-class, and the same filters apply wherever the graph is drawn.
 
@@ -224,6 +224,7 @@ In the full graph a click selects a record and its panel answers the usual quest
 - **How links turned out**: positive (Hired, Won, Paid…), negative (Rejected, Lost, Cancelled…) and other, read from the link's details. Shown only when some links have an outcome.
 - **Connections**: records with no links, and at least N links (0 to 10).
 - **Local graph**: only records within a depth of 1 to 4 links of the selected record. **Isolate** in a record's panel turns it on at depth 1 in the full graph.
+- **Path between two records** (v0.13): type a record's name in **From** and **To**, or click a record in the graph and press ⌖. **Shortest path** lights every shortest way from one to the other and says how many links it takes and how many such paths there are. **All paths** lights every path that visits no record twice, up to 1 to 8 links (or the shortest length, if that is longer). The path's links are drawn bold in red, and the camera flies to frame both ends. While a path is shown, the search, local graph and link counts wait; the type, link and outcome filters still apply, so a path can be asked "through job orders only" or "through hires only". With no path, the two records still show and the panel says so.
 
 **Everything else: Dim or Hide.** By default what the filters leave out stays where it is, faded almost to the background, so the matches light up in context and the graph keeps its shape; the status line counts what is lit ("238 of 2,512 links lit"). **Hide** takes it off the graph instead. Hovering or selecting a record still dims everything but it and its neighbours, on top of the filters, and a record left out by a filter stays dim even when its neighbour has the focus. The choice survives **Reset**.
 
@@ -231,7 +232,7 @@ The selected record is always kept, unless its type is hidden, so the panel and 
 
 ### How it works
 
-`src/shared/ontology/fullGraph.ts` loads the full graph in a few grouped queries: the records of each type (with the type's filters), then, per link, which records have each joining value, joined in memory; a link through a joining table reads the joining rows once. The recruiting sample (1,456 records, 2,512 links) loads in about 50 ms. `src/shared/ontology/graphFilter.ts` applies the filters in a fixed order (types and values, links and outcomes, search, local graph, connections) as a pure function with its own tests. Both canvases remember where a hidden record was, so turning a filter off puts it back where it was rather than laying the graph out again. Graphs over about 1,500 records lay out in smaller steps and skip the pass that pushes overlapping records apart, which compares every pair.
+`src/shared/ontology/fullGraph.ts` loads the full graph in a few grouped queries: the records of each type (with the type's filters), then, per link, which records have each joining value, joined in memory; a link through a joining table reads the joining rows once. The recruiting sample (1,456 records, 2,512 links) loads in about 50 ms. `src/shared/ontology/graphFilter.ts` applies the filters in a fixed order (types and values, links and outcomes, search, local graph, connections) as a pure function with its own tests. A path between two records comes right after links and outcomes: two breadth-first searches give each record's distance from both ends, a link is on a shortest path when the two distances and the link add up to the shortest length, and the shortest paths are counted along the way. "All paths" walks depth first and enters a record only if the rest of the way from it can still fit in the limit, so it never follows a dead end; it stops after 5,000 paths and says so. Both canvases remember where a hidden record was, so turning a filter off puts it back where it was rather than laying the graph out again. Graphs over about 1,500 records lay out in smaller steps and skip the pass that pushes overlapping records apart, which compares every pair.
 
 ### Not in v0.8
 

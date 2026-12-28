@@ -196,6 +196,33 @@ async function fullGraph({ page }: Launched): Promise<void> {
   await expect(status).not.toContainText('lit');
   await shot(page, 'records-full-filtered');
 
+  // A path between two records: Arar Galtor applied to an Accountant job of Arfen Retail.
+  await panel.getByTestId('gf-reset').click();
+  await panel.getByTestId('gf-rest').getByRole('tab', { name: 'Dim' }).click();
+  await panel.getByTestId('gf-path-from').fill('Arar Galtor');
+  await panel.getByTestId('gf-path-to').fill('Arfen Retail');
+  await expect(page.getByTestId('filters-button')).toHaveText('Filters (1)');
+  const result = panel.getByTestId('gf-path-result');
+  await expect(result).toContainText('Shortest: 2 links');
+  // What is not on the path stays in place, dimmed.
+  await expect(canvas).toHaveAttribute('data-edges', '2512');
+  const shortest = Number(await status.getAttribute('data-links'));
+  expect(shortest).toBeGreaterThanOrEqual(2);
+  // The camera flies to the two records first.
+  await page.waitForTimeout(1800);
+  await shot(page, 'records-path-shortest');
+  // Every path up to 4 links goes through more records and links.
+  await panel.getByTestId('gf-path-mode').getByRole('tab', { name: 'All paths' }).click();
+  await expect(result).toContainText('up to 4 links');
+  await expect.poll(async () => Number(await status.getAttribute('data-links'))).toBeGreaterThan(shortest);
+  await panel.getByTestId('gf-rest').getByRole('tab', { name: 'Hide' }).click();
+  await expect(canvas).toHaveAttribute('data-edges', String(await status.getAttribute('data-links')));
+  await shot(page, 'records-path-all');
+  await panel.getByTestId('gf-path-clear').click();
+  await expect(page.getByTestId('filters-button')).toHaveText('Filters');
+  await panel.getByTestId('gf-type-clients').uncheck();
+  await panel.getByTestId('gf-outcome-bad').uncheck();
+
   // The same filters apply to the explored graph.
   await page.getByTestId('graph-mode').getByRole('tab', { name: 'Explored' }).click();
   await expect(page.getByTestId('filters-button')).toHaveText('Filters (2)');

@@ -43,6 +43,7 @@ const FILTER_FADE = 0.88;
 const TOP_LABELS = 16;
 const NEAR_LABELS = 50;
 const FOCUS_LABELS = 60;
+const FOCUS_LINKS = 200;
 /** Names appear on records closer to the camera than this. */
 const LABEL_DISTANCE = 260;
 /** Height of a name, and the least it takes of the distance to it, so the main names read from afar. */
@@ -226,6 +227,8 @@ export class BigGraph3D {
     const lc = at.array;
     // The more links, the fainter each: thousands of solid lines would hide the records behind them.
     const alpha = Math.min(0.9, Math.max(0.16, 900 / Math.max(1, this.links.length)));
+    // A few links lit by the filters (a path between two records) are drawn solid, so they stand out.
+    const litAlpha = f.highlight && f.highlight.edges.size <= FOCUS_LINKS ? 1 : alpha;
     this.links.forEach((l, i) => {
       const inFocus = !!f.nearLinks?.has(l.id);
       const out = !!f.highlight && l.id !== f.selectedEdge && !f.highlight.edges.has(l.id);
@@ -236,7 +239,8 @@ export class BigGraph3D {
         const v = base + (to - base) * (fade || (inFocus ? f.k : 0));
         lc[i * 8 + c] = lc[i * 8 + 4 + c] = v;
       }
-      lc[i * 8 + 3] = lc[i * 8 + 7] = inFocus ? alpha + (1 - alpha) * f.k : alpha * (1 - fade);
+      const a = f.highlight && !out ? litAlpha : alpha;
+      lc[i * 8 + 3] = lc[i * 8 + 7] = inFocus ? a + (1 - a) * f.k : a * (1 - fade);
     });
     at.needsUpdate = true;
     const lit = f.near ?? (f.highlight && f.highlight.nodes.size <= FOCUS_LABELS ? f.highlight.nodes : null);

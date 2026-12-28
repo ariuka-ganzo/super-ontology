@@ -369,6 +369,7 @@ export function registerIpc(
       share.start(mode, scope, project as Project)
     );
     h('share:stop', z.undefined(), () => share.stop());
+    h('share:allowFirewall', z.undefined(), () => share.allowFirewall());
     h('share:project', projectSchema, (project) => share.setProject(project as Project));
     h('share:data', z.undefined(), () => share.dataChanged());
     // Only the links of the current share open in the browser.

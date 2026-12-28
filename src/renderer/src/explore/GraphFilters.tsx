@@ -1,8 +1,16 @@
 // The records graph's filter panel: it floats over the graph, like the graph settings of note apps, and
 // narrows what is drawn in the full graph and the explored graph alike. The logic is in
 // src/shared/ontology/graphFilter.ts.
-import { DEFAULT_FILTERS, type GraphFilters } from '@shared/ontology/graphFilter';
+import { useEffect, useMemo, useState } from 'react';
+import { DEFAULT_FILTERS, PATH_LIMIT, PATH_MAX_LIMIT, pathOn, type GraphFilters, type PathResult } from '@shared/ontology/graphFilter';
 import { formatNumber } from '@shared/format';
+
+export interface PathRecord {
+  id: string;
+  label: string;
+  /** The record's type, to tell apart records with the same name. */
+  type: string;
+}
 
 export interface FilterRow {
   id: string;
@@ -26,6 +34,89 @@ export interface GraphFilterPanelProps {
   selectedLabel: string | null;
   /** Types whose own data filters narrow which records there are. */
   dataFilters: { name: string; n: number }[];
+  /** Records in the graph, to choose a path's ends from. */
+  records: PathRecord[];
+  selectedId: string | null;
+  /** What the path filter found, when it is on. */
+  path?: PathResult;
+}
+
+const MAX_CHOICES = 40;
+
+/** A box to name one end of the path: it suggests records as you type, and takes the selected one. */
+function PathEnd(p: {
+  label: string;
+  value: string | null;
+  records: PathRecord[];
+  byId: Map<string, PathRecord>;
+  selected: PathRecord | null;
+  onChange(id: string | null): void;
+  testid: string;
+}): React.JSX.Element {
+  const current = p.value ? p.byId.get(p.value) : undefined;
+  const [text, setText] = useState(current?.label ?? '');
+  // A record chosen another way (the selected one, swap, clear) shows its name.
+  const shown = current?.label ?? '';
+  useEffect(() => setText(shown), [p.value, shown]);
+  const q = text.trim().toLowerCase();
+  const choices = useMemo(() => {
+    if (!q || current?.label.toLowerCase() === q) return [];
+    const starts: PathRecord[] = [];
+    const has: PathRecord[] = [];
+    for (const r of p.records) {
+      const l = r.label.toLowerCase();
+      if (l.startsWith(q)) starts.push(r);
+      else if (l.includes(q)) has.push(r);
+      if (starts.length >= MAX_CHOICES) break;
+    }
+    return [...starts, ...has].slice(0, MAX_CHOICES);
+  }, [q, p.records, current]);
+  const listId = `${p.testid}-list`;
+  const pick = (v: string): void => {
+    setText(v);
+    const exact = p.records.find((r) => r.label === v) ?? p.records.find((r) => r.label.toLowerCase() === v.trim().toLowerCase());
+    if (exact) p.onChange(exact.id);
+    else if (!v.trim()) p.onChange(null);
+  };
+  return (
+    <div className="gf-path-end">
+      <span className="gf-path-label">{p.label}</span>
+      <input
+        list={listId}
+        placeholder="Type a record's name…"
+        aria-label={`Path ${p.label.toLowerCase()}`}
+        value={text}
+        onChange={(e) => pick(e.target.value)}
+        className={text && text !== shown ? 'invalid' : undefined}
+        data-testid={p.testid}
+      />
+      <datalist id={listId}>
+        {choices.map((r) => (
+          <option key={r.id} value={r.label}>
+            {r.type}
+          </option>
+        ))}
+      </datalist>
+      <button
+        className="small ghost"
+        disabled={!p.selected}
+        onClick={() => p.selected && p.onChange(p.selected.id)}
+        title={p.selected ? `Use ${p.selected.label}` : 'Click a record in the graph first'}
+        data-testid={`${p.testid}-selected`}
+      >
+        ⌖
+      </button>
+    </div>
+  );
+}
+
+function pathText(f: GraphFilters, r: PathResult | undefined): string {
+  if (!r) return 'Choose two records to see how they are connected.';
+  if (!r.found) return 'No path joins them through the records and links the filters keep.';
+  const links = (k: number): string => (k === 1 ? '1 link' : `${k} links`);
+  if (f.pathMode === 'shortest') return `Shortest: ${links(r.length)} · ${r.paths === 1 ? '1 shortest path' : `${n(r.paths)} shortest paths`}`;
+  const found = r.capped ? `the first ${n(r.paths)} paths` : r.paths === 1 ? '1 path' : `${n(r.paths)} paths`;
+  return `Shortest: ${links(r.length)} · ${found} up to ${links(r.limit)}${r.capped && r.paths < PATH_LIMIT ? ' (stopped early: too many to follow)' : ''}`;
 }
 
 const n = (v: number): string => formatNumber(v, { style: 'number', decimals: 0 });
@@ -39,6 +130,9 @@ export function GraphFilterPanel(p: GraphFilterPanelProps): React.JSX.Element {
   const set = (patch: Partial<GraphFilters>): void => p.onChange({ ...f, ...patch });
   const toggle = (list: string[], id: string, on: boolean): string[] => (on ? list.filter((x) => x !== id) : [...new Set([...list, id])]);
   const anyOutcome = p.outcomes.good + p.outcomes.bad > 0;
+  const byId = useMemo(() => new Map(p.records.map((r) => [r.id, r])), [p.records]);
+  const selected = p.selectedId ? (byId.get(p.selectedId) ?? null) : null;
+  const onPath = pathOn(f);
 
   return (
     <div className="graph-filters" data-testid="graph-filters" role="region" aria-label="Graph filters">
@@ -82,6 +176,70 @@ export function GraphFilterPanel(p: GraphFilterPanelProps): React.JSX.Element {
           <span className="grow">With what they link to</span>
         </label>
       </section>
+
+      <details className="gf-section gf-path" open data-testid="gf-path">
+        <summary>Path between two records</summary>
+        <PathEnd
+          label="From"
+          value={f.pathFrom}
+          records={p.records}
+          byId={byId}
+          selected={selected}
+          onChange={(id) => set({ pathFrom: id })}
+          testid="gf-path-from"
+        />
+        <PathEnd label="To" value={f.pathTo} records={p.records} byId={byId} selected={selected} onChange={(id) => set({ pathTo: id })} testid="gf-path-to" />
+        <div className="gf-row">
+          <div className="segmented grow" role="tablist" aria-label="Which paths" data-testid="gf-path-mode">
+            {(
+              [
+                ['shortest', 'Shortest path', 'Only the shortest ways from one record to the other'],
+                ['all', 'All paths', 'Every way from one record to the other, up to a number of links']
+              ] as const
+            ).map(([v, label, title]) => (
+              <button
+                key={v}
+                role="tab"
+                aria-selected={f.pathMode === v}
+                className={f.pathMode === v ? 'active' : ''}
+                onClick={() => set({ pathMode: v })}
+                title={title}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            className="small ghost"
+            disabled={!f.pathFrom && !f.pathTo}
+            onClick={() => set({ pathFrom: f.pathTo, pathTo: f.pathFrom })}
+            title="Swap the two records"
+            aria-label="Swap the two records"
+          >
+            ⇅
+          </button>
+          <button className="small ghost" disabled={!f.pathFrom && !f.pathTo} onClick={() => set({ pathFrom: null, pathTo: null })} data-testid="gf-path-clear">
+            Clear
+          </button>
+        </div>
+        {f.pathMode === 'all' && (
+          <label className="gf-row gf-slider">
+            <span className="grow">Up to {f.pathMax} links</span>
+            <input
+              type="range"
+              min={1}
+              max={PATH_MAX_LIMIT}
+              value={f.pathMax}
+              onChange={(e) => set({ pathMax: Number(e.target.value) })}
+              data-testid="gf-path-max"
+            />
+          </label>
+        )}
+        <p className={`faint gf-path-result${onPath && p.path && !p.path.found ? ' warn' : ''}`} data-testid="gf-path-result">
+          {onPath ? pathText(f, p.path) : 'Choose two records to see how they are connected. ⌖ takes the record selected in the graph.'}
+        </p>
+        {onPath && <p className="faint">While a path is shown, the search, local graph and link counts wait; the type and link filters still apply.</p>}
+      </details>
 
       <details className="gf-section" open>
         <summary>Types of record</summary>

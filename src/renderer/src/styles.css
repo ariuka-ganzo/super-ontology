@@ -2280,6 +2280,32 @@ textarea.tile-text-edit {
 .gf-note {
   margin: 6px 0 0;
 }
+.gf-path-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+.gf-path-label {
+  width: 30px;
+  color: var(--muted);
+}
+.gf-path-end input {
+  flex: 1;
+  min-width: 0;
+}
+.gf-path-end input.invalid {
+  border-color: var(--warning, #d08a1c);
+}
+.gf-path .segmented button {
+  flex: 1;
+}
+.gf-path-result {
+  margin: 4px 0 2px;
+}
+.gf-path-result.warn {
+  color: var(--warning, #d08a1c);
+}
 .graph-empty {
   position: absolute;
   top: 45%;

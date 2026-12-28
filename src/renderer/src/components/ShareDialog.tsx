@@ -13,7 +13,7 @@ const MODES: { mode: ShareMode; label: string; detail: string }[] = [
   {
     mode: 'network',
     label: 'People on my network',
-    detail: 'Devices on the same Wi-Fi or office network. Your firewall may ask whether Super Ontology may accept connections: allow it on private networks.'
+    detail: 'Devices on the same Wi-Fi or office network. On Windows, the app checks that the firewall lets them in, and offers to fix it if not.'
   },
   {
     mode: 'internet',
@@ -139,6 +139,46 @@ function StartSharing({ status }: { status: ShareStatus | null }): React.JSX.Ele
   );
 }
 
+/** Windows Firewall keeps other devices out: the link would just keep loading on them. */
+function FirewallWarning({ blocked }: { blocked: NonNullable<ShareStatus['firewall']>['blocked'] }): React.JSX.Element {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const allow = async (): Promise<void> => {
+    setBusy(true);
+    setError(null);
+    try {
+      useStore.getState().setShare(await window.ontology.shareAllowFirewall());
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const kinds = blocked.map((k) => k.toLowerCase()).join(' and ');
+  return (
+    <div className="banner warning" data-testid="share-firewall">
+      <div>
+        <b>Other devices cannot open these links yet.</b> Windows Firewall does not let Super Ontology accept connections on {kinds} networks, so the link keeps
+        loading on the other device and never opens.
+        {blocked.includes('Public') && (
+          <>
+            {' '}
+            This Wi-Fi is marked <b>Public</b>. If it is your home or office network, you can also mark it Private in Windows Settings → Network &amp; internet
+            → Wi-Fi.
+          </>
+        )}
+      </div>
+      <div className="row">
+        <button className="primary small" disabled={busy} onClick={() => void allow()} data-testid="share-firewall-allow">
+          {busy ? 'Waiting for Windows…' : `Allow on ${kinds} networks`}
+        </button>
+        <span className="faint">Windows asks for permission. The rule only lets in connections to Super Ontology, and the links still need their secret.</span>
+      </div>
+      {error && <div className="error-text">{error}</div>}
+    </div>
+  );
+}
+
 function Sharing({ status }: { status: ShareStatus }): React.JSX.Element {
   const [copied, setCopied] = useState<string | null>(null);
   const toast = useStore((s) => s.toast);
@@ -179,10 +219,14 @@ function Sharing({ status }: { status: ShareStatus }): React.JSX.Element {
           {status.tunnel === 'failed' && <div className="banner error">{status.error}</div>}
         </>
       )}
-      {status.networkUrls.map((u, i) => link(i === 0 ? 'Network' : '', u, `share-url-network-${i}`))}
+      {status.networkUrls.map((u, i) => link(status.networkNames?.[i] ?? (i === 0 ? 'Network' : ''), u, `share-url-network-${i}`))}
+      {status.mode === 'network' && status.networkUrls.length > 1 && (
+        <p className="faint">Use the link of the network the other device is on: the same Wi-Fi, or a VPN such as Tailscale that both are in.</p>
+      )}
       {status.mode === 'network' && !status.networkUrls.length && (
         <div className="banner warning">This computer is not connected to a network, so only this computer can open the link.</div>
       )}
+      {status.mode === 'network' && !!status.firewall?.blocked.length && <FirewallWarning blocked={status.firewall.blocked} />}
       {status.localUrl && link('This computer', status.localUrl, 'share-url-local')}
       <p className="faint">
         Anyone who has the link can open it, so share it only with the people it is for. To end access, stop sharing or close the app; sharing again makes a new
