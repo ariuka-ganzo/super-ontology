@@ -1,7 +1,7 @@
 // The only bridge between the sandboxed renderer and the main process.
 // It exposes named functions; there is no generic invoke.
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import type { OntologyApi, MenuAction, ShareStatus } from '../shared/api';
+import type { McpCall, OntologyApi, MenuAction, ShareStatus } from '../shared/api';
 
 class IpcError extends Error {
   constructor(
@@ -58,6 +58,15 @@ const api: OntologyApi = {
     const listener = (_e: unknown, status: ShareStatus): void => cb(status);
     ipcRenderer.on('share-status', listener);
     return () => ipcRenderer.removeListener('share-status', listener);
+  },
+  onMcpCall: (cb) => {
+    const listener = (_e: unknown, call: McpCall): void => cb(call);
+    ipcRenderer.on('mcp-call', listener);
+    void ipcRenderer.invoke('mcp:ready');
+    return () => ipcRenderer.removeListener('mcp-call', listener);
+  },
+  mcpReply: async (callId, outcome) => {
+    await ipcRenderer.invoke('mcp:reply', { callId, ...outcome });
   },
   onMenu: (cb) => {
     const listener = (_e: unknown, action: MenuAction): void => cb(action);

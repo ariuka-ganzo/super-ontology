@@ -10,6 +10,7 @@ import { newId } from './ids';
 import { startLiveSync } from './liveSync';
 import { startPrepSync } from './prepSync';
 import { startShareSync } from './shareSync';
+import { startMcp } from './mcp';
 import { startChecksSync } from './trust';
 import { ShareDialog } from './components/ShareDialog';
 import { newDashboard, newWorksheet, useStore, type View } from './store';
@@ -57,6 +58,7 @@ export function App(): React.JSX.Element {
   useEffect(() => startPrepSync(), []);
   useEffect(() => startLiveSync(), []);
   useEffect(() => startShareSync(), []);
+  useEffect(() => startMcp(), []);
   useEffect(() => startChecksSync(), []);
 
   useEffect(() => {

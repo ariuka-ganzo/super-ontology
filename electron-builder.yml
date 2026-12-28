@@ -14,6 +14,8 @@ files:
 # so the DuckDB packages are unpacked next to it (resources/app.asar.unpacked).
 asarUnpack:
   - node_modules/@duckdb/**
+  # Claude Desktop runs the bridge with the app's executable in Node mode, from outside the archive.
+  - out/main/mcp-bridge.js
 extraResources:
   - from: THIRD_PARTY_NOTICES.md
     to: THIRD_PARTY_NOTICES.md

@@ -32,7 +32,7 @@ function fileName(path: string): string {
 }
 
 /** Imports one source as a new table. */
-async function importSource(src: TableSource, name: string, password?: PasswordInput): Promise<void> {
+export async function importSource(src: TableSource, name: string, password?: PasswordInput): Promise<TableDef> {
   const id = newId('t');
   const r = await window.ontology.importTable(id, src, undefined, password);
   const table: TableDef = {
@@ -56,6 +56,7 @@ async function importSource(src: TableSource, name: string, password?: PasswordI
   s().selectTable(id);
   s().go('data');
   s().toast('info', `Imported ${table.name}: ${r.rowCount.toLocaleString('en-US')} rows in ${(r.elapsedMs / 1000).toFixed(2)} s`);
+  return table;
 }
 
 /** Imports files into the project as new tables. A workbook with several sheets asks which ones to import. */
@@ -345,7 +346,7 @@ function confirmDiscard(): boolean {
   return !s().dirty || window.confirm('You have unsaved changes. Discard them?');
 }
 
-function applyOpened(r: OpenProjectResult): void {
+export function applyOpened(r: OpenProjectResult): void {
   clearQueryCache();
   const errors = Object.fromEntries(r.tableErrors.map((e) => [e.tableId, e.message]));
   const stepErrors = Object.fromEntries(r.stepErrors.map((e) => [e.tableId, { stepId: e.stepId, message: e.message }]));

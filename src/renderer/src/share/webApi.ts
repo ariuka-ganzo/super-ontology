@@ -91,7 +91,9 @@ export function installWebApi(): void {
     shareData: refuse,
     shareOpen: refuse,
     copyText: (text) => navigator.clipboard.writeText(text),
-    onShareStatus: () => () => {}
+    onShareStatus: () => () => {},
+    onMcpCall: () => () => {},
+    mcpReply: refuse
   };
   (window as unknown as { ontology: OntologyApi }).ontology = api;
 }

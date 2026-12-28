@@ -6,6 +6,7 @@ import { HistoryStore } from './history';
 import { registerIpc } from './ipc';
 import { PendingOpen, projectFromArgv } from './open-file';
 import { buildMenu } from './menu';
+import { ClaudeLink } from './mcp/server';
 import { extensionsDir, samplesDir } from './paths';
 import { ShareServer } from './share/server';
 
@@ -16,6 +17,53 @@ const devUrl = !app.isPackaged ? process.env['ELECTRON_RENDERER_URL'] : undefine
 let mainWindow: BrowserWindow | null = null;
 let engine: Engine | null = null;
 let share: ShareServer | null = null;
+let claude: ClaudeLink | null = null;
+
+/** Help > Connect to Claude Desktop: turns the connection on or off. See docs/CLAUDE-DESKTOP.md. */
+async function claudeDialog(link: ClaudeLink): Promise<void> {
+  const win = mainWindow ?? undefined;
+  const show = (o: Electron.MessageBoxOptions): Promise<Electron.MessageBoxReturnValue> => (win ? dialog.showMessageBox(win, o) : dialog.showMessageBox(o));
+  try {
+    const on = (await link.enabled()) && (await link.inClaude());
+    if (on) {
+      const r = await show({
+        type: 'info',
+        buttons: ['Keep connected', 'Disconnect'],
+        defaultId: 0,
+        cancelId: 0,
+        title: 'Claude Desktop',
+        message: 'Super Ontology is connected to Claude Desktop.',
+        detail:
+          'In Claude Desktop, ask about your data, for example "Which region sold the most last year? Show it as a chart."\n\nDisconnect removes Super Ontology from Claude Desktop\'s settings. Restart Claude Desktop afterwards.'
+      });
+      if (r.response === 1) {
+        await link.disconnect();
+        await show({ type: 'info', title: 'Claude Desktop', message: 'Disconnected.', detail: 'Quit Claude Desktop completely and open it again to finish.' });
+      }
+      return;
+    }
+    const r = await show({
+      type: 'question',
+      buttons: ['Connect', 'Cancel'],
+      defaultId: 0,
+      cancelId: 1,
+      title: 'Claude Desktop',
+      message: 'Let Claude Desktop control Super Ontology?',
+      detail:
+        "Claude will be able to see your project, read and add up its data, import files, make charts and dashboards, and take pictures of this window. Every change shows here and can be undone with Ctrl+Z.\n\nThis adds Super Ontology to Claude Desktop's settings. Only programs on this computer can reach it."
+    });
+    if (r.response !== 0) return;
+    const files = await link.connect();
+    await show({
+      type: 'info',
+      title: 'Claude Desktop',
+      message: 'Connected. One more step: restart Claude Desktop.',
+      detail: `Quit Claude Desktop completely (${process.platform === 'darwin' ? 'Claude > Quit' : 'File > Exit, or right-click its icon in the taskbar corner > Quit'}) and open it again. Super Ontology then shows in its list of connectors.\n\nSettings updated: ${files.join('\n')}`
+    });
+  } catch (e) {
+    await show({ type: 'error', title: 'Claude Desktop', message: 'Could not connect to Claude Desktop.', detail: (e as Error).message });
+  }
+}
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -161,8 +209,17 @@ if (process.argv.includes('--smoke-test')) {
       shareServer,
       new HistoryStore(join(app.getPath('userData'), 'history'))
     );
-    buildMenu(() => mainWindow, !app.isPackaged);
+    const link = new ClaudeLink(app.getPath('userData'), () => mainWindow, showWindow);
+    claude = link;
+    buildMenu(
+      () => mainWindow,
+      !app.isPackaged,
+      () => void claudeDialog(link)
+    );
     mainWindow = createWindow();
+    // Tests turn the connection on without touching Claude Desktop's settings.
+    const startLink = process.env['ONTOLOGY_CLAUDE'] === '1' ? link.start() : link.startIfEnabled();
+    startLink.catch((e: Error) => console.error(`Claude connection: ${e.message}`));
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) showWindow();
     });
@@ -174,6 +231,7 @@ if (process.argv.includes('--smoke-test')) {
   app.on('will-quit', () => {
     // Links end with the app, and cloudflared must not outlive it.
     void share?.stop();
+    void claude?.stop();
     engine?.close();
   });
 }

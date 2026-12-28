@@ -27,14 +27,18 @@ export function appArgs(extra: string[] = []): string[] {
  * Launches the built app with its own settings folder. `firstRun: false` skips the sample project.
  * `files` are passed on the command line, as the OS does when a project file is double-clicked.
  */
-export async function launch(opts: { firstRun?: boolean; files?: string[] } = {}): Promise<Launched> {
+export async function launch(opts: { firstRun?: boolean; files?: string[]; env?: Record<string, string> } = {}): Promise<Launched> {
   const userData = mkdtempSync(join(tmpdir(), 'ontology-e2e-'));
   if (opts.firstRun === false) writeFileSync(join(userData, 'settings.json'), JSON.stringify({ firstRunDone: true }));
   // ONTOLOGY_E2E_EXECUTABLE runs the tests against a packaged build instead of the development build.
   const exe = process.env['ONTOLOGY_E2E_EXECUTABLE'];
   const args = appArgs(opts.files);
   if (process.env['ONTOLOGY_SCREENSHOTS']) args.push('--force-device-scale-factor=2');
-  const app = await electron.launch({ executablePath: exe || undefined, args, env: { ...process.env, ONTOLOGY_USER_DATA: userData, NODE_ENV: 'production' } });
+  const app = await electron.launch({
+    executablePath: exe || undefined,
+    args,
+    env: { ...process.env, ...opts.env, ONTOLOGY_USER_DATA: userData, NODE_ENV: 'production' }
+  });
   const page = await app.firstWindow();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

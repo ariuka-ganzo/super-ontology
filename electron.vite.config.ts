@@ -22,7 +22,7 @@ function devCsp(): Plugin {
 export default defineConfig({
   main: {
     resolve: { alias: { '@shared': resolve('src/shared') } },
-    build: { rollupOptions: { input: { index: resolve('src/main/index.ts') } } }
+    build: { rollupOptions: { input: { index: resolve('src/main/index.ts'), 'mcp-bridge': resolve('src/main/mcp/bridge.ts') } } }
   },
   preload: {
     resolve: { alias: { '@shared': resolve('src/shared') } },
