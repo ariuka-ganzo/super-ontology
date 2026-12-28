@@ -1,7 +1,7 @@
 import { app, Menu, shell, type BrowserWindow, type MenuItemConstructorOptions } from 'electron';
 import type { MenuAction } from '@shared/api';
 
-export function buildMenu(getWindow: () => BrowserWindow | null, devTools: boolean): void {
+export function buildMenu(getWindow: () => BrowserWindow | null, devTools: boolean, onClaude?: () => void): void {
   const send = (action: MenuAction) => () => getWindow()?.webContents.send('menu', action);
   const isMac = process.platform === 'darwin';
   const template: MenuItemConstructorOptions[] = [
@@ -13,7 +13,7 @@ export function buildMenu(getWindow: () => BrowserWindow | null, devTools: boole
         { label: 'Open project…', accelerator: 'CmdOrCtrl+O', click: send('open') },
         { label: 'Open sample project', click: send('openSample') },
         { label: 'Open recruiting sample', click: send('openRecruitingSample') },
-      { label: 'Open workforce sample', click: send('openWorkforceSample') },
+        { label: 'Open workforce sample', click: send('openWorkforceSample') },
         { type: 'separator' },
         { label: 'Save', accelerator: 'CmdOrCtrl+S', click: send('save') },
         { label: 'Save as…', accelerator: 'CmdOrCtrl+Shift+S', click: send('saveAs') },
@@ -55,6 +55,7 @@ export function buildMenu(getWindow: () => BrowserWindow | null, devTools: boole
       label: 'Help',
       submenu: [
         { label: 'About Super Ontology', click: send('about') },
+        ...(onClaude ? [{ label: 'Connect to Claude Desktop…', click: onClaude }] : []),
         { label: `Version ${app.getVersion()}`, enabled: false },
         { type: 'separator' },
         { label: 'Show data folder', click: () => void shell.openPath(app.getPath('userData')) }

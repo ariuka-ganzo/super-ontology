@@ -3,6 +3,7 @@ import type { ShareMode, ShareScope } from './share/share';
 import type { ColumnDef, FilterDef, Model, PrepStep, Project, QueryResult, Relationship, Scalar, TableDef, TableSource, VizSpec } from './types';
 import type { Discovery } from './model/discover';
 import type { TableHealth } from './quality/checks';
+import type { ToolResult } from './mcp/tools';
 
 export interface PasswordInput {
   password: string;
@@ -217,4 +218,13 @@ export interface OntologyApi {
   shareOpen(url: string): Promise<void>;
   copyText(text: string): Promise<void>;
   onShareStatus(cb: (status: ShareStatus) => void): () => void;
+  /** Claude Desktop: tools to carry out in the window (see docs/CLAUDE-DESKTOP.md). Says the window is ready for them. */
+  onMcpCall(cb: (call: McpCall) => void): () => void;
+  mcpReply(callId: number, outcome: { result: ToolResult } | { error: string }): Promise<void>;
+}
+
+export interface McpCall {
+  callId: number;
+  name: string;
+  args: Record<string, unknown>;
 }
