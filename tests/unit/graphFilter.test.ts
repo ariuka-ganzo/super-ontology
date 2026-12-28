@@ -5,7 +5,7 @@ import { loadProject } from '../../src/main/project/project';
 import type { Runner } from '@shared/explore/graph';
 import { fullGraphTypes, loadFullGraph } from '@shared/ontology/fullGraph';
 import { activeFilters, DEFAULT_FILTERS, filterGraph, type FilterEdge, type FilterNode, type GraphFilters } from '@shared/ontology/graphFilter';
-import { Ontology } from '@shared/ontology/ontology';
+import { listRecords, nodeId, Ontology } from '@shared/ontology/ontology';
 import type { Project } from '@shared/types';
 
 // A small graph: two candidates applied to one job; Ann was hired, Bob rejected; Cat applied nowhere.
@@ -116,6 +116,22 @@ describe('the full graph', () => {
     const atStore = new Set(fg.edges.flatMap((e) => (stores.has(e.a) ? [e.b] : stores.has(e.b) ? [e.a] : [])));
     expect(employees.filter((n) => atStore.has(n.id)).length).toBe(employees.length);
     expect(fg.edgesTruncated).toBe(false);
+  });
+
+  it('also loads records a search found past the limit per type', async () => {
+    const { o, run } = await open(join(__dirname, '..', '..', 'samples', 'workforce', 'workforce.ontology'));
+    const small = await loadFullGraph(o, run, 10);
+    const big = small.types.find((t) => t.total > 10);
+    expect(big).toBeDefined();
+    const all = await listRecords(o, run, big!.type, 5000);
+    const last = all.items[all.items.length - 1];
+    const id = (key: unknown): string => nodeId({ kind: 'record', type: big!.type, key: key as never });
+    expect(small.nodes.some((n) => n.id === id(last.key))).toBe(false);
+    const more = await loadFullGraph(o, run, 10, { [big!.type]: [last.key, all.items[0].key] });
+    expect(more.nodes.filter((n) => n.id === id(last.key))).toHaveLength(1);
+    // A key already among the first records is not loaded twice.
+    expect(more.nodes.filter((n) => n.id === id(all.items[0].key))).toHaveLength(1);
+    expect(more.types.find((t) => t.type === big!.type)?.loaded).toBe(11);
   });
 
   it('draws a joining table as links with their details, not as records', async () => {

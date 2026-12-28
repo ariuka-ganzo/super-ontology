@@ -73,7 +73,6 @@ export function StoryPlayer({
   const [index, setIndex] = useState(Math.min(start, Math.max(0, count - 1)));
   const [playing, setPlaying] = useState(!!story.autoplay && !inline);
   const root = useRef<HTMLDivElement>(null);
-  const went = useRef(false);
 
   const go = useCallback((i: number) => setIndex(Math.max(0, Math.min(count - 1, i))), [count]);
   const next = useCallback(() => {
@@ -86,22 +85,37 @@ export function StoryPlayer({
     if (index >= count) setIndex(Math.max(0, count - 1));
   }, [index, count]);
 
-  // Full screen while presenting from the app; leaving full screen (Esc) ends the presentation.
+  // Presenting from the app puts the window in full screen (the app's main process does it: a page's
+  // own request comes too late after the click and is refused), and takes it out when it ends.
+  // In a shared link the player asks the browser for full screen when its button is pressed.
+  const [full, setFull] = useState(false);
   useEffect(() => {
-    if (inline) return;
-    const el = root.current;
-    el?.requestFullscreen?.()
-      .then(() => (went.current = true))
+    if (inline) {
+      const onChange = (): void => setFull(document.fullscreenElement === root.current);
+      document.addEventListener('fullscreenchange', onChange);
+      return () => document.removeEventListener('fullscreenchange', onChange);
+    }
+    let alive = true;
+    void window.ontology
+      .setFullScreen(true)
+      .then((on) => alive && setFull(on))
       .catch(() => undefined);
-    const onChange = (): void => {
-      if (went.current && !document.fullscreenElement) onClose?.();
-    };
-    document.addEventListener('fullscreenchange', onChange);
     return () => {
-      document.removeEventListener('fullscreenchange', onChange);
-      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+      alive = false;
+      void window.ontology.setFullScreen(false).catch(() => undefined);
     };
-  }, [inline, onClose]);
+  }, [inline]);
+  const toggleFull = useCallback(() => {
+    if (inline) {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+      else void root.current?.requestFullscreen?.().catch(() => undefined);
+      return;
+    }
+    void window.ontology
+      .setFullScreen(!full)
+      .then(setFull)
+      .catch(() => undefined);
+  }, [inline, full]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -115,12 +129,13 @@ export function StoryPlayer({
       else if (k === 'End') go(count - 1);
       else if (k === 'Escape' && !inline) onClose?.();
       else if (k.toLowerCase() === 'p' && story.autoplay) setPlaying((p) => !p);
+      else if (k.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) toggleFull();
       else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [next, go, index, count, inline, onClose, story.autoplay]);
+  }, [next, go, index, count, inline, onClose, story.autoplay, toggleFull]);
 
   useEffect(() => {
     if (!playing || !story.autoplay) return;
@@ -163,6 +178,15 @@ export function StoryPlayer({
             {playing ? '❚❚ Pause' : '▶ Play'}
           </button>
         )}
+        <button
+          className="ghost small"
+          onClick={toggleFull}
+          data-testid="player-fullscreen"
+          aria-pressed={full}
+          title={full ? 'Leave full screen (F)' : 'Full screen (F)'}
+        >
+          {full ? '⤡ Exit full screen' : '⤢ Full screen'}
+        </button>
         {onClose && (
           <button className="ghost small" onClick={onClose} data-testid="player-close" title="End the presentation (Esc)">
             ✕ Close

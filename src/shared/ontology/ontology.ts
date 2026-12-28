@@ -350,6 +350,35 @@ export interface RecordItem {
 
 export const labelOf = (v: Scalar): string => (v === null || v === undefined || v === '' ? '(blank)' : String(v));
 
+/**
+ * Every column's value of each record of a type, as [column, value], so a search can find a record
+ * by any of them (its unit, its store, its job title), not only its name or identifier.
+ */
+export async function recordFields(o: Ontology, run: Runner, typeId: string, limit: number): Promise<Map<string, [string, Scalar][]>> {
+  const t = o.type(typeId);
+  const out = new Map<string, [string, Scalar][]>();
+  if (!t) return out;
+  const table = o.model.tables.find((x) => x.id === t.id);
+  const cols = (table?.columns ?? []).map((c) => c.name).filter((c) => c !== t.key);
+  if (!cols.length) return out;
+  const r = await run(
+    spec([dimItem('k', t.id, t.key), ...cols.map((c, i) => dimItem(`c${i}`, t.id, c))], [countItem(t.id, t.key, 'COUNT')], o.filters(t.id)),
+    limit
+  );
+  for (const row of r.rows) {
+    if (row[0] === null || row[0] === undefined) continue;
+    const id = JSON.stringify(row[0]);
+    const list = out.get(id) ?? [];
+    cols.forEach((c, i) => {
+      const v = row[i + 1];
+      if (v === null || v === undefined || v === '') return;
+      if (!list.some(([lc, lv]) => lc === c && lv === v)) list.push([c, v]);
+    });
+    out.set(id, list);
+  }
+  return out;
+}
+
 /** Records of a type, by name. With `keys`, only those. */
 export async function listRecords(
   o: Ontology,

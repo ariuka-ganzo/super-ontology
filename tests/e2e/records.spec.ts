@@ -199,7 +199,15 @@ async function fullGraph({ page }: Launched): Promise<void> {
   // A path between two records: Arar Galtor applied to an Accountant job of Arfen Retail.
   await panel.getByTestId('gf-reset').click();
   await panel.getByTestId('gf-rest').getByRole('tab', { name: 'Dim' }).click();
-  await panel.getByTestId('gf-path-from').fill('Arar Galtor');
+  // The search finds a record by its code as well as its name.
+  await panel.getByTestId('gf-search').fill('CA0001');
+  await panel.getByLabel('With what they link to').uncheck();
+  await expect(status).toContainText('1 of 1,456 records');
+  await panel.getByTestId('gf-search').fill('');
+  await panel.getByLabel('With what they link to').check();
+  // So do the path's ends: the code shows as the record's name.
+  await panel.getByTestId('gf-path-from').fill('CA0001');
+  await expect(panel.getByTestId('gf-path-from')).toHaveValue('Arar Galtor');
   await panel.getByTestId('gf-path-to').fill('Arfen Retail');
   await expect(page.getByTestId('filters-button')).toHaveText('Filters (1)');
   const result = panel.getByTestId('gf-path-result');

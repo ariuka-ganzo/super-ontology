@@ -88,6 +88,12 @@ export function installWebApi(): void {
     shareStart: refuse,
     shareStop: refuse,
     shareAllowFirewall: refuse,
+    // In a browser the page asks for full screen itself.
+    setFullScreen: async (on: boolean) => {
+      if (on && !document.fullscreenElement) await document.documentElement.requestFullscreen?.().catch(() => undefined);
+      if (!on && document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+      return !!document.fullscreenElement;
+    },
     shareProject: refuse,
     shareData: refuse,
     shareOpen: refuse,

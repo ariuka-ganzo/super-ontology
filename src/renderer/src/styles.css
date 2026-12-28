@@ -2320,6 +2320,12 @@ textarea.tile-text-edit {
   border-radius: 999px;
   color: var(--muted);
 }
+/* With the filter panel open, centred in the space left of it. */
+.graph-empty.beside-panel {
+  left: calc((100% - 300px) / 2);
+  max-width: calc(100% - 340px);
+  border-radius: 12px;
+}
 .full-note {
   position: absolute;
   left: 50%;

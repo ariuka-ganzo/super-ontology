@@ -11,6 +11,8 @@ import {
   neighbors,
   nodeId,
   Ontology,
+  labelOf,
+  recordFields,
   recordDetails,
   recordInsights,
   typeInsights,
@@ -25,7 +27,7 @@ import {
   type TypeInsight
 } from '@shared/ontology/ontology';
 import { recordMeasures, ROLES, rolesOf, typeMeasures, type MetricSection, type MetricSeries } from '@shared/ontology/workforce';
-import { activeFilters, DEFAULT_FILTERS, filterGraph, type GraphFilters } from '@shared/ontology/graphFilter';
+import { activeFilters, DEFAULT_FILTERS, filterGraph, findPaths, type GraphFilters } from '@shared/ontology/graphFilter';
 import { FULL_PER_TYPE, fullGraphTypes, loadFullGraph, type FullGraph } from '@shared/ontology/fullGraph';
 import { GraphFilterPanel } from '../explore/GraphFilters';
 import { autoExplore, type Wave } from '@shared/ontology/autoExplore';
@@ -74,10 +76,24 @@ interface RGraph {
   shown: Map<string, Map<string, { shown: number; total: number }>>;
 }
 
+/** A record as the search sees it: its name, identifier and every other column's value. */
+interface SearchItem extends RecordItem {
+  /** "column: value", one per column. */
+  fields: string[];
+  /** The same as [column, value]. */
+  values: [string, Scalar][];
+  /** All of it in lower case, to match against. */
+  text: string;
+}
+
 const emptyGraph = (): RGraph => ({ nodes: new Map(), edges: new Map(), shown: new Map() });
 const EMPTY = emptyGraph();
 type GraphMode = 'explored' | 'full';
-const PER_TYPE_CHOICES = [500, 1000, 2500, 5000];
+const PER_TYPE_CHOICES = [500, 1000, 2500, 5000, 10000];
+/** "Find a record" looks through this many records of each type (names and identifiers only). */
+const SEARCH_LIMIT = 100_000;
+/** Records a full-graph search brings in at most at a time, beyond the limit per type. */
+const PULL_LIMIT = 50;
 const edgeKey = (link: string, a: string, b: string): string => `${link}|${a < b ? `${a}|${b}` : `${b}|${a}`}`;
 const text = (v: Scalar): string => (v === null || v === undefined || v === '' ? '—' : String(v));
 const count = (n: number): string => formatNumber(n, { style: 'number', decimals: n % 1 ? 1 : 0 });
@@ -429,13 +445,18 @@ export function RecordsView(): React.JSX.Element {
   };
 
   // The full graph loads when it is shown, and again when what it is made of changes.
-  const fullKey = JSON.stringify([resetKey, perType, settings.links ?? {}, settings.valueLinks ?? []]);
+  // Records a search found past the limit per type, loaded too (see the effect after `matches`).
+  const [extra, setExtra] = useState<Record<string, Scalar[]>>({});
+  const baseKey = JSON.stringify([resetKey, perType, settings.links ?? {}, settings.valueLinks ?? []]);
+  useEffect(() => setExtra({}), [baseKey]);
+  const fullKey = JSON.stringify([baseKey, extra]);
   useEffect(() => {
     if (mode !== 'full') return;
     let alive = true;
-    setFull(null);
+    // Pulling in a found record keeps the graph on screen while it reloads.
+    if (!Object.keys(extra).length) setFull(null);
     setBusy((b) => b + 1);
-    loadFullGraph(o, run, perType)
+    loadFullGraph(o, run, perType, extra)
       .then((fg) => {
         if (!alive) return;
         const next = emptyGraph();
@@ -474,8 +495,34 @@ export function RecordsView(): React.JSX.Element {
 
   // Links that are off are not drawn; then the filters decide what is.
   const onLinks = useMemo(() => new Set(o.links.filter((l) => l.on).map((l) => l.id)), [o]);
-  const base = useMemo(() => [...view.edges.values()].filter((e) => onLinks.has(e.link) && view.nodes.has(e.a) && view.nodes.has(e.b)), [view, onLinks]);
-  const fNodes = useMemo(() => [...view.nodes.values()].map((n) => ({ id: n.id, type: n.ref.type, kind: n.ref.kind, label: n.label, n })), [view]);
+  // Links brought in to join a path's two ends through a value they share, drawn although off.
+  const [pathBridges, setPathBridges] = useState<Set<string>>(() => new Set());
+  const base = useMemo(
+    () => [...view.edges.values()].filter((e) => (onLinks.has(e.link) || pathBridges.has(e.id)) && view.nodes.has(e.a) && view.nodes.has(e.b)),
+    [view, onLinks, pathBridges]
+  );
+  // Search across every type's records by name, identifier or any other column's value (loaded
+  // below, when a search needs it).
+  const [index, setIndex] = useState<Map<string, SearchItem[]> | null>(null);
+  /** Per node id, everything a graph search can match. */
+  const searchText = useMemo(() => {
+    const m = new Map<string, string>();
+    if (index) for (const [type, items] of index) for (const r of items) m.set(nodeId({ kind: 'record', type, key: r.key }), r.text);
+    return m;
+  }, [index]);
+  const fNodes = useMemo(
+    () =>
+      [...view.nodes.values()].map((n) => ({
+        id: n.id,
+        type: n.ref.type,
+        kind: n.ref.kind,
+        label: n.label,
+        key: n.ref.kind === 'record' && n.ref.key !== null ? String(n.ref.key) : undefined,
+        text: searchText.get(n.id),
+        n
+      })),
+    [view, searchText]
+  );
   const fEdges = useMemo(() => base.map((e) => ({ id: e.id, a: e.a, b: e.b, link: e.link, outcome: outcome(e), e })), [base, outcome]);
   const visible = useMemo(() => filterGraph(fNodes, fEdges, filters, selected), [fNodes, fEdges, filters, selected]);
   // What the filters leave out stays in place, dimmed, unless they are set to hide it.
@@ -512,6 +559,79 @@ export function RecordsView(): React.JSX.Element {
     if (pathFound && filters.pathFrom && filters.pathTo)
       setFlyTo((f) => ({ id: filters.pathFrom as string, also: filters.pathTo as string, seq: (f?.seq ?? 0) + 1 }));
   }, [pathFound, filters.pathFrom, filters.pathTo]);
+
+  // Everything a path can go through, whether drawn or not: every record, and each record's link to
+  // each of its values on the columns that can join records (the same unit, the same job title).
+  const world = useMemo(() => {
+    if (!index) return null;
+    const valueLinks = new Map(o.links.filter((l) => l.kind === 'value').map((l) => [`${l.a}\u0000${l.aCol}`, l]));
+    const nodes = new Map<string, GNode>();
+    const edges = new Map<string, GEdge>();
+    for (const [type, items] of index)
+      for (const r of items) {
+        const ref: NodeRef = { kind: 'record', type, key: r.key };
+        const rid = nodeId(ref);
+        nodes.set(rid, { id: rid, ref, label: r.label });
+        for (const [c, v] of r.values) {
+          const l = valueLinks.get(`${type}\u0000${c}`);
+          if (!l) continue;
+          const vref: NodeRef = { kind: 'value', type, column: c, value: v };
+          const vid = nodeId(vref);
+          if (!nodes.has(vid)) nodes.set(vid, { id: vid, ref: vref, label: `${c}: ${labelOf(v)}` });
+          const id = edgeKey(l.id, rid, vid);
+          edges.set(id, { id, a: rid, b: vid, link: l.id });
+        }
+      }
+    return { nodes, edges };
+  }, [index, o]);
+
+  // A path can start or end at any record or value: those on the graph, and every other one.
+  const pathRecords = useMemo(() => {
+    if (!filtersOpen) return [];
+    const out = new Map<string, { id: string; label: string; type: string; key?: string }>();
+    const put = (n: GNode): void => {
+      if (out.has(n.id)) return;
+      out.set(
+        n.id,
+        n.ref.kind === 'record'
+          ? { id: n.id, label: n.label, type: o.type(n.ref.type)?.one ?? n.ref.type, key: n.ref.key === null ? undefined : String(n.ref.key) }
+          : { id: n.id, label: n.label, type: 'value' }
+      );
+    };
+    for (const n of view.nodes.values()) put(n);
+    if (world) for (const n of world.nodes.values()) put(n);
+    return [...out.values()];
+  }, [filtersOpen, view, world, o]);
+
+  // A path whose ends the graph does not join (or does not have: a value, a record past the limit) is
+  // looked for across everything; what it goes through is brought into the graph, so it shows.
+  const pathEnds = filters.pathFrom && filters.pathTo && filters.pathFrom !== filters.pathTo ? [filters.pathFrom, filters.pathTo] : null;
+  const pathKey = pathEnds ? JSON.stringify([pathEnds, filters.pathMode, filters.pathMax]) : '';
+  useEffect(() => {
+    if (!world || !pathEnds || pathFound) return;
+    const [from, to] = pathEnds;
+    const has = (id: string): boolean => world.nodes.has(id) || view.nodes.has(id);
+    if (!has(from) || !has(to)) return;
+    const all = new Map(world.edges);
+    for (const e of base) all.set(e.id, e);
+    const found = findPaths([...all.values()], from, to, filters.pathMode, filters.pathMax);
+    if (!found.found) return;
+    setView((g) => {
+      const next: RGraph = { nodes: new Map(g.nodes), edges: new Map(g.edges), shown: g.shown };
+      for (const id of found.nodes) {
+        const n = world.nodes.get(id);
+        if (n && !next.nodes.has(id)) next.nodes.set(id, n);
+      }
+      for (const id of found.edges) {
+        const e = all.get(id);
+        if (e && !next.edges.has(id)) next.edges.set(id, e);
+      }
+      return next;
+    });
+    setPathBridges((prev) => new Set([...prev, ...found.edges]));
+    // pathKey stands for the ends and the mode; the graph is read when they change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [world, pathKey, pathFound]);
 
   const lastNodeViews = useRef(new Map<string, RNodeView>());
   const lastEdgeViews = useRef(new Map<string, REdgeView>());
@@ -579,30 +699,83 @@ export function RecordsView(): React.JSX.Element {
     [update]
   );
 
-  // Search across every type's records by name.
-  const [index, setIndex] = useState<Map<string, RecordItem[]> | null>(null);
   useEffect(() => setIndex(null), [o, run]);
+  // The full graph's filter search needs it too, to find records past the limit per type.
+  const graphSearch = mode === 'full' ? filters.search.trim().toLowerCase() : '';
+  const [pathTexts, setPathTexts] = useState<[string, string]>(['', '']);
+  // The filter panel needs it too, for a path's ends.
+  const needIndex = !!search.trim() || !!filters.search.trim() || filtersOpen;
   useEffect(() => {
-    if (!search.trim() || index) return;
+    if (!needIndex || index) return;
     let alive = true;
-    void Promise.all(o.recordTypes.map(async (t) => [t.id, (await listRecords(o, run, t.id, 5000)).items] as const)).then((all) => {
+    void Promise.all(
+      o.recordTypes.map(async (t) => {
+        const [list, fields] = await Promise.all([listRecords(o, run, t.id, SEARCH_LIMIT), recordFields(o, run, t.id, SEARCH_LIMIT)]);
+        const items: SearchItem[] = list.items.map((r) => {
+          const values = fields.get(JSON.stringify(r.key)) ?? [];
+          const f = values.map(([c, v]) => `${c}: ${String(v)}`);
+          return { ...r, fields: f, values, text: [r.label, String(r.key), ...f].join('\n').toLowerCase() };
+        });
+        return [t.id, items] as const;
+      })
+    ).then((all) => {
       if (alive) setIndex(new Map(all));
     });
     return () => {
       alive = false;
     };
-  }, [search, index, o, run]);
+  }, [needIndex, index, o, run]);
+
+  // A full-graph search that matches records left out by the limit per type brings them in, with
+  // their links, a moment after typing stops.
+  // So does a path's end typed exactly (a name or a code).
+  const pathWant = mode === 'full' ? pathTexts.map((t) => t.trim().toLowerCase()).filter(Boolean) : [];
+  const pathWantKey = pathWant.join('\u0000');
+  useEffect(() => {
+    if ((!graphSearch && !pathWant.length) || !index || !full) return;
+    const timer = setTimeout(() => {
+      const have = full.g.nodes;
+      const add: Record<string, Scalar[]> = {};
+      let n = 0;
+      const wanted = (r: SearchItem): boolean => {
+        const l = r.label.toLowerCase();
+        const k = String(r.key).toLowerCase();
+        return (!!graphSearch && r.text.includes(graphSearch)) || pathWant.includes(l) || pathWant.includes(k);
+      };
+      for (const t of fullGraphTypes(o))
+        for (const r of index.get(t.id) ?? []) {
+          if (n >= PULL_LIMIT) break;
+          if (!wanted(r)) continue;
+          if (have.has(nodeId({ kind: 'record', type: t.id, key: r.key }))) continue;
+          (add[t.id] ??= []).push(r.key);
+          n++;
+        }
+      if (n)
+        setExtra((prev) =>
+          Object.fromEntries([...new Set([...Object.keys(prev), ...Object.keys(add)])].map((t) => [t, [...(prev[t] ?? []), ...(add[t] ?? [])]]))
+        );
+    }, 400);
+    return () => clearTimeout(timer);
+    // pathWantKey stands for pathWant.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [graphSearch, pathWantKey, index, full, o]);
   const matches = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q || !index) return [];
     const out: { ref: NodeRef; label: string; type: string }[] = [];
+    // Matches by name or identifier first, then by another column's value (which one, said).
+    const other: typeof out = [];
     for (const t of o.recordTypes)
       for (const r of index.get(t.id) ?? []) {
         if (out.length >= 14) break;
-        if (r.label.toLowerCase().includes(q) || String(r.key).toLowerCase() === q)
+        if (r.label.toLowerCase().includes(q) || String(r.key).toLowerCase().includes(q))
           out.push({ ref: { kind: 'record', type: t.id, key: r.key }, label: r.label, type: t.one });
+        else if (other.length < 14 && r.text.includes(q)) {
+          const f = r.fields.find((x) => x.toLowerCase().includes(q));
+          other.push({ ref: { kind: 'record', type: t.id, key: r.key }, label: r.label, type: f ?? t.one });
+        }
       }
-    return out;
+    return [...out, ...other].slice(0, 14);
   }, [search, index, o]);
 
   const selNode = selected ? view.nodes.get(selected) : undefined;
@@ -707,9 +880,6 @@ export function RecordsView(): React.JSX.Element {
     };
   };
   const panel = filtersOpen ? panelCounts() : null;
-  const pathRecords = filtersOpen
-    ? fNodes.filter((x) => x.kind === 'record').map((x) => ({ id: x.id, label: x.label, type: o.type(x.type)?.one ?? x.type }))
-    : [];
   const nActive = activeFilters(filters);
   const truncated = mode === 'full' && full ? full.info.types.filter((t) => t.loaded < t.total) : [];
   const status = busy
@@ -884,12 +1054,30 @@ export function RecordsView(): React.JSX.Element {
               records={pathRecords}
               selectedId={selNode && selNode.ref.kind === 'record' ? selNode.id : null}
               path={visible.path}
+              onPathText={(end, t) => setPathTexts((p) => (end === 0 ? [t, p[1]] : [p[0], t]))}
               dataFilters={o.recordTypes.flatMap((t) => (settings.filters?.[t.id]?.length ? [{ name: t.name, n: settings.filters[t.id].length }] : []))}
             />
           )}
           {!busy && view.nodes.size > 0 && visible.nodes.length === 0 && (
-            <div className="graph-empty" data-testid="graph-empty">
-              <span>No records match the filters.</span>
+            <div className={filtersOpen ? 'graph-empty beside-panel' : 'graph-empty'} data-testid="graph-empty">
+              <span>
+                {filters.search.trim() && (truncated.length > 0 || mode === 'explored')
+                  ? `No record on the graph matches “${filters.search.trim()}”: the graph has only some of the records.`
+                  : 'No records match the filters.'}
+              </span>
+              {filters.search.trim() && (truncated.length > 0 || mode === 'explored') && (
+                <button
+                  className="small primary"
+                  onClick={() => {
+                    // "Find a record" looks through every record, not just those on the graph.
+                    setSearch(filters.search.trim());
+                    setFilters((f) => ({ ...f, search: '' }));
+                  }}
+                  data-testid="graph-empty-find"
+                >
+                  Find it in all records
+                </button>
+              )}
               <button className="small" onClick={() => setFilters(DEFAULT_FILTERS)}>
                 Reset filters
               </button>
@@ -1017,6 +1205,26 @@ function LinksMenu({ o, setSettings }: { o: Ontology; setSettings(fn: (s: Ontolo
         .map(([title, ls]) => (
           <div key={title}>
             <MenuTitle>{title}</MenuTitle>
+            {ls.length > 1 && (
+              <MenuItem
+                checked={ls.every((l) => l.on)}
+                onClick={() => {
+                  const on = !ls.every((l) => l.on);
+                  setSettings((s) => {
+                    for (const l of ls) {
+                      if (l.kind === 'value') {
+                        const cur = new Set(s.valueLinks ?? []);
+                        if (on) cur.add(`${l.a}.${l.aCol}`);
+                        else cur.delete(`${l.a}.${l.aCol}`);
+                        s.valueLinks = [...cur];
+                      } else s.links = { ...(s.links ?? {}), [l.id]: on };
+                    }
+                  });
+                }}
+              >
+                <b>All of these</b>
+              </MenuItem>
+            )}
             {ls.map((l) => (
               <MenuItem key={l.id} checked={l.on} onClick={() => toggle(l)}>
                 {l.name}

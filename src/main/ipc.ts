@@ -370,6 +370,11 @@ export function registerIpc(
     );
     h('share:stop', z.undefined(), () => share.stop());
     h('share:allowFirewall', z.undefined(), () => share.allowFirewall());
+    h('window:fullScreen', z.boolean(), (on) => {
+      const w = win();
+      w.setFullScreen(on);
+      return w.isFullScreen() || on;
+    });
     h('share:project', projectSchema, (project) => share.setProject(project as Project));
     h('share:data', z.undefined(), () => share.dataChanged());
     // Only the links of the current share open in the browser.
