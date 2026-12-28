@@ -89,33 +89,34 @@ export function StoryPlayer({
   // own request comes too late after the click and is refused), and takes it out when it ends.
   // In a shared link the player asks the browser for full screen when its button is pressed.
   const [full, setFull] = useState(false);
+  // What was last asked of the window, at once: a key pressed before the window has answered (or
+  // changed) toggles from there, not from a state that is about to change.
+  const wantFull = useRef(false);
+  const askFull = useCallback((on: boolean) => {
+    wantFull.current = on;
+    setFull(on);
+    void window.ontology.setFullScreen(on).catch(() => undefined);
+  }, []);
   useEffect(() => {
     if (inline) {
       const onChange = (): void => setFull(document.fullscreenElement === root.current);
       document.addEventListener('fullscreenchange', onChange);
       return () => document.removeEventListener('fullscreenchange', onChange);
     }
-    let alive = true;
-    void window.ontology
-      .setFullScreen(true)
-      .then((on) => alive && setFull(on))
-      .catch(() => undefined);
+    askFull(true);
     return () => {
-      alive = false;
+      wantFull.current = false;
       void window.ontology.setFullScreen(false).catch(() => undefined);
     };
-  }, [inline]);
+  }, [inline, askFull]);
   const toggleFull = useCallback(() => {
     if (inline) {
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
       else void root.current?.requestFullscreen?.().catch(() => undefined);
       return;
     }
-    void window.ontology
-      .setFullScreen(!full)
-      .then(setFull)
-      .catch(() => undefined);
-  }, [inline, full]);
+    askFull(!wantFull.current);
+  }, [inline, askFull]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {

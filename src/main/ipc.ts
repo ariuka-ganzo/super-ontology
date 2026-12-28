@@ -106,6 +106,9 @@ async function withPassword<T>(
   return result;
 }
 
+/** Counts full screen requests, so an older one stops asking when a newer one comes. */
+let fullScreenSeq = 0;
+
 export function registerIpc(
   engine: Engine,
   getWindow: () => BrowserWindow | null,
@@ -370,11 +373,16 @@ export function registerIpc(
     );
     h('share:stop', z.undefined(), () => share.stop());
     h('share:allowFirewall', z.undefined(), () => share.allowFirewall());
-    h('window:fullScreen', z.boolean(), (on) => {
+    h('window:fullScreen', z.boolean(), async (on) => {
       const w = win();
-      w.setFullScreen(on);
-      // The state asked for: on Linux the window changes a moment later, so isFullScreen() still
-      // says the old state here.
+      const seq = ++fullScreenSeq;
+      // On Linux the window changes a moment later, and a request made while it is still changing
+      // (going back in right after leaving) can be dropped: ask again until it is as asked, for up
+      // to two seconds, unless a newer request came. The answer is the state asked for.
+      for (let i = 0; i < 20 && seq === fullScreenSeq && w.isFullScreen() !== on; i++) {
+        w.setFullScreen(on);
+        await new Promise((r) => setTimeout(r, 100));
+      }
       return on;
     });
     h('share:project', projectSchema, (project) => share.setProject(project as Project));
