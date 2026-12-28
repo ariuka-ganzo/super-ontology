@@ -156,6 +156,10 @@ async function fullGraph({ page }: Launched): Promise<void> {
   await page.getByTestId('nav-explore').click();
   const canvas = page.getByTestId('record-canvas');
   const status = page.getByTestId('records-status');
+  // Flat: this is about the filters, and CI machines have no graphics card. Drawing 1,456 records in
+  // 3D in software can keep the Windows runner's page too busy to answer (the 3D graph is tested above).
+  await page.getByTestId('dims').getByRole('tab', { name: '2D' }).click();
+  await expect(canvas).toHaveAttribute('data-dims', '2d');
 
   // Every candidate, job order and client, with the applications drawn as links.
   await page.getByTestId('graph-mode').getByRole('tab', { name: 'Full graph' }).click();
