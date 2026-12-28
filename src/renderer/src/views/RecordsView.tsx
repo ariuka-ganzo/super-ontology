@@ -167,7 +167,10 @@ export function RecordsView(): React.JSX.Element {
   const [trail, setTrail] = useState<string[]>([]);
   const [focusType, setFocusType] = useState<string | null>(null);
   const [flyTo, setFlyTo] = useState<{ id: string; seq: number; also?: string } | null>(null);
-  const [busy, setBusy] = useState(0);
+  // Loads under way, for each graph: a dive started in the explored graph (and still running) does not
+  // keep the full graph saying it is loading, nor the other way round.
+  const [diveBusy, setBusy] = useState(0);
+  const [fullBusy, setFullBusy] = useState(0);
   const [search, setSearch] = useState('');
   const [linksAnchor, setLinksAnchor] = useState<HTMLElement | null>(null);
   const graphRef = useRef(g);
@@ -177,6 +180,7 @@ export function RecordsView(): React.JSX.Element {
   // The explored graph grows a dive at a time; the full graph has every record (up to a limit per type).
   // The same filters narrow either. The choice is remembered on this computer.
   const [mode, setModeState] = useState<GraphMode>(() => (localStorage.getItem('ontology.recordsGraph') === 'full' ? 'full' : 'explored'));
+  const busy = mode === 'full' ? fullBusy : diveBusy;
   const modeRef = useRef(mode);
   modeRef.current = mode;
   const setMode = useCallback((m: GraphMode) => {
@@ -455,7 +459,7 @@ export function RecordsView(): React.JSX.Element {
     let alive = true;
     // Pulling in a found record keeps the graph on screen while it reloads.
     if (!Object.keys(extra).length) setFull(null);
-    setBusy((b) => b + 1);
+    setFullBusy((b) => b + 1);
     loadFullGraph(o, run, perType, extra)
       .then((fg) => {
         if (!alive) return;
@@ -470,7 +474,7 @@ export function RecordsView(): React.JSX.Element {
       .catch((e: unknown) => {
         if (alive) toast('error', e instanceof Error ? e.message : String(e));
       })
-      .finally(() => setBusy((b) => b - 1));
+      .finally(() => setFullBusy((b) => b - 1));
     return () => {
       alive = false;
     };
