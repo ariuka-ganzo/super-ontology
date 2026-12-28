@@ -1,6 +1,7 @@
-// The app's end of the connection to Claude Desktop (see docs/CLAUDE-DESKTOP.md). It listens on a local
-// socket that only this user's programs can open, speaks MCP to the bridge Claude starts, and has
-// the window carry out each tool, so every change shows on screen and can be undone.
+// The app's end of the connection to Claude Desktop and ChatGPT (see docs/CLAUDE-DESKTOP.md and
+// docs/CHATGPT.md). It listens on a local socket that only this user's programs can open, speaks MCP
+// to the bridge the assistant starts, and has the window carry out each tool, so every change shows
+// on screen and can be undone.
 import { app, ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
 import { promises as fs, existsSync } from 'node:fs';
 import { createServer, type Server, type Socket } from 'node:net';
@@ -8,10 +9,18 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { handleMessage, INSTRUCTIONS, LineReader, PARSE_ERROR, rpcError, SUPPORTED_VERSIONS } from '@shared/mcp/protocol';
 import { toolDefs, type ToolName, type ToolResult } from '@shared/mcp/tools';
+import { addToChatGPT, chatgptConfigPath, isInChatGPT, removeFromChatGPT } from './chatgptConfig';
 import { addToClaude, claudeConfigPaths, isInClaude, removeFromClaude, serverEntry, socketPath } from './claudeConfig';
 
 /** A tool that has not answered by then has failed, for example because a dialog was left open. */
 const CALL_TIMEOUT_MS = 10 * 60_000;
+
+/** The assistants that can connect. */
+export type Client = 'claude' | 'chatgpt';
+const CLIENTS: Client[] = ['claude', 'chatgpt'];
+
+/** The bridge's first message when it knows which assistant started it (see bridge.ts). */
+const CLIENT_NOTICE = 'notifications/super-ontology/client';
 
 interface Pending {
   resolve: (r: ToolResult) => void;
@@ -77,21 +86,30 @@ export class ClaudeLink {
 
   // ---- Settings -----------------------------------------------------------------------------
 
+  /** Whether each assistant's connection is on: `enabled` is Claude Desktop's (the first one), `chatgpt` ChatGPT's. */
   private get settingsFile(): string {
     return join(this.userData, 'claude.json');
   }
 
-  async enabled(): Promise<boolean> {
+  private async settings(): Promise<{ enabled?: boolean; chatgpt?: boolean }> {
     try {
-      return (JSON.parse(await fs.readFile(this.settingsFile, 'utf8')) as { enabled?: boolean }).enabled === true;
+      return JSON.parse(await fs.readFile(this.settingsFile, 'utf8')) as { enabled?: boolean; chatgpt?: boolean };
     } catch {
-      return false;
+      return {};
     }
   }
 
-  private async setEnabled(enabled: boolean): Promise<void> {
+  async enabled(client: Client = 'claude'): Promise<boolean> {
+    const s = await this.settings();
+    return (client === 'claude' ? s.enabled : s.chatgpt) === true;
+  }
+
+  private async setEnabled(client: Client, on: boolean): Promise<void> {
+    const s = await this.settings();
+    if (client === 'claude') s.enabled = on;
+    else s.chatgpt = on;
     await fs.mkdir(this.userData, { recursive: true });
-    await fs.writeFile(this.settingsFile, JSON.stringify({ enabled }, null, 2));
+    await fs.writeFile(this.settingsFile, JSON.stringify(s, null, 2));
   }
 
   /** The bridge script, outside the app archive so Node mode can run it. */
@@ -104,36 +122,56 @@ export class ClaudeLink {
     return app.isPackaged ? [process.execPath] : [process.execPath, app.getAppPath()];
   }
 
-  private entry(): ReturnType<typeof serverEntry> {
-    return serverEntry(process.execPath, this.bridgePath(), this.socket, this.toolsFile, this.launchCommand());
+  private entry(client: Client): ReturnType<typeof serverEntry> {
+    return serverEntry(process.execPath, this.bridgePath(), this.socket, this.toolsFile, this.launchCommand(), client === 'chatgpt' ? 'ChatGPT' : undefined);
   }
 
-  /** Turns the connection on: adds the entry to Claude Desktop's settings and starts listening. */
-  async connect(): Promise<string[]> {
-    const files = claudeConfigPaths();
-    for (const f of files) await addToClaude(f, this.entry());
-    await this.setEnabled(true);
+  /** The assistant's settings files, and how to add, remove and look for this app's entry in one. */
+  private files(client: Client): {
+    paths: string[];
+    add: (f: string) => Promise<void>;
+    remove: (f: string) => Promise<boolean>;
+    has: (f: string) => Promise<boolean>;
+  } {
+    if (client === 'chatgpt')
+      return { paths: [chatgptConfigPath()], add: (f) => addToChatGPT(f, this.entry(client)), remove: removeFromChatGPT, has: isInChatGPT };
+    return { paths: claudeConfigPaths(), add: (f) => addToClaude(f, this.entry(client)), remove: removeFromClaude, has: isInClaude };
+  }
+
+  /** Turns an assistant's connection on: adds the entry to its settings and starts listening. */
+  async connect(client: Client = 'claude'): Promise<string[]> {
+    const { paths, add } = this.files(client);
+    for (const f of paths) await add(f);
+    await this.setEnabled(client, true);
     await this.start();
-    return files;
+    return paths;
   }
 
-  async disconnect(): Promise<void> {
-    for (const f of claudeConfigPaths()) await removeFromClaude(f);
-    await this.setEnabled(false);
-    await this.stop();
+  /** Turns an assistant's connection off; the app stops listening when no assistant is left. */
+  async disconnect(client: Client = 'claude'): Promise<void> {
+    const { paths, remove } = this.files(client);
+    for (const f of paths) await remove(f);
+    await this.setEnabled(client, false);
+    if (!(await this.enabled('claude')) && !(await this.enabled('chatgpt'))) await this.stop();
   }
 
-  /** Whether Claude Desktop's settings have this app's entry. */
-  async inClaude(): Promise<boolean> {
-    for (const f of claudeConfigPaths()) if (await isInClaude(f)) return true;
+  /** Whether the assistant's settings have this app's entry. */
+  async inClient(client: Client = 'claude'): Promise<boolean> {
+    const { paths, has } = this.files(client);
+    for (const f of paths) if (await has(f)) return true;
     return false;
   }
 
-  /** At startup: listens when the connection is on, and keeps Claude's entry pointing at this copy of the app. */
+  /** At startup: listens when a connection is on, and keeps each entry pointing at this copy of the app. */
   async startIfEnabled(): Promise<void> {
-    if (!(await this.enabled())) return;
-    for (const f of claudeConfigPaths()) if (await isInClaude(f)) await addToClaude(f, this.entry()).catch(() => undefined);
-    await this.start();
+    let any = false;
+    for (const client of CLIENTS) {
+      if (!(await this.enabled(client))) continue;
+      any = true;
+      const { paths, add, has } = this.files(client);
+      for (const f of paths) if (await has(f)) await add(f).catch(() => undefined);
+    }
+    if (any) await this.start();
   }
 
   // ---- The socket -----------------------------------------------------------------------------
@@ -187,9 +225,16 @@ export class ClaudeLink {
     const send = (msg: unknown): void => {
       if (!s.destroyed) s.write(`${JSON.stringify(msg)}\n`);
     };
+    // Who is on the other end, for the notes the window shows. Bridges started without a name are Claude's.
+    let client = 'Claude';
     const reader = new LineReader(
       (msg) => {
-        void handleMessage(msg, { version: app.getVersion(), callTool: (name, args) => this.callTool(name, args) }).then((r) => r && send(r));
+        const m = msg as { method?: unknown; params?: { name?: unknown } } | null;
+        if (m?.method === CLIENT_NOTICE) {
+          if (typeof m.params?.name === 'string' && m.params.name.trim()) client = m.params.name.trim().slice(0, 40);
+          return;
+        }
+        void handleMessage(msg, { version: app.getVersion(), callTool: (name, args) => this.callTool(name, args, client) }).then((r) => r && send(r));
       },
       () => send(rpcError(null, PARSE_ERROR, 'Each line must be one JSON-RPC message'))
     );
@@ -200,7 +245,7 @@ export class ClaudeLink {
 
   // ---- Tools ------------------------------------------------------------------------------------
 
-  private async callTool(name: ToolName, args: Record<string, unknown>): Promise<ToolResult> {
+  private async callTool(name: ToolName, args: Record<string, unknown>, client: string): Promise<ToolResult> {
     const win = await this.readyWindow();
     if (name === 'screenshot') return this.screenshot(win);
     const callId = this.nextCall++;
@@ -210,7 +255,7 @@ export class ClaudeLink {
         reject(new Error('Super Ontology did not finish in time. A dialog may be waiting for an answer in its window.'));
       }, CALL_TIMEOUT_MS);
       this.pending.set(callId, { resolve, reject, timer });
-      win.webContents.send('mcp-call', { callId, name, args });
+      win.webContents.send('mcp-call', { callId, name, args, client });
     });
   }
 

@@ -4,6 +4,8 @@ Super Ontology can be controlled from [Claude Desktop](https://claude.ai/downloa
 
 > Which channel sold the most last year? Show it as a bar chart with a total, and put it on a new dashboard called Review.
 
+The ChatGPT desktop app can connect the same way: see [CHATGPT.md](CHATGPT.md).
+
 ## Connecting
 
 1. In Super Ontology, choose **Help > Connect to Claude Desktop…** and press **Connect**.
@@ -16,23 +18,23 @@ Super Ontology does not need to be open. When Claude uses one of its tools, the 
 
 ## What Claude can do
 
-| Tool | What it does |
-|---|---|
-| `get_project` | Reads the tables, columns, links, calculations, worksheets, dashboards and stories, and what is on screen |
-| `preview_table` | Reads the first rows of a table |
-| `profile_column` | Reads a column's blanks, distinct values, range and most common values |
-| `query_data` | Groups and adds up data, through the model's links, without changing anything |
-| `create_chart` | Makes a worksheet with a chart (any of the 26 chart types, filters, sorting, totals), or changes one |
-| `add_to_dashboard` | Places a worksheet on a dashboard, making the dashboard if needed |
-| `add_calculation` | Saves a calculated field, checked like one typed in the formula editor |
-| `open_view` | Shows data, model, Explore, a worksheet, a dashboard, a story or Trust |
-| `import_file` | Imports a CSV, TSV, Excel, Parquet, JSON or SQLite file, or a folder, from this computer |
-| `open_project` | Opens a project file or a sample. It refuses to drop unsaved changes unless told to |
-| `save_project` | Saves to the project's file. A project that was never saved asks you where |
-| `undo` | Undoes the last change |
-| `screenshot` | Takes a picture of the window, so Claude can see the chart it made |
+| Tool               | What it does                                                                                              |
+| ------------------ | --------------------------------------------------------------------------------------------------------- |
+| `get_project`      | Reads the tables, columns, links, calculations, worksheets, dashboards and stories, and what is on screen |
+| `preview_table`    | Reads the first rows of a table                                                                           |
+| `profile_column`   | Reads a column's blanks, distinct values, range and most common values                                    |
+| `query_data`       | Groups and adds up data, through the model's links, without changing anything                             |
+| `create_chart`     | Makes a worksheet with a chart (any of the 26 chart types, filters, sorting, totals), or changes one      |
+| `add_to_dashboard` | Places a worksheet on a dashboard, making the dashboard if needed                                         |
+| `add_calculation`  | Saves a calculated field, checked like one typed in the formula editor                                    |
+| `open_view`        | Shows data, model, Explore, a worksheet, a dashboard, a story or Trust                                    |
+| `import_file`      | Imports a CSV, TSV, Excel, Parquet, JSON or SQLite file, or a folder, from this computer                  |
+| `open_project`     | Opens a project file or a sample. It refuses to drop unsaved changes unless told to                       |
+| `save_project`     | Saves to the project's file. A project that was never saved asks you where                                |
+| `undo`             | Undoes the last change                                                                                    |
+| `screenshot`       | Takes a picture of the window, so Claude can see the chart it made                                        |
 
-Every change is made the way a button in the app would make it. It shows on screen at once, with a note such as *Claude: made the chart Sales by channel*, and **Undo** (Ctrl+Z) takes it back. Claude refers to tables and columns by the names you see.
+Every change is made the way a button in the app would make it. It shows on screen at once, with a note such as _Claude: made the chart Sales by channel_, and **Undo** (Ctrl+Z) takes it back. Claude refers to tables and columns by the names you see.
 
 ## How it works
 

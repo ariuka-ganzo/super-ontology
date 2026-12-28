@@ -1,7 +1,7 @@
 import { app, Menu, shell, type BrowserWindow, type MenuItemConstructorOptions } from 'electron';
 import type { MenuAction } from '@shared/api';
 
-export function buildMenu(getWindow: () => BrowserWindow | null, devTools: boolean, onClaude?: () => void): void {
+export function buildMenu(getWindow: () => BrowserWindow | null, devTools: boolean, onClaude?: () => void, onChatGPT?: () => void): void {
   const send = (action: MenuAction) => () => getWindow()?.webContents.send('menu', action);
   const isMac = process.platform === 'darwin';
   const template: MenuItemConstructorOptions[] = [
@@ -56,6 +56,7 @@ export function buildMenu(getWindow: () => BrowserWindow | null, devTools: boole
       submenu: [
         { label: 'About Super Ontology', click: send('about') },
         ...(onClaude ? [{ label: 'Connect to Claude Desktop…', click: onClaude }] : []),
+        ...(onChatGPT ? [{ label: 'Connect to ChatGPT…', click: onChatGPT }] : []),
         { label: `Version ${app.getVersion()}`, enabled: false },
         { type: 'separator' },
         { label: 'Show data folder', click: () => void shell.openPath(app.getPath('userData')) }

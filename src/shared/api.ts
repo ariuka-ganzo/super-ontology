@@ -235,4 +235,6 @@ export interface McpCall {
   callId: number;
   name: string;
   args: Record<string, unknown>;
+  /** The assistant that called it, such as "Claude" or "ChatGPT", for the note of what it did. */
+  client?: string;
 }

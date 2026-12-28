@@ -47,13 +47,14 @@ export interface ServerEntry {
 }
 
 /**
- * The entry Claude Desktop runs: this app's own executable in Node mode, running the bridge, which
- * starts the app (with `launch`) when it is not running.
+ * The entry Claude Desktop (or ChatGPT) runs: this app's own executable in Node mode, running the
+ * bridge, which starts the app (with `launch`) when it is not running. `client` names the assistant in
+ * the app's notes of what it did.
  */
-export function serverEntry(execPath: string, bridgePath: string, socket: string, toolsFile: string, launch: string[]): ServerEntry {
+export function serverEntry(execPath: string, bridgePath: string, socket: string, toolsFile: string, launch: string[], client?: string): ServerEntry {
   return {
     command: execPath,
-    args: [bridgePath, '--socket', socket, '--tools', toolsFile, '--launch', JSON.stringify(launch)],
+    args: [bridgePath, '--socket', socket, '--tools', toolsFile, '--launch', JSON.stringify(launch), ...(client ? ['--client', client] : [])],
     env: { ELECTRON_RUN_AS_NODE: '1' }
   };
 }

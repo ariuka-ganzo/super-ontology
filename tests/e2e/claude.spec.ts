@@ -26,8 +26,8 @@ class Client {
     });
   }
 
-  static start(execPath: string, bridge: string, socket: string, toolsFile: string): Client {
-    const proc = spawn(execPath, [bridge, '--socket', socket, '--tools', toolsFile, '--launch', '[]'], {
+  static start(execPath: string, bridge: string, socket: string, toolsFile: string, extra: string[] = []): Client {
+    const proc = spawn(execPath, [bridge, '--socket', socket, '--tools', toolsFile, '--launch', '[]', ...extra], {
       env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }
     });
     return new Client(proc);
@@ -130,6 +130,29 @@ test('Claude Desktop: makes a chart and a dashboard through the bridge', async (
     await client.tool('undo');
     const after = await client.json('get_project');
     expect((after['dashboards'] as { name: string; pages: { tiles: string[] }[] }[]).some((d) => d.name === 'Claude board')).toBe(false);
+    expect(s.errors).toEqual([]);
+  } finally {
+    client?.close();
+    await s.app.close();
+  }
+});
+
+test('ChatGPT: the same bridge, with the notes naming ChatGPT', async () => {
+  const s = await launch({ firstRun: false, files: [join(ROOT, 'samples', 'sample.ontology')], env: { ONTOLOGY_CLAUDE: '1' } });
+  let client: Client | null = null;
+  try {
+    const { app, page, userData } = s;
+    await expect(page.locator('nav').getByText('Sales by category')).toBeVisible();
+    const { execPath, appPath } = await app.evaluate(({ app: a }) => ({ execPath: process.execPath, appPath: a.getAppPath() }));
+    const bridge = join(appPath.replace(/app\.asar$/, 'app.asar.unpacked'), 'out', 'main', 'mcp-bridge.js');
+    const toolsFile = join(userData, 'claude-tools.json');
+    await expect.poll(() => existsSync(toolsFile)).toBe(true);
+    // As ChatGPT starts it: the entry Help > Connect to ChatGPT writes adds --client ChatGPT.
+    client = Client.start(execPath, bridge, socketOf(toolsFile), toolsFile, ['--client', 'ChatGPT']);
+    await client.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'codex-mcp-client', version: '1' } });
+    client.notify('notifications/initialized');
+    await client.json('create_chart', { name: 'Sales by region', chartType: 'bar', columns: [{ column: 'region' }], rows: [{ column: 'sales' }] });
+    await expect(page.getByText('ChatGPT: made the chart Sales by region')).toBeVisible();
     expect(s.errors).toEqual([]);
   } finally {
     client?.close();

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -7,6 +7,7 @@ import { handleMessage, LineReader, SUPPORTED_VERSIONS } from '@shared/mcp/proto
 import { shelfArg, TOOL_ARGS, toolDefs, type ToolResult } from '@shared/mcp/tools';
 import { projectSchema } from '@shared/schema';
 import type { Project } from '@shared/types';
+import { addToChatGPT, chatgptConfigPath, isInChatGPT, removeFromChatGPT, tomlBlock } from '../../src/main/mcp/chatgptConfig';
 import { addToClaude, claudeConfigPaths, isInClaude, removeFromClaude, serverEntry, socketPath } from '../../src/main/mcp/claudeConfig';
 
 function project(): Project {
@@ -256,6 +257,12 @@ describe("Claude connection: Claude Desktop's settings", () => {
     expect(JSON.parse(entry.args[6])).toEqual(['C:\\App\\Super Ontology.exe']);
   });
 
+  it('tells the bridge which assistant starts it, after the arguments it had', () => {
+    const named = serverEntry('C:\\App\\x.exe', 'C:\\App\\bridge.js', 'p', 't', [], 'ChatGPT');
+    expect(named.args.slice(-2)).toEqual(['--client', 'ChatGPT']);
+    expect(entry.args).not.toContain('--client');
+  });
+
   it('knows where Claude Desktop keeps its settings, and where the app listens', () => {
     const win = claudeConfigPaths({ APPDATA: 'C:\\Users\\a\\AppData\\Roaming', LOCALAPPDATA: join(tmpdir(), 'no-such-folder') }, 'win32');
     expect(win).toEqual([join('C:\\Users\\a\\AppData\\Roaming', 'Claude', 'claude_desktop_config.json')]);
@@ -266,5 +273,110 @@ describe("Claude connection: Claude Desktop's settings", () => {
     expect(socketPath('C:\\Users\\a\\AppData\\Roaming\\super ontology', 'win32')).toBe(a); // Windows paths ignore case
     expect(socketPath('/tmp/other', 'win32')).not.toBe(a);
     expect(socketPath('/Users/a/Library/Application Support/Super Ontology', 'darwin').length).toBeLessThan(104);
+  });
+});
+
+describe("Claude connection: ChatGPT's settings (config.toml)", () => {
+  const entry = serverEntry(
+    'C:\\App\\Super Ontology.exe',
+    'C:\\App\\bridge.js',
+    '\\\\.\\pipe\\x',
+    'C:\\data\\tools.json',
+    ['C:\\App\\Super Ontology.exe'],
+    'ChatGPT'
+  );
+  const others = [
+    'model = "gpt-5"',
+    '',
+    '[mcp_servers.node_repl]',
+    'command = "node"',
+    'args = ["repl.js"]',
+    '',
+    '[mcp_servers.node_repl.env]',
+    'TOKEN = "secret"',
+    '',
+    '[mcp_servers.solidcraft]',
+    'command = "C:\\\\Tools\\\\solid.exe"',
+    ''
+  ].join('\r\n');
+
+  it('writes TOML strings that keep Windows paths and quotes', () => {
+    const block = tomlBlock(entry);
+    expect(block).toContain('[mcp_servers.super-ontology]\n');
+    expect(block).toContain('command = "C:\\\\App\\\\Super Ontology.exe"');
+    // The launch command is JSON inside a TOML string: its quotes are escaped.
+    expect(block).toContain('"[\\"C:\\\\\\\\App\\\\\\\\Super Ontology.exe\\"]"');
+    expect(block).toContain('"--client", "ChatGPT"');
+    expect(block).toContain('tool_timeout_sec = 600');
+    expect(block).toContain('[mcp_servers.super-ontology.env]\nELECTRON_RUN_AS_NODE = "1"\n');
+  });
+
+  it('adds its tables at the end and keeps everything else, then removes them', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'chatgpt-config-'));
+    const file = join(dir, '.codex', 'config.toml');
+    await addToChatGPT(file, entry); // no file yet
+    expect(readFileSync(file, 'utf8')).toBe(tomlBlock(entry));
+
+    writeFileSync(file, others);
+    await addToChatGPT(file, entry);
+    // The file's own line endings, and the other servers untouched.
+    expect(readFileSync(file, 'utf8')).toBe(`${others.replace(/\r\n$/, '')}\r\n\r\n${tomlBlock(entry, '\r\n')}`);
+    expect(await isInChatGPT(file)).toBe(true);
+    expect(readFileSync(`${file}.before-super-ontology`, 'utf8')).toBe(others);
+
+    // Connecting again (or the app starting from another folder) replaces the entry, not adds one.
+    const moved = serverEntry('D:\\New\\Super Ontology.exe', 'D:\\New\\bridge.js', 'p', 't', [], 'ChatGPT');
+    await addToChatGPT(file, moved);
+    const updated = readFileSync(file, 'utf8');
+    expect(updated.match(/\[mcp_servers\.super-ontology\]/g)).toHaveLength(1);
+    expect(updated).toContain('D:\\\\New');
+    expect(updated).not.toContain('C:\\\\App');
+    expect(updated).toContain('TOKEN = "secret"');
+
+    expect(await removeFromChatGPT(file)).toBe(true);
+    expect(readFileSync(file, 'utf8')).toBe(others);
+    expect(await removeFromChatGPT(file)).toBe(false);
+    expect(await isInChatGPT(file)).toBe(false);
+  });
+
+  it('keeps what ChatGPT set in the entry itself, such as turning it off', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'chatgpt-config-'));
+    const file = join(dir, 'config.toml');
+    await addToChatGPT(file, entry);
+    // ChatGPT turns the server off and picks its tools, inside this app's table.
+    const off = readFileSync(file, 'utf8').replace('tool_timeout_sec = 600\n', 'tool_timeout_sec = 600\nenabled = false\ndisabled_tools = ["import_file"]\n');
+    writeFileSync(file, off);
+    // The app starting again (from another folder) updates the entry and keeps both.
+    await addToChatGPT(file, serverEntry('D:\\New\\x.exe', 'D:\\New\\bridge.js', 'p', 't', [], 'ChatGPT'));
+    const after = readFileSync(file, 'utf8');
+    expect(after).toContain('D:\\\\New');
+    expect(after).toContain('enabled = false\n');
+    expect(after).toContain('disabled_tools = ["import_file"]\n');
+    expect(after.match(/enabled = false/g)).toHaveLength(1);
+    // Nothing to change: the file is not written again.
+    const { mtimeMs } = statSync(file);
+    await new Promise((r) => setTimeout(r, 20));
+    await addToChatGPT(file, serverEntry('D:\\New\\x.exe', 'D:\\New\\bridge.js', 'p', 't', [], 'ChatGPT'));
+    expect(statSync(file).mtimeMs).toBe(mtimeMs);
+  });
+
+  it('finds its tables written with a quoted name, and leaves other forms alone', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'chatgpt-config-'));
+    const file = join(dir, 'config.toml');
+    writeFileSync(file, '[mcp_servers."super-ontology"]\ncommand = "old"\n\n[profiles.x]\nmodel = "m"\n');
+    expect(await isInChatGPT(file)).toBe(true);
+    await addToChatGPT(file, entry);
+    expect(readFileSync(file, 'utf8')).not.toContain('"old"');
+    expect(readFileSync(file, 'utf8')).toContain('[profiles.x]\nmodel = "m"\n\n[mcp_servers.super-ontology]');
+
+    const inline = '[mcp_servers]\nsuper-ontology = { command = "x" }\n';
+    writeFileSync(file, inline);
+    await expect(addToChatGPT(file, entry)).rejects.toThrow(/left as it is/);
+    expect(readFileSync(file, 'utf8')).toBe(inline);
+  });
+
+  it('knows where ChatGPT keeps its settings', () => {
+    expect(chatgptConfigPath({ CODEX_HOME: 'D:\\codex' })).toBe(join('D:\\codex', 'config.toml'));
+    expect(chatgptConfigPath({})).toMatch(/\.codex[\\/]config\.toml$/);
   });
 });
