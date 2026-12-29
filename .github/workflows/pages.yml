@@ -1,0 +1,59 @@
+name: Landing page
+
+# Publishes site/ to https://ariuka-ganzo.github.io/super-ontology/ when it changes on main, and again
+# when a release is published, so the download links always point at the latest version.
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/pages.yml']
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.event_name == 'release' }}
+
+jobs:
+  # A release runs on its tag, which may not deploy Pages; start this workflow again on main.
+  rerun:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  deploy:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Point the downloads at the latest release
+        run: |
+          version=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq '.tagName | ltrimstr("v")')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          written=$(grep -oP 'releases/download/v\K[0-9.]+(?=/)' site/index.html | head -1)
+          sed -i "s/${written//./\\.}/$version/g" site/index.html
+          gh release view --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' > names.txt
+          # Every linked file must be in the release.
+          grep -oP 'releases/download/v[0-9.]+/\K[^"]+' site/index.html | while read -r f; do grep -qxF "$f" names.txt; done
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
