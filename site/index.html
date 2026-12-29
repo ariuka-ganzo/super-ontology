@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Super Ontology</title>
+    <meta
+      name="description"
+      content="A free, open-source desktop app that turns your spreadsheets and databases into charts, dashboards, a 3D graph of every record, and stories you can present. For Windows, macOS and Linux."
+    />
+    <link rel="canonical" href="https://ariuka-ganzo.github.io/super-ontology/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Super Ontology: see how your data connects" />
+    <meta
+      property="og:description"
+      content="Free desktop app for charts, dashboards, a 3D graph of every record, and stories. Your data stays on your computer."
+    />
+    <meta property="og:url" content="https://ariuka-ganzo.github.io/super-ontology/" />
+    <meta property="og:image" content="https://ariuka-ganzo.github.io/super-ontology/media/card.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <div class="night top">
+      <header class="bar wrap">
+        <a class="brand" href="#main"><img src="icon.svg" alt="" width="32" height="32" />Super Ontology</a>
+        <nav aria-label="Page">
+          <a href="#graph">Graph</a>
+          <a href="#charts">Charts</a>
+          <a href="#stories">Stories</a>
+          <a href="#share">Sharing</a>
+          <a href="https://github.com/ariuka-ganzo/super-ontology">GitHub</a>
+          <a class="nav-get" href="#download">Download</a>
+        </nav>
+      </header>
+
+      <main id="main" class="hero wrap">
+        <div class="hero-text">
+          <h1>See how your data connects</h1>
+          <p class="lead">
+            Super Ontology is a free desktop app that turns your spreadsheets and databases into charts, dashboards and a 3D graph of every record. Your data
+            stays on your computer.
+          </p>
+          <p class="actions">
+            <a class="btn" id="get" href="#download">Download for free</a>
+            <a class="btn quiet" href="https://github.com/ariuka-ganzo/super-ontology">View the source</a>
+          </p>
+          <p class="small" id="get-note">Version 0.14.0 for Windows, macOS and Linux. No account needed.</p>
+        </div>
+        <figure class="clip hero-clip">
+          <video
+            src="media/graph.mp4"
+            poster="media/graph.webp"
+            width="900"
+            height="900"
+            muted
+            loop
+            playsinline
+            preload="metadata"
+            aria-label="A 3D graph of 1,456 linked records, turning slowly"
+          ></video>
+          <figcaption>1,456 candidates, jobs and clients from the sample project, and the 2,512 links between them.</figcaption>
+        </figure>
+      </main>
+    </div>
+
+    <section class="sources" aria-label="What it opens">
+      <div class="wrap">
+        <p><strong>Opens the data you already have:</strong> Excel, CSV, TSV, Parquet, JSON, SQLite, PostgreSQL and MySQL. Drop in a file or a whole folder.</p>
+      </div>
+    </section>
+
+    <section id="graph" class="night">
+      <div class="wrap">
+        <div class="head">
+          <h2>Graph explorer: click a record and follow its links</h2>
+          <p>
+            Every row becomes a dot and every relationship becomes a line. Click a job to see who applied, click a person to see where else they applied, and
+            keep going.
+          </p>
+        </div>
+        <figure class="shot">
+          <img
+            src="media/records.webp"
+            width="1800"
+            height="1246"
+            loading="lazy"
+            alt="A job called Risk Analyst with lines to its candidates and client. The side panel ranks it number 1 of 220 jobs and breaks its candidates down by status."
+          />
+          <figcaption>The panel answers the obvious questions: this job has 42 candidates, 4 times the average, and 5% were hired.</figcaption>
+        </figure>
+        <div class="split">
+          <figure class="shot">
+            <img
+              src="media/path.webp"
+              width="1200"
+              height="1060"
+              loading="lazy"
+              alt="Red lines joining a candidate and a client through the jobs and people between them"
+            />
+            <figcaption>Every route of up to 4 links between a candidate and a client.</figcaption>
+          </figure>
+          <dl class="points">
+            <div>
+              <dt>Find the path between any two things</dt>
+              <dd>Pick two records, or a value such as a job title or a store. The app shows the shortest route, or every route, between them.</dd>
+            </div>
+            <div>
+              <dt>Search by anything</dt>
+              <dd>A name, a code, a city: search looks in every column, then lights up the matches and dims the rest.</dd>
+            </div>
+            <div>
+              <dt>Let it find the links for you</dt>
+              <dd>Auto-explore reads your tables, works out which columns connect them, shows you the evidence, and grows the graph by itself.</dd>
+            </div>
+            <div>
+              <dt>Turn it, or lay it flat</dt>
+              <dd>Switch between 3D and 2D whenever you like.</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section id="patterns">
+      <div class="wrap">
+        <div class="head">
+          <h2>Patterns: spot what goes together, and what changed</h2>
+          <p>
+            This view links values instead of rows. Blue lines join things that occur together more than you would expect, and red lines join things that avoid
+            each other. Drag the timeline to compare one period with another.
+          </p>
+        </div>
+        <figure class="shot">
+          <img
+            src="media/patterns.webp"
+            width="1800"
+            height="1246"
+            loading="lazy"
+            alt="A network of cities, regions and product categories, with a written summary beside it and a timeline below"
+          />
+          <figcaption>The written briefing beside the graph is worked out on your computer, with no AI service.</figcaption>
+        </figure>
+        <p class="after"><strong>Ask “what if?”</strong> Raise one value by 50%, or remove it, and see what follows for everything linked to it.</p>
+      </div>
+    </section>
+
+    <section id="charts" class="tint">
+      <div class="wrap">
+        <div class="head">
+          <h2>Charts: 26 kinds, made by dragging fields</h2>
+          <p>Drag a column onto the chart and it draws. The app suggests a chart that fits your fields, and you can change it with a click.</p>
+        </div>
+        <div class="charts">
+          <figure class="shot clip wide">
+            <video
+              src="media/race.mp4"
+              poster="media/race.webp"
+              width="1100"
+              height="982"
+              muted
+              loop
+              playsinline
+              preload="none"
+              aria-label="A bar chart race: product groups overtake each other quarter by quarter"
+            ></video>
+            <figcaption>Bar chart race: the bars reorder themselves as time passes.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img
+              src="media/sankey.webp"
+              width="1100"
+              height="982"
+              loading="lazy"
+              alt="A sankey diagram with bands flowing from five regions to product groups"
+            />
+            <figcaption>Sankey: how much flows from each region to each product.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="media/treemap.webp" width="1100" height="982" loading="lazy" alt="A treemap of nested rectangles, one colour for each region" />
+            <figcaption>Treemap: the bigger the box, the bigger the profit.</figcaption>
+          </figure>
+        </div>
+        <p class="after">
+          <strong>Also:</strong> bar, stacked bar, 100% stacked bar, line, area, column + line, scatter, pie, donut, heatmap, calendar heatmap, lollipop,
+          waterfall, bump, streamgraph, sunburst, funnel, radar, radial bar, gauge, table, pivot table and KPI card.
+        </p>
+      </div>
+    </section>
+
+    <section id="dashboards">
+      <div class="wrap">
+        <div class="head">
+          <h2>Dashboards: click one chart to filter the rest</h2>
+          <p>
+            Put charts, text and filters on a page and resize them freely. Click a bar and the whole page narrows to it. When a source file changes, the
+            dashboard can refresh itself.
+          </p>
+        </div>
+        <figure class="shot">
+          <img
+            src="media/dashboard.webp"
+            width="1800"
+            height="1246"
+            loading="lazy"
+            alt="A sales dashboard with headline numbers, a monthly line chart, a donut chart, and filters for region and date"
+          />
+        </figure>
+      </div>
+    </section>
+
+    <section id="stories" class="blue">
+      <div class="wrap">
+        <div class="head">
+          <h2>Stories: present your charts like slides</h2>
+          <p>
+            Give each chart a title and a sentence, then present full screen. Between two views of the same chart, the bars move to their new values, so people
+            see what changed.
+          </p>
+        </div>
+        <figure class="shot clip">
+          <video
+            src="media/story.mp4"
+            poster="media/story.webp"
+            width="1280"
+            height="800"
+            muted
+            loop
+            playsinline
+            preload="none"
+            aria-label="A story playing: a slide about furniture sales changes to one about profit, then to a donut chart and a treemap"
+          ></video>
+          <figcaption>Use the arrow keys, or let it play by itself on a screen. You can also export the slides as a PDF.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="share">
+      <div class="wrap split">
+        <div>
+          <h2>Sharing: send a link, not a file</h2>
+          <p>People open your dashboards, stories and graph in a web browser, with nothing to install. They can filter and explore, but not change anything.</p>
+          <dl class="points">
+            <div>
+              <dt>On your network</dt>
+              <dd>Anyone on the same Wi-Fi or office network can open the link.</dd>
+            </div>
+            <div>
+              <dt>Over the internet</dt>
+              <dd>
+                Anyone you send the link to, through a free Cloudflare tunnel. This needs Cloudflare’s small
+                <a href="https://github.com/ariuka-ganzo/super-ontology/blob/main/docs/SHARING.md">cloudflared</a> program.
+              </dd>
+            </div>
+            <div>
+              <dt>You stay in control</dt>
+              <dd>
+                The pages come straight from your computer; no copy is stored online. The link stops when you stop sharing or close the app. Fields you mark as
+                sensitive stay hidden unless you choose to show them.
+              </dd>
+            </div>
+          </dl>
+        </div>
+        <figure class="shot">
+          <img
+            src="media/share.webp"
+            width="1400"
+            height="762"
+            loading="lazy"
+            alt="The Share window: tick what to share, then choose this computer, my network, or anyone with the link"
+          />
+          <figcaption>Tick what to share, choose who can open it, and press Start.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="ai" class="tint">
+      <div class="wrap">
+        <div class="head">
+          <h2>Claude or ChatGPT can do the clicking</h2>
+          <p>
+            Connect the Claude or ChatGPT desktop app from the Help menu, then ask in your own words. The charts appear in Super Ontology while you watch, and
+            Undo takes them back.
+          </p>
+        </div>
+        <ul class="asks">
+          <li>“Which channel sold the most? Show it as a bar chart.”</li>
+          <li>“Put sales by month and sales by region on a new dashboard.”</li>
+          <li>“How many employees does each position have?”</li>
+        </ul>
+        <p class="after">
+          This is optional and off until you connect it. What the assistant reads to answer you is sent to Anthropic or OpenAI as part of your chat.
+        </p>
+      </div>
+    </section>
+
+    <section id="trust">
+      <div class="wrap">
+        <div class="head">
+          <h2>Trust: know where every number comes from</h2>
+          <p>
+            Follow any chart back to its file. Set rules such as “every order has a customer” and the app tells you which rows break them. If a new file fails a
+            rule, the app can keep the last good data instead.
+          </p>
+        </div>
+        <figure class="shot">
+          <img
+            src="media/lineage.webp"
+            width="1800"
+            height="1246"
+            loading="lazy"
+            alt="A map with lines from three CSV files to tables, worksheets and a dashboard"
+          />
+          <figcaption>Click a file to see every chart and dashboard that depends on it.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="download" class="night">
+      <div class="wrap">
+        <div class="head">
+          <h2>Download Super Ontology</h2>
+          <p>
+            Version 0.14.0. Free and open source under the MIT licence. A sample project opens the first time, so you can try everything before adding your own
+            data.
+          </p>
+        </div>
+        <ul class="files">
+          <li data-os="windows">
+            <h3>Windows</h3>
+            <p>64-bit installer, about 150 MB</p>
+            <a class="btn" href="https://github.com/ariuka-ganzo/super-ontology/releases/download/v0.14.0/Super-Ontology-0.14.0-win-x64.exe"
+              >Download for Windows</a
+            >
+          </li>
+          <li data-os="mac">
+            <h3>Mac with Apple chip</h3>
+            <p>M1 or later, about 230 MB</p>
+            <a class="btn" href="https://github.com/ariuka-ganzo/super-ontology/releases/download/v0.14.0/Super-Ontology-0.14.0-mac-arm64.dmg"
+              >Download for Apple chip</a
+            >
+          </li>
+          <li data-os="mac">
+            <h3>Mac with Intel chip</h3>
+            <p>About 240 MB</p>
+            <a class="btn" href="https://github.com/ariuka-ganzo/super-ontology/releases/download/v0.14.0/Super-Ontology-0.14.0-mac-x64.dmg"
+              >Download for Intel chip</a
+            >
+          </li>
+          <li data-os="linux">
+            <h3>Linux</h3>
+            <p>64-bit AppImage, about 190 MB</p>
+            <a class="btn" href="https://github.com/ariuka-ganzo/super-ontology/releases/download/v0.14.0/Super-Ontology-0.14.0-linux-x86_64.AppImage"
+              >Download for Linux</a
+            >
+          </li>
+        </ul>
+
+        <div class="first">
+          <h3>Your computer will show a warning the first time</h3>
+          <p>
+            The installers are not code-signed yet, because signing certificates cost money. The
+            <a href="https://github.com/ariuka-ganzo/super-ontology">source code</a> is public, and GitHub builds the installers from it.
+          </p>
+          <details data-os="windows">
+            <summary>Windows says “Windows protected your PC”</summary>
+            <p>Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+          </details>
+          <details data-os="mac">
+            <summary>macOS says the developer cannot be verified</summary>
+            <p>
+              Drag Super Ontology to Applications and try to open it once. Then go to <strong>System Settings &gt; Privacy &amp; Security</strong> and click
+              <strong>Open Anyway</strong>.
+            </p>
+          </details>
+          <details data-os="linux">
+            <summary>Linux does not open the file</summary>
+            <p>Allow it to run with <code>chmod +x Super-Ontology-*.AppImage</code>, then open it. Some distributions also need <code>libfuse2</code>.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <footer class="night">
+      <div class="wrap">
+        <p>
+          <a href="https://github.com/ariuka-ganzo/super-ontology">Source code</a>
+          <a href="https://github.com/ariuka-ganzo/super-ontology/releases">All versions</a>
+          <a href="https://github.com/ariuka-ganzo/super-ontology/tree/main/docs">Guides</a>
+          <a href="https://github.com/ariuka-ganzo/super-ontology/issues">Report a problem</a>
+        </p>
+        <p class="small">The pictures show fictional sample data. This page has no cookies or trackers.</p>
+      </div>
+    </footer>
+
+    <script src="page.js"></script>
+  </body>
+</html>
