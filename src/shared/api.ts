@@ -138,14 +138,24 @@ export interface ShareStatus {
   networkUrls: string[];
   /** The network of each of those links ("Wi-Fi", "Ethernet", "Tailscale"…), in the same order. */
   networkNames?: string[];
-  /** The internet link, once the Cloudflare tunnel is ready. */
+  /** The internet link, once it works. */
   internetUrl?: string;
-  tunnel?: 'starting' | 'ready' | 'failed';
+  /**
+   * Where the internet link is: getting Cloudflare's program, asking for an address, waiting until the
+   * address works, working, or given up on.
+   */
+  tunnel?: 'downloading' | 'starting' | 'checking' | 'ready' | 'failed';
+  /** Bytes of Cloudflare's program downloaded so far. */
+  download?: { done: number; total: number };
+  /** The internet link is shown although this network did not let the app see whether it works. */
+  unchecked?: boolean;
+  /** The code viewers must type, when the link asks for one. */
+  code?: string;
   /** Why the tunnel or server failed. */
   error?: string;
   /** Browsers that used the link in the last two minutes. */
   viewers: number;
-  /** Whether cloudflared, which the internet link needs, was found on this computer. */
+  /** Whether cloudflared, which the internet link needs, is on this computer. If not, the app downloads it. */
   cloudflared: boolean;
   /** Why sharing ended, when the app ended it. */
   ended?: string;
@@ -212,7 +222,8 @@ export interface OntologyApi {
   onOpenPath(cb: (path: string) => void): () => void;
   /** Sharing: the app serves the shared dashboards and Explore to browsers while it runs. See docs/SHARING.md. */
   shareStatus(): Promise<ShareStatus>;
-  shareStart(mode: ShareMode, scope: ShareScope, project: Project): Promise<ShareStatus>;
+  /** With `code`, viewers must type an access code first; the status has it. */
+  shareStart(mode: ShareMode, scope: ShareScope, project: Project, code: boolean): Promise<ShareStatus>;
   shareStop(): Promise<ShareStatus>;
   /** Lets the app through Windows Firewall for the network link; Windows asks for permission. */
   shareAllowFirewall(): Promise<ShareStatus>;

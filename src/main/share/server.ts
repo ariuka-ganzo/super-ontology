@@ -4,8 +4,8 @@
 //
 // Every address starts with a random secret (/<token>/…). Requests without it get a plain 404, so the
 // server reveals nothing to someone who only knows the address and port.
-import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { promises as fs } from 'node:fs';
+import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { existsSync, promises as fs } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
@@ -15,7 +15,8 @@ import { calcSchema, queryRequestSchema } from '@shared/schema';
 import { dashboardFields, hiddenFields, ShareDenied, sharedProject, viewerModel, type ShareMode, type ShareScope } from '@shared/share/share';
 import type { Project, QueryResult } from '@shared/types';
 import { allowThroughFirewall, checkFirewall, type FirewallCheck } from './firewall';
-import { findCloudflared, Tunnel } from './tunnel';
+import { ensureCloudflared, ownCopy } from './cloudflared';
+import { findCloudflared, Tunnel, type TunnelOptions } from './tunnel';
 
 export interface QueryEngine {
   query(req: QueryRequest): Promise<QueryResult>;
@@ -28,8 +29,12 @@ export interface ShareServerOptions {
   rendererDir: string;
   /** Called whenever the status changes. */
   onChange?: () => void;
-  /** Tests: where cloudflared is, or null for none. Defaults to looking for it. */
+  /** Where the app keeps the cloudflared it downloads. */
+  toolsDir?: string;
+  /** Tests: where cloudflared is installed, or null for nowhere. Defaults to looking for it. */
   cloudflared?: () => string | null;
+  /** Tests: another way to get cloudflared, and to see whether the link works. */
+  tunnel?: Partial<Pick<TunnelOptions, 'bin' | 'reach' | 'waits' | 'spawn'>>;
   /** Tests: what the firewall does to the app. Defaults to asking Windows about this program. */
   firewall?: { check(): Promise<FirewallCheck | null>; allow(kinds: FirewallCheck['blocked']): Promise<void> };
 }
@@ -38,6 +43,11 @@ const MAX_BODY = 4 * 1024 * 1024;
 const MAX_IN_FLIGHT = 8;
 const QUERY_TIMEOUT_MS = 120_000;
 const VIEWER_WINDOW_MS = 120_000;
+/** Wrong access codes let through in a minute, from one viewer and from all of them. */
+const MAX_WRONG = 5;
+const MAX_WRONG_ALL = 30;
+const WRONG_WINDOW_MS = 60_000;
+const READY = 'super-ontology-ready';
 
 // Viewers' queries run on the owner's model (see viewerModel), so of theirs only the calculations are read.
 const viewerQuerySchema = queryRequestSchema.extend({ model: z.object({ calcs: z.array(calcSchema).max(2000) }) });
@@ -97,6 +107,13 @@ export class ShareServer {
   private error: string | null = null;
   private ended: string | null = null;
   private firewall: FirewallCheck | null = null;
+  /** What viewers must type before they see anything, if the owner asked for that. */
+  private code: string | null = null;
+  /** The cookie of viewers who typed the code. */
+  private pass = '';
+  private wrong: { who: string; at: number }[] = [];
+  /** The address that only says the link works; it reveals nothing. */
+  private probe = '';
   private readonly fw: NonNullable<ShareServerOptions['firewall']>;
 
   constructor(private readonly opts: ShareServerOptions) {
@@ -126,21 +143,19 @@ export class ShareServer {
   }
 
   /** Starts sharing, with a new secret link. Sharing that was already on stops first, so old links end. */
-  async start(mode: ShareMode, scope: ShareScope, project: Project): Promise<ShareStatus> {
+  async start(mode: ShareMode, scope: ShareScope, project: Project, askCode = false): Promise<ShareStatus> {
     await this.stop();
     try {
       await fs.access(join(this.opts.rendererDir, 'index.html'));
     } catch {
       throw new Error('Sharing needs the built app. Start Super Ontology with "npm start", or run "npm run build" once.');
     }
-    const cloudflared = mode === 'internet' ? (this.opts.cloudflared ?? findCloudflared)() : null;
-    if (mode === 'internet' && !cloudflared)
-      throw new Error(
-        'The internet link needs cloudflared from Cloudflare. Install it (on Windows: winget install --id Cloudflare.cloudflared), then try again.'
-      );
-
     this.mode = mode;
     this.token = randomBytes(18).toString('base64url');
+    this.probe = randomBytes(18).toString('base64url');
+    this.pass = randomBytes(18).toString('base64url');
+    this.code = askCode ? String(randomInt(100_000_000)).padStart(8, '0') : null;
+    this.wrong = [];
     this.error = null;
     this.ended = null;
     this.seen.clear();
@@ -153,10 +168,25 @@ export class ShareServer {
     this.port = await listen(server, host, 0);
     this.server = server;
     this.firewall = null;
-    if (cloudflared) this.tunnel = new Tunnel(cloudflared, this.port, () => this.changed());
+    if (mode === 'internet')
+      this.tunnel = new Tunnel({
+        bin: (signal, onProgress) => this.findBin(signal, onProgress),
+        ...this.opts.tunnel,
+        port: this.port,
+        probe: { path: `/${this.probe}`, answer: READY },
+        onChange: () => this.changed()
+      });
     if (mode === 'network') void this.refreshFirewall();
     this.changed();
     return this.status();
+  }
+
+  /** The cloudflared installed on this computer, or else the app's own copy, downloaded the first time. */
+  private async findBin(signal: AbortSignal, onProgress: Parameters<TunnelOptions['bin']>[1]): Promise<string> {
+    const installed = (this.opts.cloudflared ?? findCloudflared)();
+    if (installed) return installed;
+    if (!this.opts.toolsDir) throw new Error('The internet link needs cloudflared from Cloudflare.');
+    return ensureCloudflared({ dir: this.opts.toolsDir, signal, onProgress });
   }
 
   /** Ends sharing. The reason, if any, is shown to the owner. */
@@ -195,7 +225,7 @@ export class ShareServer {
   status(): ShareStatus {
     const now = Date.now();
     for (const [k, t] of this.seen) if (now - t > VIEWER_WINDOW_MS) this.seen.delete(k);
-    const cloudflared = !!(this.opts.cloudflared ?? findCloudflared)();
+    const cloudflared = !!(this.opts.cloudflared ?? findCloudflared)() || (!!this.opts.toolsDir && existsSync(ownCopy(this.opts.toolsDir)));
     if (!this.server) return { running: false, networkUrls: [], viewers: 0, cloudflared, ended: this.ended ?? undefined };
     const path = `/${this.token}/`;
     const lan = this.mode === 'network' ? lanAddresses() : [];
@@ -208,6 +238,9 @@ export class ShareServer {
       networkNames: lan.map((a) => a.name),
       internetUrl: this.tunnel?.url ? `${this.tunnel.url}${path}` : undefined,
       tunnel: this.tunnel?.state,
+      ...(this.tunnel?.download ? { download: this.tunnel.download } : {}),
+      ...(this.tunnel?.unchecked ? { unchecked: true } : {}),
+      ...(this.code ? { code: this.code } : {}),
       error: this.tunnel?.error ?? this.error ?? undefined,
       viewers: this.seen.size,
       cloudflared,
@@ -233,10 +266,38 @@ export class ShareServer {
   }
 
   private tokenOk(candidate: string | undefined): boolean {
-    if (!candidate || !this.token) return false;
-    const a = Buffer.from(candidate);
-    const b = Buffer.from(this.token);
-    return a.length === b.length && timingSafeEqual(a, b);
+    return same(candidate, this.token);
+  }
+
+  /** Whether this viewer may see the data: always, unless the link asks for a code they have not typed. */
+  private unlocked(req: IncomingMessage): boolean {
+    if (!this.code) return true;
+    const cookies = (req.headers.cookie ?? '').split(';').map((c) => c.trim());
+    return cookies.some((c) => c.startsWith(`${COOKIE}=`) && same(c.slice(COOKIE.length + 1), this.pass));
+  }
+
+  private async unlock(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    let typed: unknown;
+    try {
+      typed = (JSON.parse(await readBody(req)) as { code?: unknown } | null)?.code;
+    } catch (e) {
+      throw e instanceof HttpError ? e : new HttpError(400, 'The request is not valid JSON.');
+    }
+    // Counted after the body came in, so requests sent side by side cannot slip under the limit.
+    const who = this.viewerOf(req);
+    const now = Date.now();
+    this.wrong = this.wrong.filter((w) => now - w.at < WRONG_WINDOW_MS);
+    if (this.wrong.length >= MAX_WRONG_ALL || this.wrong.filter((w) => w.who === who).length >= MAX_WRONG)
+      throw new HttpError(429, 'Too many wrong codes. Wait a minute, then try again.', 'tooMany');
+    // People type the code with the space it is shown with.
+    if (this.code && !same(typeof typed === 'string' ? typed.replace(/[\s-]/g, '') : '', this.code)) {
+      this.wrong.push({ who, at: now });
+      throw new HttpError(403, 'That is not the code. Check it with the person who shared this.', 'wrongCode');
+    }
+    // Over the internet the viewer's side is HTTPS, where the cookie must never travel without it.
+    const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+    res.setHeader('Set-Cookie', `${COOKIE}=${this.pass}; Path=/${this.token}/; HttpOnly; SameSite=Strict${secure}`);
+    json(res, 200, { ok: true });
   }
 
   private async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -247,6 +308,10 @@ export class ShareServer {
     try {
       const url = new URL(req.url ?? '/', 'http://share.invalid');
       const parts = url.pathname.split('/');
+      if (parts.length === 2 && this.mode === 'internet' && same(parts[1], this.probe)) {
+        res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }).end(READY);
+        return;
+      }
       if (!this.tokenOk(parts[1])) throw new HttpError(404, 'Not found', 'notFound');
       if (parts.length === 2) {
         res.writeHead(302, { Location: `/${this.token}/` }).end();
@@ -265,6 +330,8 @@ export class ShareServer {
   }
 
   private async api(path: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (path === 'unlock' && req.method === 'POST') return this.unlock(req, res);
+    if (!this.unlocked(req)) throw new HttpError(401, 'This link asks for an access code.', 'locked');
     this.touch(req);
     if (path === 'version' && req.method === 'GET') return json(res, 200, { version: this.version, dataVersion: this.dataVersion });
     if (path === 'shared' && req.method === 'GET')
@@ -334,14 +401,28 @@ export class ShareServer {
     res.end(req.method === 'HEAD' ? undefined : data);
   }
 
-  private touch(req: IncomingMessage): void {
+  private viewerOf(req: IncomingMessage): string {
     // Through the tunnel every request comes from cloudflared on this computer; Cloudflare names the viewer.
     const via = this.mode === 'internet' ? req.headers['cf-connecting-ip'] : undefined;
-    const who = (Array.isArray(via) ? via[0] : via) ?? req.socket.remoteAddress ?? '?';
+    return (Array.isArray(via) ? via[0] : via) ?? req.socket.remoteAddress ?? '?';
+  }
+
+  private touch(req: IncomingMessage): void {
+    const who = this.viewerOf(req);
     const isNew = !this.seen.has(who);
     this.seen.set(who, Date.now());
     if (isNew) this.changed();
   }
+}
+
+const COOKIE = 'super-ontology-share';
+
+/** Compares a secret without telling, by the time it takes, how much of it was right. */
+function same(candidate: string | undefined, secret: string): boolean {
+  if (!candidate || !secret) return false;
+  const a = Buffer.from(candidate);
+  const b = Buffer.from(secret);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 function listen(server: Server, host: string, port: number): Promise<number> {

@@ -18,9 +18,61 @@ interface Shared {
   dataVersion: number;
 }
 
-type Phase = 'loading' | 'ready' | 'offline' | 'ended';
+type Phase = 'loading' | 'ready' | 'offline' | 'ended' | 'locked';
 const POLL_MS = 4000;
 const NO_STORIES: Story[] = [];
+
+/** Asks for the access code. Until it is right, the owner's computer sends nothing about the project. */
+function CodeGate(): React.JSX.Element {
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (): Promise<void> => {
+    setBusy(true);
+    setError(null);
+    try {
+      await getJson('api/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+      location.reload();
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+  return (
+    <form
+      className="share-gate"
+      data-testid="share-locked"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <Logo />
+      <h2>Enter the access code</h2>
+      <p className="muted">The person who shared this has the code.</p>
+      <input
+        className="share-code-input"
+        value={code}
+        onChange={(e) => setCode(e.target.value)}
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={12}
+        placeholder="0000 0000"
+        aria-label="Access code"
+        autoFocus
+        data-testid="share-code-input"
+      />
+      <button className="primary" type="submit" disabled={busy || !code.trim()} data-testid="share-code-open">
+        {busy ? 'Checking…' : 'Open'}
+      </button>
+      {error && (
+        <p className="banner error" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
 
 export function SharedApp(): React.JSX.Element {
   const [phase, setPhase] = useState<Phase>('loading');
@@ -46,7 +98,7 @@ export function SharedApp(): React.JSX.Element {
   useEffect(() => {
     let alive = true;
     const failed = (e: Error & { code?: string }): void => {
-      if (alive) setPhase(e.code === 'ended' ? 'ended' : 'offline');
+      if (alive) setPhase(e.code === 'ended' || e.code === 'locked' ? e.code : 'offline');
     };
     const load = async (): Promise<void> => {
       const s = await getJson<Shared>('api/shared');
@@ -104,6 +156,7 @@ export function SharedApp(): React.JSX.Element {
     };
   }, []);
 
+  if (phase === 'locked') return <CodeGate />;
   if (phase === 'loading' || phase === 'ended') {
     return (
       <div className="share-gate" data-testid="share-gate">

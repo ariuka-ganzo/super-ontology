@@ -368,8 +368,10 @@ export function registerIpc(
       storyIds: z.array(z.string().max(64)).max(500).optional()
     });
     h('share:status', z.undefined(), () => share.status());
-    h('share:start', z.object({ mode: z.enum(['local', 'network', 'internet']), scope, project: projectSchema }), ({ mode, scope, project }) =>
-      share.start(mode, scope, project as Project)
+    h(
+      'share:start',
+      z.object({ mode: z.enum(['local', 'network', 'internet']), scope, project: projectSchema, code: z.boolean() }),
+      ({ mode, scope, project, code }) => share.start(mode, scope, project as Project, code)
     );
     h('share:stop', z.undefined(), () => share.stop());
     h('share:allowFirewall', z.undefined(), () => share.allowFirewall());

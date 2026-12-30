@@ -17,9 +17,9 @@ const MODES: { mode: ShareMode; label: string; detail: string }[] = [
   },
   {
     mode: 'internet',
-    label: 'Anyone with the link, over the internet',
+    label: 'People anywhere, over the internet',
     detail:
-      'Through a free Cloudflare tunnel (cloudflared). Nothing is uploaded: the data stays here, and the link stops working when you stop sharing or close the app.'
+      'The app sets everything up; you need no account. No copy is stored online: viewers read from this computer through Cloudflare’s free service, and only while you share.'
   }
 ];
 
@@ -45,7 +45,10 @@ function StartSharing({ status }: { status: ShareStatus | null }): React.JSX.Ele
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const nothing = !ids.length && !explore && !storyIds.length;
-  const noCloudflared = mode === 'internet' && status && !status.cloudflared;
+  // Someone could forward an internet link, so when it shows personal data the code starts ticked.
+  const [codeChoice, setCodeChoice] = useState<boolean | null>(null);
+  const code = mode !== 'local' && (codeChoice ?? (mode === 'internet' && (explore || (sensitive && sensitiveCount > 0))));
+  const download = mode === 'internet' && status && !status.cloudflared;
 
   const start = async (): Promise<void> => {
     setStarting(true);
@@ -54,7 +57,8 @@ function StartSharing({ status }: { status: ShareStatus | null }): React.JSX.Ele
       const s = await window.ontology.shareStart(
         mode,
         { dashboardIds: ids, storyIds, explore, sensitive: sensitive && sensitiveCount > 0 },
-        useStore.getState().project
+        useStore.getState().project,
+        code
       );
       useStore.getState().setShare(s);
     } catch (e) {
@@ -120,21 +124,78 @@ function StartSharing({ status }: { status: ShareStatus | null }): React.JSX.Ele
           </span>
         </label>
       ))}
-      {noCloudflared && (
-        <div className="banner warning" data-testid="share-no-cloudflared">
-          The internet link needs Cloudflare’s free cloudflared program, which is not installed. On Windows, run{' '}
-          <code>winget install --id Cloudflare.cloudflared</code> in a terminal; on a Mac, <code>brew install cloudflared</code>. Then try again; no Cloudflare
-          account is needed.
+      {mode !== 'local' && (
+        <>
+          <label className="opt">
+            <input type="checkbox" checked={code} onChange={(e) => setCodeChoice(e.target.checked)} data-testid="share-code-on" />
+            Ask for an access code
+          </label>
+          <p className="faint">
+            {code
+              ? 'Viewers type a code before they see anything. You get the code with the link; send it separately, such as by phone.'
+              : 'Anyone who gets the link can open it, even if someone forwards it.'}
+          </p>
+        </>
+      )}
+      {download && (
+        <div className="banner info" data-testid="share-download-note">
+          The first time, the app downloads Cloudflare’s free program (about 20 to 55 MB) and checks that it is the genuine file. By using it you accept
+          Cloudflare’s website terms (cloudflare.com/website-terms).
         </div>
       )}
       {!hasData && <div className="banner info">This project has no data yet.</div>}
       {error && <div className="banner error">{error}</div>}
       <div className="row">
         <span className="grow" />
-        <button className="primary" disabled={nothing || starting || !!noCloudflared} onClick={() => void start()} data-testid="share-start">
+        <button className="primary" disabled={nothing || starting} onClick={() => void start()} data-testid="share-start">
           {starting ? 'Starting…' : 'Start sharing'}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** What the app is doing to get the internet link, and what went wrong if it could not. */
+function InternetProgress({ status }: { status: ShareStatus }): React.JSX.Element | null {
+  const toast = useStore((s) => s.toast);
+  const [busy, setBusy] = useState(false);
+  const again = async (): Promise<void> => {
+    if (!status.scope) return;
+    setBusy(true);
+    try {
+      const st = useStore.getState();
+      st.setShare(await window.ontology.shareStart('internet', status.scope, st.project, !!status.code));
+    } catch (e) {
+      toast('error', (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (status.tunnel === 'failed')
+    return (
+      <div className="banner error">
+        <span className="grow">{status.error}</span>
+        <button className="small" disabled={busy} onClick={() => void again()} data-testid="share-again">
+          Try again
+        </button>
+      </div>
+    );
+  if (status.tunnel === 'ready')
+    return status.unchecked ? (
+      <div className="banner warning">This network did not let the app check the link. Open it on your phone, without Wi-Fi, before you send it.</div>
+    ) : null;
+  const d = status.download;
+  const mb = (n: number): string => (n / 1_000_000).toFixed(0);
+  return (
+    <div className="banner info share-progress" role="status" data-testid="share-progress">
+      <div>
+        <b>{status.tunnel === 'downloading' ? 'Step 1 of 3' : status.tunnel === 'starting' ? 'Step 2 of 3' : 'Step 3 of 3'}</b>{' '}
+        {status.tunnel === 'downloading' && `Getting Cloudflare’s program${d ? `: ${mb(d.done)} of ${mb(d.total)} MB` : ''}. This happens only once.`}
+        {status.tunnel === 'starting' && 'Asking Cloudflare for an internet address…'}
+        {status.tunnel === 'checking' &&
+          'Waiting until the link works for other people. Often under a minute, but it can take 15 minutes when Cloudflare is busy. You can close this window; the app tells you when the link is ready.'}
+      </div>
+      {status.tunnel === 'downloading' && d && <progress value={d.done} max={d.total} aria-label="Download" />}
     </div>
   );
 }
@@ -179,6 +240,9 @@ function FirewallWarning({ blocked }: { blocked: NonNullable<ShareStatus['firewa
   );
 }
 
+/** "12345678" as "1234 5678", which is easier to read out. */
+const showCode = (c: string): string => `${c.slice(0, 4)} ${c.slice(4)}`;
+
 function Sharing({ status }: { status: ShareStatus }): React.JSX.Element {
   const [copied, setCopied] = useState<string | null>(null);
   const toast = useStore((s) => s.toast);
@@ -215,8 +279,7 @@ function Sharing({ status }: { status: ShareStatus }): React.JSX.Element {
       {status.mode === 'internet' && (
         <>
           {status.internetUrl && link('Internet', status.internetUrl, 'share-url-internet')}
-          {status.tunnel === 'starting' && <div className="banner info">Asking Cloudflare for an internet address…</div>}
-          {status.tunnel === 'failed' && <div className="banner error">{status.error}</div>}
+          <InternetProgress status={status} />
         </>
       )}
       {status.networkUrls.map((u, i) => link(status.networkNames?.[i] ?? (i === 0 ? 'Network' : ''), u, `share-url-network-${i}`))}
@@ -228,9 +291,19 @@ function Sharing({ status }: { status: ShareStatus }): React.JSX.Element {
       )}
       {status.mode === 'network' && !!status.firewall?.blocked.length && <FirewallWarning blocked={status.firewall.blocked} />}
       {status.localUrl && link('This computer', status.localUrl, 'share-url-local')}
+      {status.code && (
+        <div className="share-link">
+          <span className="faint">Access code</span>
+          <input readOnly value={showCode(status.code)} onFocus={(e) => e.target.select()} data-testid="share-code" aria-label="Access code" />
+          <button onClick={() => void copy(showCode(status.code ?? ''))}>{copied === showCode(status.code) ? 'Copied' : 'Copy'}</button>
+          <span />
+        </div>
+      )}
       <p className="faint">
-        Anyone who has the link can open it, so share it only with the people it is for. To end access, stop sharing or close the app; sharing again makes a new
-        link.
+        {status.code
+          ? 'Viewers need the link and the code. Send them separately, for example the link by email and the code by phone.'
+          : 'Anyone who has the link can open it, so share it only with the people it is for.'}{' '}
+        To end access, stop sharing or close the app; sharing again makes a new link.
       </p>
       <div className="row">
         <span className="grow" />

@@ -202,10 +202,14 @@ describe('the share server', () => {
     }
   });
 
-  it('needs cloudflared for an internet link', async () => {
+  it('says why when it cannot get cloudflared for an internet link', async () => {
     const s = new ShareServer({ engine, rendererDir: join(dir, 'renderer'), cloudflared: () => null });
-    await expect(s.start('internet', dashboardsOnly, project)).rejects.toThrow(/cloudflared/);
-    expect(s.running).toBe(false);
+    await s.start('internet', dashboardsOnly, project);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(s.status()).toMatchObject({ tunnel: 'failed', cloudflared: false });
+    expect(s.status().error).toMatch(/cloudflared/);
+    expect(s.status().internetUrl).toBeUndefined();
+    await s.stop();
   });
 });
 
@@ -252,6 +256,7 @@ describe('the internet link', () => {
     ].join('\n');
     expect(tunnelUrl(out)).toBe('https://brave-otter-lamp-quiet.trycloudflare.com');
     expect(tunnelUrl('INF Requesting new quick Tunnel on trycloudflare.com...')).toBeNull();
+    expect(tunnelUrl('failed to request quick Tunnel: Post "https://api.trycloudflare.com/tunnel": dial tcp: no such host')).toBeNull();
   });
 
   it('finds cloudflared where its installers put it', () => {
