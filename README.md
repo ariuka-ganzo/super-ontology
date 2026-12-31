@@ -4,7 +4,7 @@ A free, open-source desktop app for exploring local data and building interactiv
 
 **[Website and downloads](https://ariuka-ganzo.github.io/super-ontology/)**
 
-**Status: v0.14, early.** It works end to end and is tested on Windows, macOS and Linux, but expect rough edges. Installers are not code-signed yet.
+**Status: v0.15, early.** It works end to end and is tested on Windows, macOS and Linux, but expect rough edges. Installers are not code-signed yet.
 
 ![Sample dashboard](docs/screenshots/dashboard.png)
 
