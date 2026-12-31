@@ -9,6 +9,12 @@ const ENDED = 'Sharing stopped because another project was opened. Share again t
 function setStatus(status: ShareStatus): void {
   const st = useStore.getState();
   if (st.share?.running && !status.running && status.ended) st.toast('info', status.ended);
+  // Cloudflare can take minutes to set an address up, so the owner may be doing something else by now.
+  const was = st.share?.tunnel;
+  if (st.share?.running && status.running && was && was !== status.tunnel) {
+    if (status.tunnel === 'ready') st.toast('info', 'Your internet link is ready. Open Share to copy it.');
+    if (status.tunnel === 'failed') st.toast('error', status.error ?? 'The internet link stopped.');
+  }
   st.setShare(status);
 }
 

@@ -245,6 +245,7 @@ if (process.argv.includes('--smoke-test')) {
     const shareServer = new ShareServer({
       engine,
       rendererDir: join(__dirname, '../renderer'),
+      toolsDir: join(app.getPath('userData'), 'tools'),
       onChange: () => mainWindow?.webContents.send('share-status', shareServer.status())
     });
     share = shareServer;

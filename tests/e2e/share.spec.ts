@@ -81,6 +81,51 @@ test('shares a dashboard with browsers, read-only and live', async () => {
   await viewer.close();
 });
 
+test('asks viewers for the access code first', async () => {
+  const { page } = l;
+  // Node in place of cloudflared: it ends at once, so the test needs no internet. The code guards the local link too.
+  await l.app.evaluate((_, node) => void (process.env['CLOUDFLARED_PATH'] = node), process.execPath);
+  await page.getByTestId('share-button').click();
+  const dialog = page.getByTestId('share-dialog');
+  const code = dialog.getByTestId('share-code-on');
+  await dialog.getByTestId('share-mode-local').check();
+  await expect(code).toHaveCount(0);
+  await dialog.getByTestId('share-mode-internet').check();
+  await expect(code).not.toBeChecked();
+  // Explore shows every record, so an internet link with it starts with a code.
+  await dialog.getByTestId('share-explore').check();
+  await expect(code).toBeChecked();
+  await shot(page, 'share-internet');
+  await dialog.getByTestId('share-start').click();
+  await expect(page.getByTestId('share-running')).toContainText('The internet link stopped');
+  // Trying again starts a new share of the same things: a new link and a new code.
+  const before = await page.getByTestId('share-url-local').inputValue();
+  await page.getByTestId('share-again').click();
+  await expect(page.getByTestId('share-url-local')).not.toHaveValue(before);
+  await expect(page.getByTestId('share-running')).toContainText('The internet link stopped');
+  const typed = await page.getByTestId('share-code').inputValue();
+  expect(typed).toMatch(/^\d{4} \d{4}$/);
+  const url = await page.getByTestId('share-url-local').inputValue();
+  await shot(page, 'share-code');
+
+  const { viewer, errors } = await openViewer(url);
+  await expect(viewer.getByTestId('share-locked')).toBeVisible();
+  await viewer.getByTestId('share-code-input').fill(typed === '1234 5678' ? '8765 4321' : '1234 5678');
+  await viewer.getByTestId('share-code-open').click();
+  await expect(viewer.getByRole('alert')).toContainText('not the code');
+  await shot(viewer, 'share-locked');
+  await viewer.getByTestId('share-code-input').fill(typed);
+  await viewer.getByTestId('share-code-open').click();
+  await expect(viewer.getByTestId('shared-view')).toBeVisible();
+  await viewer.getByTestId('share-tab-explore').click();
+  await expect(viewer.getByTestId('records-panel')).toBeVisible();
+  expect(errors).toEqual([]);
+  await viewer.close();
+  await page.getByTestId('share-stop').click();
+  await expect(page.getByTestId('share-start')).toBeVisible();
+  await page.keyboard.press('Escape');
+});
+
 test('shares Explore when asked', async () => {
   const url = await startSharing({ explore: true });
   await l.page.keyboard.press('Escape');
